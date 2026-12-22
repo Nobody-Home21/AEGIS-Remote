@@ -1,0 +1,24 @@
+{
+  "blocking_gates": {
+    "e2ee_relay_authorization": "bind password verification to actual encrypted capture/input relay",
+    "native_windows_integration": "Full Host Quick target-side session proof, credentials and lifecycle",
+    "portal_production_auth": "OIDC code+PKCE public portal with MFA and multi-tenant session management",
+    "release_and_security": "signed installers, real two-machine acceptance, backup/rollback and independent security review",
+    "rust_compile_linux_and_windows": "M47 native source must compile, clippy and test on both OSes"
+  },
+  "legacy_hub": "DO NOT install source package over the existing HF7 deployment",
+  "live_release_approved": false,
+  "product": "AEGIS Remote M47 integrated engineering source",
+  "source_integrity": "SHA256_VERIFIED_AFTER_ARCHIVE_ASSEMBLY",
+  "status": "NO-GO",
+  "tested_in_current_environment": {
+    "loopback_https_oidc_api": true,
+    "native_rust_compilation": false,
+    "production_portal_oidc_pkce": false,
+    "real_encrypted_desktop_session": false,
+    "signed_native_installers": false,
+    "tenant_mfa_negative_tests": true,
+    "two_pc_acceptance": false,
+    "windows_binary_integration": false
+  }
+}

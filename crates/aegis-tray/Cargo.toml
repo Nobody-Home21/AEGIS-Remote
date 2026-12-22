@@ -1,0 +1,10 @@
+[package]
+name = "aegis-tray"
+version.workspace = true
+edition.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+aegis-common = { path = "../aegis-common" }
+tray-icon = { version = "0.28", default-features = false }
+winit = "0.30"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }

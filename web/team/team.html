@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>AEGIS Remote · Team console</title>
+<link rel="stylesheet" href="/team.css"><link rel="icon" href="data:,">
+<script defer src="/team.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+<symbol id="company" viewBox="0 0 24 24"><path d="M4 21V3h11v18M15 9h5v12M2 21h20M8 7h3M8 11h3M8 15h3"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6q-1 7-9 10-8-3-9-10V6ZM8 12l3 3 5-6"/></symbol>
+<symbol id="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#315ade"/><path d="M8 27 18 8l10 19" fill="none" stroke="white" stroke-width="3.6"/><path d="M15 22h6" stroke="#52dcc6" stroke-width="3.6"/></symbol>
+<symbol id="pc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v2m0-17q7 3 0 8m2 3q4 1 4 6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+</svg>
+<header><div class="wrap flex">
+<div class="brand"><svg><use href="#logo"/></svg>AEGIS <span>Remote</span></div>
+<nav id="tabs" hidden>
+<button id="computers" aria-pressed="true"><svg><use href="#pc"/></svg>Computers</button>
+<button id="members" aria-pressed="false"><svg><use href="#people"/></svg>Members</button>
+<button id="clients" aria-pressed="false" hidden><svg><use href="#company"/></svg>Clients</button>
+<button id="security"><svg><use href="#shield"/></svg>Security</button>
+<a href="/web/">Remote desk <svg><use href="#arrow"/></svg></a>
+</nav>
+<div id="account" class="flex" hidden><div class="accountLine"><span id="portrait"></span><div><small id="adminRole"></small><button id="profile"></button></div></div><button id="logout">Sign out</button></div>
+</div></header>
+<main class="wrap">
+<noscript>Enable JavaScript to use your team console.</noscript>
+<section id="welcome" hidden>
+<div class="intro">
+<div class="eyebrow">TEAM CONSOLE</div>
+<svg class="mesh" viewBox="0 0 490 168" aria-hidden="true">
+<defs><linearGradient id="filament"><stop stop-color="#78d7ff"/><stop offset="1" stop-color="#64f5cf"/></linearGradient>
+<pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#c1e4ff" opacity=".22" stroke="none"/></pattern></defs>
+<rect width="490" height="168" fill="url(#grid)" stroke="none"/>
+<g stroke="url(#filament)" stroke-width="1.6"><path d="M82 57h52c35 0 24 41 61 41h98c32 0 22-47 66-47h41M128 130h27q19 0 33-18l8-11m95 2 17 18q14 12 26 12h36"/><path d="M157 21h7q21 0 28 23l10 18m85 0 12-19q8-16 30-16h23" stroke-dasharray="3 6" opacity=".8"/></g>
+<g fill="#132953" stroke="#6790de"><circle cx="66" cy="57" r="25"/><circle cx="421" cy="51" r="25"/><circle cx="244" cy="84" r="51" fill="#22499d" opacity=".54"/><circle cx="244" cy="84" r="41" fill="#305dd9" stroke="#8ec3ff"/></g>
+<g stroke="#d6eaff"><use href="#pc" x="53" y="44" width="26" height="26"/><use href="#pc" x="408" y="38" width="26" height="26"/><use href="#shield" x="222" y="62" width="44" height="44"/></g>
+<g fill="#65f3d2" stroke="none"><circle cx="132" cy="57" r="3"/><circle cx="128" cy="130" r="5"/><circle cx="370" cy="133" r="5"/><circle cx="352" cy="27" r="3"/><circle cx="157" cy="21" r="3"/></g></svg>
+<h1>Remote support.<br><span>One workspace.</span></h1>
+<p>Manage your team, find a computer and start a support session.</p>
+<div class="steps"><div><svg><use href="#pc"/></svg></div><div><strong>Adding a new computer?</strong><p>Open AEGIS Full or Host on that computer. Enter this Hub address, your username and your password. AEGIS finds your company automatically.</p><code id="address"></code></div></div>
+</div>
+<form id="login" class="panel">
+<div class="key"><svg><use href="#shield"/></svg></div><h2>Sign in to AEGIS</h2>
+<p class="subtitle">Use your work account on this Hub.</p>
+<label>Username<input name="user" autocomplete="username" required maxlength="129" placeholder="Your username"></label>
+<label>Password<input name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required maxlength="256"></label>
+<p id="error" class="error" role="alert"></p>
+<button class="primary">Sign in <svg><use href="#arrow"/></svg></button>
+<small>For administrators and technicians. Host accounts sign in on the device.</small>
+</form>
+</section>
+<section id="directory" hidden>
+<div class="heading flex"><div><div class="eyebrow" id="tenant"></div><h1 id="title">Computers</h1><p id="summary"></p></div>
+<div class="flex"><button class="outline" id="refresh"><svg><use href="#refresh-icon"/></svg>Refresh</button><button class="primary" id="add">Link a computer</button></div></div>
+<div class="overview" id="overview" aria-label="Directory summary"></div>
+<form id="direct"><div class="quick"><svg><use href="#pc"/></svg><strong>Connect by ID</strong></div><input aria-label="Partner ID" placeholder="Enter a 16-digit partner ID" id="partner" inputmode="numeric" autocomplete="off" required maxlength="24"><button>Open remote desk <svg><use href="#arrow"/></svg></button></form>
+<button class="outline" id="back" hidden>← All clients</button>
+<p id="notice" role="status"></p>
+<div class="panel">
+<div class="tools flex">
+<label class="find"><svg><use href="#search"/></svg><input id="query" aria-label="Search directory" placeholder="Search computers, IDs or owners" maxlength="80" type="search"></label>
+<select id="filter" aria-label="Connection status"><option value="">All computers</option><option value="Busy">Busy</option><option value="Ready">Ready</option><option value="Online">Online</option><option value="Offline">Offline</option><option value="Expired">Expired</option></select>
+</div>
+<div id="rows"></div>
+<div class="foot flex"><span id="count"></span><div class="flex"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</div>
+<p id="note">Ready computers can receive support requests. The person sharing approves each attended session.</p>
+</section>
+</main>
+<dialog id="defenses" aria-labelledby="guard-title"><h2 id="guard-title">Hub security</h2>
+<div id="protection" role="status"></div>
+<dl><dt>Request firewall</dt><dd id="filterState"></dd>
+<dt>Sign-in protection</dt><dd id="limitPolicy"></dd>
+<dt>Connection limits</dt><dd id="startPolicy"></dd>
+<dt>Existing sessions</dt><dd>You can still disconnect or sign out during a temporary block. People using the same network address share its limit.</dd></dl>
+<button id="closeGuard" class="primary">Done</button></dialog>
+<dialog id="dialog"><form id="action"><h2 id="dialogtitle"></h2><div id="content"></div><p class="error" id="problem" role="alert"></p><div class="buttons flex"><button type="button" id="cancel" class="outline">Cancel</button><button id="save" class="primary">Save</button></div></form></dialog>
+</body></html>

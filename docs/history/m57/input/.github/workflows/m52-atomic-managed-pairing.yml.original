@@ -1,0 +1,64 @@
+name: M52 atomic managed attended pairing - native CI evidence only
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'quality/tests/test_m52_managed_pairing_atomicity.py'
+      - 'tools/m52_release_gate.py'
+      - 'M52_RELEASE_GATES.json'
+      - '.github/workflows/m52-atomic-managed-pairing.yml'
+
+jobs:
+  linux-native-and-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python3 -m pip install pytest cryptography
+      - name: Archive integrity, release gate, and negative Python source tests
+        run: |
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B tools/m52_release_gate.py --root .
+          python3 -m pytest -q quality/tests/test_m49_native_session_policy.py quality/tests/test_m50_native_managed_relay.py quality/tests/test_m51_managed_relay_liveness.py quality/tests/test_m52_managed_pairing_atomicity.py
+      - name: Rust code formatting must pass
+        run: cargo fmt --all -- --check
+      - name: Rust Hub default feature unit and Clippy
+        run: |
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+      - name: Rust Hub M52 opt-in feature unit and Clippy
+        run: |
+          cargo test --locked -p aegis-hub --all-targets --features experimental-managed-relay
+          cargo clippy --locked -p aegis-hub --all-targets --features experimental-managed-relay -- -D warnings
+      - name: Linux Full Host and Quick crate compilation
+        run: cargo check --locked -p aegis-ui -p aegis-service --all-targets
+      - name: Confirm deliberate production NO-GO
+        shell: bash
+        run: |
+          set +e
+          python3 -B tools/m52_release_gate.py --root . --require-production
+          code=$?
+          test "$code" -eq 3
+  windows-native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-msvc
+      - name: Windows Hub, Full Host Quick and Service compile
+        shell: pwsh
+        run: |
+          cargo check --locked -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-hub --all-targets --features experimental-managed-relay
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked -p aegis-hub --all-targets --features experimental-managed-relay -- -D warnings
+          exit $LASTEXITCODE

@@ -1,0 +1,10 @@
+[package]
+name = "aegis-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rand_core = { version = "0.6", features = ["getrandom"] }
+subtle = "2"
+zeroize = "1"

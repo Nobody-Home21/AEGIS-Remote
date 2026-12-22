@@ -1,0 +1,43 @@
+name: M49 native managed authorization - compile required
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'quality/tests/test_m49_native_session_policy.py'
+      - '.github/workflows/m49-native-session-security.yml'
+jobs:
+  source-and-linux-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Native Rust formatting check
+        run: cargo fmt --all -- --check
+      - name: Hub and session native unit tests
+        run: cargo test --locked -p aegis-hub -p aegis-session --all-targets
+      - name: Hub strict Clippy
+        run: cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+      - name: Native source/authorization contracts
+        run: python -m pytest -q quality/tests/test_m49_native_session_policy.py quality/tests/test_m47_native_password_oidc.py
+      - name: Source security preflight
+        run: python -B tools/verify_linux_source.py --root .
+  windows-native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-msvc
+      - name: Windows Host Full Quick native compilation tests
+        shell: pwsh
+        run: |
+          cargo test --locked -p aegis-hub --all-targets
+          cargo check --locked -p aegis-service -p aegis-ui --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings

@@ -1,0 +1,29 @@
+# M56 ISOLATED DISPOSABLE LAB ONLY. NEVER use this on the installed HUB.
+# Exact external TCP port 443 maps to container TLS listener 8443.
+# The native Rust experimental relay is NOT built/verified by this compose file.
+# This does not configure the hostname, certificate SAN, tenant IDs or routes.
+# The host must be a fresh, isolated VM with port 443 unused.
+# Enterprise deployments must mount only server cert/key, client CA, JSON
+# config and pre-initialized ledger. Never mount offline issuer private key.
+services:
+  aegis-hub:
+    build:
+      context: ../..
+      dockerfile: deploy/rust-hub/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "443:8443/tcp"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 150
+    mem_limit: 512m
+    user: "65532:65532"
+    volumes:
+      - ${AEGIS_HUB_CONFIG_DIR:?required}/server.json:/etc/aegis/server.json:ro
+      - ${AEGIS_HUB_CONFIG_DIR:?required}/server-cert.pem:/etc/aegis/server-cert.pem:ro
+      - ${AEGIS_HUB_CONFIG_DIR:?required}/server-key.pem:/etc/aegis/server-key.pem:ro
+      - ${AEGIS_HUB_CONFIG_DIR:?required}/client-ca.pem:/etc/aegis/client-ca.pem:ro
+      - ${AEGIS_HUB_STATE_DIR:?required}:/var/lib/aegis
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m

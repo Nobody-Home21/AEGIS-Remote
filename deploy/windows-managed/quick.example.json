@@ -1,0 +1,5 @@
+{
+  "schema": "aegis.quick.v1",
+  "server_url": "https://aegis.securegatewaylabs.com",
+  "ca_sha256": "REPLACE_WITH_VERIFIED_SHA256_OF_EXACT_AEGIS_QUICK_CA_PEM"
+}

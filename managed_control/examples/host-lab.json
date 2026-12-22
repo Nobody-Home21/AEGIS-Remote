@@ -1,0 +1,9 @@
+{
+  "schema": 40,
+  "edition": "host",
+  "alias": "Host01",
+  "endpoint": "https://127.0.0.1:9445",
+  "ca_cert": "/absolute/path/to/trusted-lab-ca.pem",
+  "identity_dir": "/absolute/private/host-identity",
+  "enrollment_token": "REPLACE_WITH_ONE_TIME_ISSUED_HOST_ENROLLMENT_KEY"
+}

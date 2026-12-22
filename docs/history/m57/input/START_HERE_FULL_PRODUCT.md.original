@@ -1,0 +1,71 @@
+# M57 release note — engineering source only
+
+**Production NO-GO.** This package preserves the M56 product and adds a request-specific inner E2EE attended LAB context; the tag is NOT a HUB-signed remote-control grant. Rust-native build, two-Windows-PC acceptance, signed installers and browser/unattended/password flows remain unverified. Never deploy this experimental branch over the installed HUB. Start with `M57_ENGINEERING_VALIDATION.md` and `M57_LAB_OPERATIONS.md` for the current implementation and evidence boundaries.
+
+---
+
+# M56 lab-source continuation (PRODUCTION NO-GO)
+
+For current cumulative release details, consult `M56_DEEP_SANITY_AUDIT.md`
+and `M56_LAB_OPERATIONS.md`. The current source implements a controlled
+managed GUI handoff but has not been compiled or executed on Windows.
+The installed production Hub must not be modified.
+
+---
+
+# M55 — engineering source entry point (production NO-GO)
+
+The existing AEGIS Rust HUB, legacy mTLS listener and production server stay
+unchanged. In an isolated LAB, compile `aegis-hub`, `aegis-link`, and
+`aegis-attended-lab` with the actual toolchain and run
+`tools/run-m55-native-gates.sh` (Linux) or `tools/Run-M55-Native-Gates.ps1`
+(Windows). Start with `M55_ATTENDED_NATIVE_HANDOFF_GUIDE.md` for the explicit
+Host/Full attended test sequence and security restrictions. This source
+**has not been compiled or tested against two Windows machines** here.
+
+---
+
+# M54 start here — complete engineering source, not a production installer
+
+Read [`M54_ATTENDED_LAB_GUIDE.md`](M54_ATTENDED_LAB_GUIDE.md) for two enrolled
+Windows endpoints, individually approved attended sessions and local E2EE
+viewer/Host setup. Run `tools/run-m54-native-gates.sh` (Linux) or
+`tools/Run-M54-Native-Gates.ps1` (Windows) on a machine with a working Rust
+toolchain. Both default and experimental feature gates must compile and pass;
+this release has **NOT** been natively validated. The existing HUB must stay
+unchanged. `M54_RELEASE_GATES.json` remains NO-GO.
+
+---
+
+# M50 experimental source entry point — production NO-GO
+
+The managed attended-ID relay is a non-default source experiment, **not a
+finished ID/password remote-control application**. Do not deploy over an
+existing Hub. Start with `docs/m50/MANAGED_ATTENDED_TRANSPORT.md`, review the
+NO-GO release gate and execute actual Linux/Windows builds and two-endpoint
+E2EE acceptance tests before proposing any upgrade.
+
+---
+
+# M49 entry point
+
+This is a complete **source package**, not a compiled production installer.
+Read `docs/m49/NATIVE_SESSION_AUTHORIZATION.md` before attempting any
+managed-policy changes. Run native CI and acceptance tests on Windows and Linux
+before deploying. The existing installed Hub should remain unchanged.
+
+---
+
+# AEGIS Remote M36
+
+**For browser access**, use the [Linux deployment guide](deploy/web-linux/README.md) or the [Windows Hub guide](docs/M36-HUB.md). The live site is at /web/ on the certificate-authenticated Hub. Read the [verification results](docs/M36-VALIDATION.md) before testing.
+
+**For unattended access**, follow the [authorization guide](docs/M36-ACCESS.md). Use the Host edition on an unlocked console. Both modes have no fixed time limit once paired.
+
+**For an attended trial**, open START-HERE.html in the extracted Windows package. Install Full on the helper PC. Run Quick Support on the other PC for a view-only session on a trusted private network.
+
+**For a rebuild**, read [README.md](README.md). Build-Installer.cmd produces all three Windows editions. Build-All-Engineering.cmd also includes the Hub, Link and pinned Web Client assets.
+
+**For an IT pilot**, use the [acceptance checklist](docs/M36-PILOT.md). [Hub enrollment](docs/M36-HUB.md) is optional for Direct LAN.
+
+These engineering builds are unsigned and require Windows acceptance before operational use.

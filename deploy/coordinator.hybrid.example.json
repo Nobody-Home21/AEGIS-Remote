@@ -1,0 +1,11 @@
+{
+  "tenant_id": "example-organization",
+  "mode": "hybrid_relays",
+  "bind": "127.0.0.1:8787",
+  "providers": [],
+  "allowed_relay_hosts": [
+    "relay-a.example.org",
+    "relay-b.example.org"
+  ],
+  "enrolled_devices": []
+}

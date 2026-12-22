@@ -1,0 +1,13 @@
+[package]
+name = "aegis-pairing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-crypto = { path = "../aegis-crypto" }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+zeroize = "1"

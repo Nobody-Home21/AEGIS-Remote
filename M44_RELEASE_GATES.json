@@ -1,0 +1,48 @@
+{
+  "product": "AEGIS M44 Native Windows Managed Enrollment Source",
+  "release_status": "NO-GO",
+  "scope": "source and automated static Python validation; not a native validated release",
+  "gates": {
+    "hub_native_auto_enrollment_source": {
+      "status": "SOURCE_IMPLEMENTED_BUILD_UNVERIFIED",
+      "reason": "M43 Rust managed endpoints and M44 offline lifecycle operations; Cargo unavailable"
+    },
+    "host_windows_localservice_auto_id": {
+      "status": "SOURCE_IMPLEMENTED_BUILD_UNVERIFIED",
+      "reason": "Managed Host native supervisor and local status UI; SCM acceptance unavailable"
+    },
+    "full_windows_current_user_auto_id": {
+      "status": "SOURCE_IMPLEMENTED_BUILD_UNVERIFIED",
+      "reason": "Full native managed worker and UI; Windows acceptance unavailable"
+    },
+    "quick_native_auto_id_random_password": {
+      "status": "BLOCKED_NOT_IMPLEMENTED",
+      "reason": "No production Quick guest registration, rotating password/session lifecycle or native adoption"
+    },
+    "id_password_live_remote_control": {
+      "status": "BLOCKED_NOT_IMPLEMENTED",
+      "reason": "Managed device IDs are not bound to E2EE Rust relay permission"
+    },
+    "full_custom_unattended_password": {
+      "status": "BLOCKED_NOT_IMPLEMENTED",
+      "reason": "M42 password flow runs only in isolated lab; no native relay authorization"
+    },
+    "host_tenant_api_key_silent_deployment": {
+      "status": "SOURCE_IMPLEMENTED_BUILD_UNVERIFIED",
+      "reason": "Host NSIS /MANAGEDCFG and protected LocalService staging untested on Windows"
+    },
+    "portal_multitenancy_oidc_mfa": {
+      "status": "BLOCKED_NOT_IMPLEMENTED",
+      "reason": "No production MFA-backed OIDC Web Portal or full tenant administration"
+    },
+    "linux_hub_443_and_security": {
+      "status": "SOURCE_PRESENT_BUILD_UNVERIFIED",
+      "reason": "Legacy TLS protected and managed API opt-in; native build/TLS live test unavailable"
+    },
+    "commercial_release_tests": {
+      "status": "BLOCKED",
+      "reason": "No native Cargo/Windows toolchains, signed installers, two-PC, NAT or security acceptance"
+    }
+  },
+  "disclaimer": "A passing source test does not establish deployability or safe remote control."
+}

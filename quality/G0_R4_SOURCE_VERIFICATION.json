@@ -1,0 +1,32 @@
+{
+  "actual_native_cargo_executed": false,
+  "actual_native_or_wasm_clippy_executed": false,
+  "actual_rustfmt_executed": false,
+  "actual_wasm_cargo_executed": false,
+  "dependency_manifest_changes": false,
+  "gates": {
+    "G0": "NOT_APPROVED",
+    "G1": "NOT_APPROVED",
+    "G2": "NOT_APPROVED",
+    "G3": "NOT_APPROVED",
+    "G4": "NOT_APPROVED",
+    "G5": "NOT_APPROVED",
+    "G6": "NOT_APPROVED",
+    "G7": "NOT_APPROVED"
+  },
+  "issue": "E0308 in wasm-only aegis-browser-session: Zeroizing<[u8;48]> passed to seal(&[u8])",
+  "old_browser_security_properties_preserved": true,
+  "production_ready": false,
+  "python_source_contract_passed": 233,
+  "python_source_contract_skipped_no_rust_toolchain": 1,
+  "release": "M18_G0_R4_COMPLETE_SOURCE",
+  "source_code_changes": [
+    "explicit &proof[..] byte slice for protected pairing proof",
+    "WASM-only Rust unit test for exact slice type",
+    "WASM all-targets check and strict Clippy for Windows gate",
+    "WASM CI job with Clippy -D warnings"
+  ],
+  "source_origin": "AEGIS M18 G0 R3 complete-source ZIP, byte-verified",
+  "version": "3.6.0",
+  "windows_two_host_acceptance_executed": false
+}

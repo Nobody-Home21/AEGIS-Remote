@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Start AEGIS Remote · M35</title>
+<style>
+*{box-sizing:border-box}body{background:#eff5fa;color:#102941;line-height:1.55;font:16px/1.55 "Segoe UI",sans-serif;margin:0;overflow-wrap:anywhere}header{background:#102941;color:white;padding:1.3rem}main,header div{max-width:56rem;margin:auto}main{padding:1.2rem}h1,h2{line-height:1.15;letter-spacing:-.025em}strong,a,h2{color:#006863}a:focus-visible{outline:3px solid #c5750a}ol{padding-left:1.4rem}li+li{margin-top:.8rem}section{background:white;border-radius:1rem;padding:.25rem 1.3rem .8rem;margin:1rem 0;border:1px solid #d7e2ee}.warn{color:#7c4500}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.8rem}article section{margin:0}h2{font-size:1.22rem}
+</style></head><body><header><div>AEGIS Remote &nbsp; / &nbsp; M35 &nbsp; / &nbsp; Windows x64</div></header>
+<main><h1>Set up an attended session</h1>
+<p class="warn">Unsigned engineering build. Use two approved test computers on a trusted private network. Keep endpoint protection active.</p>
+<p>This kit comes from the local source build. Verify the origin of the kit first. Keep the complete folder together and run <strong>Start-AEGIS.exe</strong> as a normal user. It checks the two installers and portable app against their build hashes. A mismatch requires a clean copy. Choose <strong>Test this PC</strong> to check the encrypted connection locally with generated data.</p>
+<article><section><h2>Give help</h2><p>Install Full. In Settings → Security, allow attended sessions and save.</p></section>
+<section><h2>Get help now</h2><p>Open portable Quick Support. It allows view-only access for one invitation at a time.</p></section>
+<section><h2>Set up a host</h2><p>Install Host for repeat visits with local consent. Enable attended access in Security.</p></section></article>
+<p>Install only one of Full and Host per PC. Only installation requires administrator approval. The launcher and clients run without PowerShell.</p>
+<section><h2>Use the Web Client</h2><p>Use M35 Host or Full on the Windows sharing PC. The technician opens the private Web-enabled Hub at <strong>/web/</strong> using their enrolled browser certificate. Check the requesting key and the five fingerprint groups by phone. The separate Linux kit includes Ubuntu and Debian setup. The complete Windows download includes the Hub guide in Source/docs/M35-HUB.md.</p></section>
+<section><h2>Connect on the same network</h2><ol>
+<li>On the PC receiving help, close private windows. In Quick Support, choose a display, check Preview display and select Entire display or Area only. Extended displays and areas are view-only. Run local capture test checks your choice on this PC. For an area, preview and drag over the desired region. Anything that appears there will be visible. Confirm consent and start sharing.</li>
+<li>In Full select Direct LAN, enter the temporary Support ID or private IPv4 address and choose Find invitation. Compare fingerprints by phone. Stop if they differ. Only then choose Show code and tell the helper the one-time code by phone. It hides again after 30 seconds. Connect before the invitation expires.</li>
+<li>Test Pause, Resume view only and STOP sharing. End the session when done. Each invitation allows one attempt within two minutes. Each session lasts up to five minutes.</li></ol></section>
+<section><h2>Check the picture</h2><p>On the sharing PC, open the <a href="Verification/Display-check.html">offline display card</a>. Use Session details in Full to check delivery or refresh the picture. Record your own results in the <a href="Verification/Windows-trial.html">Windows worksheet</a>. Choose <b>Export JSON</b> before closing, then <b>Resume trial</b> to continue your checks.</p></section>
+<p>Use the <a href="Windows/PILOT.md">Windows pilot checklist</a> for display, consent and setup tests. The optional package-wide PowerShell checks in the download are separate from this build kit.</p>
+<p><a href="Engineering-Terms.rtf">Engineering terms</a> &nbsp;·&nbsp; <a href="Inter-OFL.txt">Inter license</a></p>
+</main></body></html>

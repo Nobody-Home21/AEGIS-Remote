@@ -1,0 +1,30 @@
+@echo off
+setlocal EnableExtensions
+cd /d "%~dp0"
+if errorlevel 1 (
+  echo ERROR: Failed to open AEGIS source directory.
+  exit /b 1
+)
+echo AEGIS M20 - Full native Rust + WASM + Hub sanity validation
+if exist "Cargo.lock" (
+  echo Cargo.lock: present - human dependency review still required.
+) else (
+  echo STOP: Cargo.lock is missing. First run Run-UI-Quality.cmd to create a local UNREVIEWED development lockfile.
+  echo For a reviewed build, copy your approved Cargo.lock and verify its recorded SHA-256.
+  echo Do not invent a release PASS.
+)
+where py.exe >nul 2>nul
+if not errorlevel 1 (
+  py -3 "%~dp0tools\release_sanity.py" --mode full %*
+) else (
+  where python.exe >nul 2>nul
+  if errorlevel 1 (
+    echo ERROR: Python 3.11+ required for machine-readable consolidated audit.
+    exit /b 1
+  )
+  python.exe "%~dp0tools\release_sanity.py" --mode full %*
+)
+set "RESULT=%ERRORLEVEL%"
+if not "%RESULT%"=="0" echo SANITY DID NOT PASS ALL REQUIRED NATIVE GATES - REVIEW quality\audit-evidence.
+if "%RESULT%"=="0" echo Engineering G0 evidence collected; G1-G7 remain NOT ACCEPTED and production NO-GO.
+exit /b %RESULT%

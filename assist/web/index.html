@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#122445">
+<meta name="robots" content="noindex,nofollow">
+<title>Remote support · AEGIS</title>
+<link rel="apple-touch-icon" href="app-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AEGIS">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<noscript>Enable JavaScript to use AEGIS.</noscript>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+<symbol id="i-support" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M8 22h8m-4-3v3m-6-12h11l-3-3m4 6H7l3 3"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2.3"/><path d="M8 21h8m-4-3.5V21"/></symbol>
+<symbol id="i-desks" viewBox="0 0 24 24"><path d="M12 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2m-9 9v4H7m4 0h1"/><rect x="15" y="10" width="7.5" height="11.5" rx="1.5"/><path d="M18.7 19h.1"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9.4 9.4 0 1 1 .3 7M12 7v5l3 2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.4 2.4 4.7-5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 1.8M12 17h.01"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-15-3m-1 7a8.3 8.3 0 0 0 15 3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-view" viewBox="0 0 24 24"><path d="M1.5 12Q12-3.5 22.5 12 12 27.5 1.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-pointer" viewBox="0 0 24 24"><path d="m4 3 16 9-7 1.5L10 21z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2zM8 10h8m-8 4h5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 19v-3m5 3v-7m5 7V9m5 10V5" stroke-width="3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 3 6 6.6 1-4.8 4.7 1.1 6.3-5.9-3.1L6.1 21l1.1-6.3L2.4 10 9 9Z"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11 12 20A6 6 0 0 1 3.5 11.5L13 2A4 4 0 0 1 19 8L9 18A2.4 2.4 0 0 1 5.6 14.6L14 6"/></symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14m-1-9H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 16 16 4q2-2 4 0t0 4L8 20l-5 1 1-5ZM14 6l4 4M12 21h9"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 1 0 14 0M12 18v4m-4 0h8"/></symbol>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 7h16l-4-4M4 17h16M8 21l-4-4"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4h10l9 9-9 9L3 12Z"/><circle cx="8" cy="9" r="1.4"/></symbol>
+</svg>
+<div id="shell">
+<aside class="rail">
+<div class="identity"><img src="mark.svg" alt="" width="36" height="36">AEGIS</div>
+<nav aria-label="Workspace">
+<button data-page="home" aria-current="page"><i data-icon="support"></i>Remote support</button>
+<button data-page="devices"><i data-icon="desks"></i>Devices</button>
+<button data-page="history"><i data-icon="history"></i>Session history</button>
+<button data-page="settings"><i data-icon="settings"></i>Settings</button>
+</nav>
+<div class="railfoot">
+<button id="guide"><i data-icon="help"></i>Help &amp; safety</button>
+<button id="account"><span class="avatar" id="initial">A</span><span><b id="who">Connecting</b><small id="role">AEGIS Hub</small></span><i data-icon="more"></i></button>
+</div>
+</aside>
+<div class="body">
+<header><div class="row crumb"><i data-icon="shield"></i>Workspace <i data-icon="more"></i><b id="crumb">Remote support</b></div>
+<div class="row"><span class="health" id="health" role="status">Connecting</span>
+<button class="icon" id="refresh" title="Refresh workspace" aria-label="Refresh workspace"><i data-icon="refresh"></i></button>
+<button class="icon" id="theme" title="Light or dark appearance" aria-label="Toggle dark mode"><i data-icon="moon"></i></button></div></header>
+<main>
+<div class="intro"><div><h1 id="heading">Remote support</h1><p id="subtitle">Get help with this computer or connect to another device.</p></div>
+<button class="secondary" id="practice" hidden><i data-icon="new"></i>Open second desk</button></div>
+<div class="notice" hidden id="notice" role="status"></div>
+<section id="home" class="grid">
+<article id="receive" class="card blue">
+<div class="row"><div class="badge"><i data-icon="screen"></i></div><h2>Get support</h2></div>
+<div class="idblock"><label for="myid">Your support ID</label><div class="row"><output id="myid">Connecting…</output><button id="copy" disabled class="icon" title="Copy support ID" aria-label="Copy support ID"><i data-icon="copy"></i></button></div></div>
+<div class="space"><span class="state" id="available">Checking availability</span><button class="ghost" disabled id="toggle">Go offline</button></div>
+<p class="safety"><i data-icon="lock"></i>Only share your ID with someone you trust. You approve each session.</p>
+</article>
+<form class="card" id="connect" autocomplete="off">
+<div class="row"><div class="badge"><i data-icon="pointer"></i></div><h2>Give support</h2></div>
+<label for="remote">Partner’s support ID</label><input id="remote" type="text" inputmode="numeric" placeholder="Enter a 16-digit ID" required maxlength="32" spellcheck="false">
+<div class="space actions"><label class="tick"><input id="clicks" type="checkbox">Request remote input</label><button class="primary" id="request" disabled>Connect<i data-icon="arrow"></i></button></div>
+<p class="safety"><i data-icon="shield"></i>The desktop user chooses which input tools to allow. Choose view only for file transfers.</p>
+</form>
+</section>
+<section class="card listCard" id="devices">
+<div class="space title"><h2 id="deviceTitle">Devices</h2><div class="tools">
+<label class="search"><i data-icon="search"></i><input type="search" placeholder="Find a device" id="search" maxlength="80" aria-label="Find a device"></label>
+<select id="groupFilter" aria-label="Device group" hidden><option value="">All groups</option></select><select id="filter" aria-label="Device filter"><option value="all">All devices</option><option value="online">Online</option><option value="star">Favorites</option></select></div></div>
+<div id="rows"></div>
+<div class="space pages" id="pages" hidden><span id="total"></span><div class="row"><button class="icon" id="prev" aria-label="Previous page"><i data-icon="more"></i></button><span id="page"></span><button class="icon" id="next" aria-label="Next page"><i data-icon="more"></i></button></div></div>
+</section>
+<section class="card listCard" id="history" hidden>
+<div class="space title"><h2>Recent requests</h2><div class="row historyActions"><button id="reports" class="secondary" hidden><i data-icon="bars"></i>Reports</button><select id="historyFilter" aria-label="Session filter"><option value="all">All requests</option><option value="open">Open</option><option value="closed">Closed</option></select></div></div>
+<div id="events"></div></section>
+<section class="card prefs" id="settings" hidden>
+<h2>Preferences</h2>
+<label class="space">Appearance<select id="appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
+<label class="space">Screen quality<select id="quality"><option value="normal">Balanced</option><option value="high">Detailed · HD</option><option value="ultra">Ultra · 4K</option><option value="low">Save data</option></select></label>
+<button class="secondary" id="clearParts">Clear partial files</button>
+<label class="space">Allow incoming file offers<input type="checkbox" id="allowFiles"></label>
+<label class="space">Play a sound for support requests<input type="checkbox" id="sound"></label>
+<h2>Hub connection</h2><dl id="properties"></dl>
+<button id="reset" class="secondary">Reset local preferences</button>
+</section>
+<footer><span id="location"></span><button class="flat" id="how">How to connect <i data-icon="more"></i></button></footer>
+</main></div></div>
+<dialog id="deviceModal" aria-labelledby="contactHeading">
+<h2 id="contactHeading">Device details</h2><p id="originalAlias"></p>
+<form id="deviceForm" autocomplete="off"><label>Display name<input type="text" maxlength="55" id="label" placeholder="Use the enrolled name"></label>
+<label>Group<input type="text" maxlength="45" id="team" list="knownGroups" placeholder="Choose or create a group"></label><datalist id="knownGroups"></datalist>
+<label>Device note<input type="text" id="memo" maxlength="300" placeholder="Site, owner or support notes"></label>
+<p id="storageHint"></p><p id="contactError" role="alert"></p>
+<div class="row"><button id="cancelDevice" type="button" class="secondary">Cancel</button><button id="updateDevice" type="submit" class="primary">Save changes</button></div></form></dialog>
+<dialog id="reportModal" aria-labelledby="reportHeading">
+<div class="space"><h2 id="reportHeading">Connection report</h2><button id="closeReports" class="icon" aria-label="Close report"><i data-icon="close"></i></button></div>
+<div class="summaryStats"><div>Requests<b id="recordCount"></b></div><div>Connected<b id="connectedCount"></b></div><div>Connected time<b id="recordTime"></b></div></div>
+<div class="filters"><label>Find a session<input type="search" id="reportSearch" placeholder="Device, ID, ticket or note"></label>
+<label>From<input type="date" id="reportStart"></label><label>Through<input type="date" id="reportEnd"></label>
+<label>Status<select id="reportState"><option value="any">All requests</option><option value="connected">Connected</option>
+<option value="denied">Declined</option><option value="expired">Expired</option><option value="revoked">Closed</option><option value="interrupted">Interrupted</option></select></label></div>
+<div id="recordRows"></div>
+<label class="tick" id="workExport" hidden><input type="checkbox" id="withWork">Include my ticket numbers and notes in the CSV</label>
+<div class="space reportFoot"><button class="primary" id="downloadCSV"><i data-icon="save"></i>Export CSV</button>
+<div class="row"><button class="icon previous" id="recordPrev" aria-label="Previous report page"><i data-icon="more"></i></button><span id="reportPage"></span><button class="icon" id="recordNext" aria-label="Next report page"><i data-icon="more"></i></button></div></div>
+<p id="reportCaveat"></p></dialog>
+<dialog id="workModal" aria-labelledby="workHeading">
+<h2 id="workHeading">Session notes</h2><p id="workPeer"></p>
+<form id="workForm" autocomplete="off">
+<label>Ticket reference<input type="text" maxlength="60" placeholder="Optional" id="workTicket"></label>
+<label>Work summary<input type="text" maxlength="400" placeholder="What changed or needs follow-up?" id="workSummary"></label>
+<p>Only your technician identity can see these notes in the app. The hub stores them with the session. Leave both fields empty to clear them. Keep passwords and personal information out of notes.</p>
+<p id="workError" role="alert"></p>
+<div class="row"><button id="cancelWork" type="button" class="secondary">Cancel</button><button id="saveWork" type="submit" class="primary">Save notes</button></div></form>
+</dialog>
+<dialog id="popup" aria-labelledby="topic"><div class="space"><h2 id="topic"></h2><button class="icon" id="dismiss" aria-label="Close"><i data-icon="close"></i></button></div><div id="description"></div></dialog>
+<dialog id="pairing" aria-labelledby="step">
+<div class="space"><div class="badge"><i data-icon="shield"></i></div><span class="state" id="countdown"></span></div>
+<h2 id="step">Requesting access</h2><p id="partner"></p><p id="detail"></p>
+<div id="verify" hidden><label>Host fingerprint</label><code id="finger"></code></div>
+<div id="displayCode" hidden><label>One-time code</label><div class="space"><code id="secret"></code><button class="icon" id="copySecret" aria-label="Copy one-time code"><i data-icon="copy"></i></button></div></div>
+<form id="unlock" hidden autocomplete="off"><label class="tick"><input type="checkbox" id="match" required>I compared all five fingerprint groups with the host.</label><label for="pass">One-time code</label><input type="password" id="pass" placeholder="16 characters" maxlength="24" required autocomplete="off" spellcheck="false"><button class="primary">Start session <i data-icon="arrow"></i></button></form>
+<div class="row" id="choices"><button class="secondary" id="cancel">Cancel</button><button class="primary" id="approve" hidden>Approve request</button></div>
+</dialog>
+<section id="live" hidden aria-label="Support session">
+<div class="bar space"><div class="row"><img src="mark.svg" width="32" height="32" alt=""><b id="liveName"></b><span id="clock">00:00</span></div><div class="row"><span id="scope"></span><button id="recordFlag" hidden class="hot" title="Stop recording">Stop recording</button><button id="speaker" class="callButton" hidden>Enable sound</button><button id="mic" class="callButton" aria-label="Toggle microphone" aria-pressed="false" hidden><i data-icon="mic"></i><span>Mic</span></button><button id="camera" class="callButton" aria-label="Toggle camera" aria-pressed="false" hidden><i data-icon="cam"></i><span>Camera</span></button><button id="hangup" class="hot" hidden>Leave call</button><button id="stop" class="danger">End session</button></div></div>
+<div id="work"><div id="dropBox" hidden>Drop up to six files to offer them for review</div><div id="viewport"><div id="stage"><canvas id="picture" width="1" height="1" hidden></canvas><canvas id="ink" width="1" height="1" hidden aria-label="Shared screen annotations"></canvas></div>
+<div id="cover"><div><i data-icon="shield"></i><h2 id="coverTitle"></h2><p id="coverNote"></p><button class="primary" hidden id="share">Choose what to share</button></div></div></div>
+<section id="inputPad" hidden aria-label="Remote input">
+<div class="space"><strong>Remote input</strong><button type="button" id="hidePad" class="icon" aria-label="Close input"><i data-icon="close"></i></button></div>
+<div id="arrows"></div>
+<form id="typeForm" autocomplete="off"><label for="typeText">Text for host review</label><div class="row"><input type="text" maxlength="80" required id="typeText" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="One line, no passwords"><button type="submit" class="primary">Request</button></div></form>
+</section>
+<div id="cameras" hidden><canvas id="guestVideo" hidden width="320" height="180" aria-label="Partner camera"></canvas><canvas id="myVideo" width="320" height="180" hidden aria-label="Your camera"></canvas></div>
+<div id="palette" hidden>
+<button id="pen" aria-pressed="true">Pen</button><button id="arrowTool" aria-pressed="false">Arrow</button><button id="boxTool" aria-pressed="false">Box</button>
+<select id="inkColor" aria-label="Ink color"><option value="0">Coral</option><option value="1">Teal</option><option value="2">Gold</option><option value="3">Blue</option></select>
+<button id="undo">Undo</button><button id="clearBoard">Clear</button><button id="finishInk">Done</button>
+</div>
+<aside id="toolbox" hidden aria-label="Session tools">
+<div class="space"><h2>Session tools</h2><button id="closeTools" class="icon" aria-label="Close tools"><i data-icon="close"></i></button></div>
+<div class="toolbody">
+<label id="streamSetting" for="streamQuality">Screen resolution</label>
+<select id="streamQuality"><option value="low">Save data</option><option value="normal">Balanced</option><option value="high">Detailed · HD</option><option value="ultra">Ultra · 4K</option></select>
+<button id="inviteCall"><i data-icon="cam"></i>Start voice or video call</button>
+<button id="offerSwap"><i data-icon="swap"></i>Switch presenting sides</button>
+<button id="record"><i data-icon="rec"></i>Request screen recording</button>
+<button id="printRequest" hidden><i data-icon="arrow"></i>Print on partner’s device</button>
+<input type="file" id="printFile" hidden accept="application/pdf,image/jpeg,image/png">
+<button id="sendText"><i data-icon="copy"></i>Share clipboard text</button>
+<button id="saveChat"><i data-icon="save"></i>Export chat</button>
+<button id="saveReport"><i data-icon="history"></i>Save session report</button>
+<div class="dataBlock"><strong>Connection details</strong><dl id="sessionInfo"></dl></div>
+</div></aside>
+<aside id="sidebar"><div class="space"><h2>Session chat</h2><button class="icon" id="hideChat" aria-label="Hide chat"><i data-icon="close"></i></button></div><div id="messages" role="log" aria-live="polite"></div>
+<div id="transfer" hidden></div><form id="talk"><button type="button" id="attach" class="icon" title="Send a file" aria-label="Send a file"><i data-icon="clip"></i></button><input id="file" type="file" multiple hidden><input type="text" id="message" placeholder="Write a message" aria-label="Chat message" maxlength="800" autocomplete="off" required><button class="primary icon" aria-label="Send"><i data-icon="arrow"></i></button></form></aside>
+</div>
+<div class="dock space">
+<span id="stats">Waiting for a picture</span>
+<div class="row"><button id="pause" hidden>Pause sharing</button><button id="change" hidden>Change screen</button>
+<button id="annotate" aria-pressed="false" hidden><i data-icon="pen"></i>Draw</button><button id="mouse" hidden aria-pressed="false"><i data-icon="pointer"></i>Clicks</button>
+<button id="dragMode" hidden aria-pressed="false">Drag</button><button id="keysToggle" hidden aria-pressed="false">Keys</button>
+<button id="twice" hidden aria-pressed="false">Double click</button><button id="zoom">Fit</button><button id="full" class="icon" aria-label="Toggle full screen"><i data-icon="full"></i></button>
+<button id="tools" aria-pressed="false"><i data-icon="tools"></i>Tools</button><button id="showChat" aria-pressed="true"><i data-icon="chat"></i>Chat<span id="unread"></span></button></div></div>
+<dialog id="printDialog" aria-labelledby="printTitle">
+<div class="printTop"><h2 id="printTitle">Print preview</h2><p id="printName"></p><p id="printHint"></p></div>
+<div id="printPages"></div>
+<div class="row printBottom"><button class="secondary" id="printClose" autofocus>Close</button><button class="primary" id="printNow">Choose printer</button></div></dialog>
+<dialog id="permission" aria-labelledby="permitTitle"><h2 id="permitTitle"></h2><p id="permitDetail"></p>
+<textarea id="clipboardText" hidden rows="6" maxlength="1200" aria-label="Text to share" spellcheck="false"></textarea>
+<div class="row"><button id="declinePermission" class="secondary" autofocus>Decline</button><button id="grantPermission" class="primary">Allow</button></div></dialog>
+</section>
+<dialog id="saveRecording" aria-labelledby="saveTitle"><h2 id="saveTitle">Recording ready</h2><p id="recordingSummary"></p><div class="row"><button class="secondary" id="discardRecording">Discard</button><a id="downloadRecording">Download video</a></div></dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>

@@ -1,0 +1,10 @@
+[package]
+name = "aegis-session"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.89"
+license.workspace = true
+
+[dependencies]
+# Intentionally zero runtime dependencies. No cryptographic primitive is implemented
+# here: cryptographic authentication must precede each policy decision.

@@ -1,0 +1,64 @@
+name: M53 managed relay lifecycle native Rust acceptance (unexecuted recipe)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'quality/tests/test_m5*'
+      - 'tools/m53_release_gate.py'
+      - 'M53_RELEASE_GATES.json'
+      - '.github/workflows/m53-managed-relay-lifecycle.yml'
+jobs:
+  linux-rust-and-source-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install Python source-regression dependencies
+        run: python3 -m pip install pytest cryptography
+      - name: Establish source integrity and double-off native feature defaults
+        run: |
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B tools/m53_release_gate.py --root .
+      - name: M49-M53 Rust source and independent security models
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider -q quality/tests/test_m49_native_session_policy.py quality/tests/test_m50_native_managed_relay.py quality/tests/test_m51_managed_relay_liveness.py quality/tests/test_m52_managed_pairing_atomicity.py quality/tests/test_m53_relay_room_lifecycle.py
+      - name: Verify actual locked Cargo formatting and all default feature tests
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+      - name: Verify actual opt-in Rust tests and Clippy including new M53 cases
+        run: |
+          cargo test --locked -p aegis-hub --all-targets --features experimental-managed-relay
+          cargo clippy --locked -p aegis-hub --all-targets --features experimental-managed-relay -- -D warnings
+          cargo check --locked -p aegis-ui -p aegis-service --all-targets
+      - name: Production remains blocked without separate release evidence
+        shell: bash
+        run: |
+          set +e
+          python3 -B tools/m53_release_gate.py --root . --require-production
+          code=$?
+          test "$code" -eq 3
+  windows-native-rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - name: Windows Hub/Full/Host/Quick native compile
+        shell: pwsh
+        run: |
+          cargo check --locked -p aegis-hub -p aegis-ui -p aegis-service --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-hub --all-targets --features experimental-managed-relay
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked -p aegis-hub --all-targets --features experimental-managed-relay -- -D warnings
+          exit $LASTEXITCODE

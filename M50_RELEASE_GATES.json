@@ -1,0 +1,33 @@
+{
+  "release": "AEGIS M50 experimental native managed attended transport source",
+  "status": "NO-GO",
+  "safe_existing_hub": "LEAVE_UNCHANGED",
+  "experimental_relay_enabled_by_default": false,
+  "experimental_relay_requires_build_feature_and_server_setting": true,
+  "remote_control_authorized_by_managed_api": false,
+  "password_modes_permitted_on_experimental_relay": false,
+  "commercially_supported_managed_relay": false,
+  "native_compilation_verified": false,
+  "native_windows_runtime_verified": false,
+  "two_endpoint_encrypted_desktop_session_verified": false,
+  "production_portal_browser_remote_control_verified": false,
+  "production_installers_signed": false,
+  "production_deployment_approved": false,
+  "source_changes": [
+    "experimental Rust managed attended WebSocket endpoint gated by nondefault feature and explicit config",
+    "device-key-signed websocket upgrade and anti-replay with exact per-device grants",
+    "persistent consumed-relay one-use marker, auditable pairing and revocation",
+    "localhost-only Host and controller bridging with inner attended engine still required",
+    "backward-compatible managed ledger and server config fields plus Rust regression tests"
+  ],
+  "unverified": [
+    "Cargo/rustc/rustfmt and strict-Clippy compilation on Linux and Windows",
+    "real two-Windows-machine attended transport with authenticated E2EE handshake",
+    "remote-control and pointer activation over managed-ID transport",
+    "Full custom-password E2EE proof bound to the same native session and channel",
+    "Quick Support per-session password verification and rotation after real relay closure",
+    "Host authorized unattended desktop control via managed ID",
+    "public OIDC/MFA multi-tenant portal and browser desktop control",
+    "signed NSIS/Windows installers, Linux deployment, rollback and independent security review"
+  ]
+}

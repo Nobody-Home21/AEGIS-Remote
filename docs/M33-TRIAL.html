@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-kx1FYn/0dTQWvfsaxrYUcANA6OG16unINU0lRaQ4L9g='; base-uri 'none'; form-action 'none'">
+<title>AEGIS Remote M33 · Windows trial</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5fa;color:#152e46;font:15px/1.5 "Segoe UI",system-ui,sans-serif}header{background:#102941;color:white;border-bottom:3px solid #3ed7bd}main,header div{max-width:1050px;padding:22px 28px;margin:auto}header div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b{font-size:18px}header span{color:#c2d9e7;font-size:14px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.04em}h2{font-size:19px}p,small{color:#49617b}p{max-width:84ch}small{display:block;font-size:14px}section,.summary{border:1px solid #d3e0eb;border-radius:15px;background:white;margin:18px 0;padding:20px 22px}.summary{position:sticky;top:5px;z-index:1;box-shadow:0 4px 24px #122b4210}.bar,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between}#state{font-size:18px;color:#0c706a}#state[data-bad=true]{color:#ac303a}progress{height:9px;width:100%;accent-color:#06756a}button,select{font:inherit;cursor:pointer;border:1px solid #bfcfde;background:#f6f9fc;color:#19334c;border-radius:8px;padding:8px 11px}button:first-child{background:#006863;border-color:#006863;color:white}button:hover{box-shadow:inset 0 0 0 1px currentColor}button:focus-visible,select:focus-visible{outline:3px solid #d88b13;outline-offset:2px}label{border-top:1px solid #deE7ee;padding:14px 0;display:grid;grid-template-columns:1fr 158px;align-items:center;gap:18px}label:last-child{padding-bottom:0}strong{display:block;font-weight:600}select[data-result=Pass]{background:#ddf5ef;color:#00594f}select[data-result=Fail]{background:#ffebef;color:#982333}select[data-result=Skipped]{background:#fff2d9;color:#865500}output{font-size:14px}#note{color:#825014;margin-top:8px}footer{padding-bottom:8px;font-size:13px;color:#456079}noscript{color:#922934}
+@media(max-width:730px){.summary{position:static}main,header div{padding:16px}section,.summary{padding:14px}label{grid-template-columns:1fr;gap:10px}select{width:100%}.buttons{gap:5px}button{padding:7px;font-size:14px}}
+@media print{body{background:white;color:black;font-size:11pt}header{background:white;color:black}header span{color:black}.buttons,progress,#note,button{display:none}.summary{position:static;box-shadow:none}main,header div{padding:0}section,.summary{padding:8px 12px;border-radius:0}label{break-inside:avoid;grid-template-columns:1fr 110px;gap:12px;padding:7px 0}h2{break-after:avoid}select{color:black!important;background:white!important;appearance:none;border:0}}
+</style></head><body>
+<header><div><b>AEGIS Remote</b><span>Windows x64 &nbsp; / &nbsp; M33 &nbsp; / &nbsp; 3.6.0.33</span></div></header>
+<main><h1>Two-computer trial</h1>
+<p>Use two authorized test PCs on a trusted network. Use Full on the helper PC and Quick Support on the sharing PC first. Use the pilot guide for the detailed steps. Mark each result only after observing it.</p>
+<p>This worksheet records your observations. It never starts a test, connects to another computer or grants release approval. Results stay in this page until you export them. Reloading clears them.</p>
+<noscript>JavaScript is required for the checklist. Use Windows/PILOT.md if local page scripts are disabled.</noscript>
+<div class="summary">
+<div class="bar"><div><strong id="state" role="status">Awaiting test results</strong><output id="counts"></output></div>
+<div class="buttons"><button id="export">Export JSON</button><button id="print">Print report</button><button id="clear">Reset</button></div></div>
+<progress id="meter" value="0" max="1" aria-label="Tests performed"></progress>
+<small id="note">A skipped check remains unverified. Save the report outside the extracted package.</small>
+</div><div id="steps"></div>
+<footer>AEGIS Remote M33 · Unsigned engineering build · All entries are manual observations. No device identifiers, addresses, screen contents or secrets are collected.</footer>
+</main>
+<script>
+"use strict";
+const tests=[
+["01   Setup and pairing",[
+["origin","Verify the download","Compare the ZIP with the separately supplied SHA-256 value. Extract it into a clean, private folder. Stop on a mismatch."],
+["launcher","Check both launchers","Start-AEGIS.exe should verify three programs on each PC. Confirm the local test works before setup."],
+["install","Install Full and open Quick Support","Verify that only the installer requests elevation. No sharing should start automatically. Check service readiness on Full."],
+["identity","Compare identities","Use Direct LAN. Match fingerprints by phone. Test Show code, loss of focus and the 30-second timer. Never enter a real code here."],
+["pair","Pair on the private network","Confirm one-time pairing, no clicks in Quick Support and matching images. Verify a used invitation cannot be reused."]]],
+["02   Picture and consent",[
+["preview","Test the selected view locally","Preview the selected display. Run local capture test. Verify the reported dimensions and three updates."],
+["area","Inspect all four area edges","Place colored test markers just outside a rectangle. Neither the markers nor other monitors should appear in the viewer."],
+["secondary","Check extended displays","Select a second monitor. Confirm view-only access and correct source. Change the layout or remove the monitor. No substitute picture should appear."],
+["navigation","Check Fit, Actual size, zoom and Map","Check panning in both directions and recenter using the overview. Repeat at fractional display scaling."],
+["control","Check approved pointer behavior","Use Full or Host on the entire primary display. Test harmless targets. Pan, the map, view-only mode and stale pictures must never send clicks."],
+["pause","Pause, chat and resume","The viewer clears on pause. Text chat works. A fresh image returns in view-only mode and pointer permission stays off."],
+["privacy","Hide and restore locally","Hide the native picture in Full. Chat and the picture clear from view. Show picture restores a fresh update without a second pairing."]]],
+["03   Additional workflows",[
+["tab","Open the companion browser","Grant approval on the host. Use Fit, zoom and Pan. Confirm the local link cannot be reused. Withdraw permission and check that the picture clears."],
+["file","Test an approved file","Pause first. Offer a harmless small UTF-8 file. Decline, offer again, accept and save once. Compare file hashes. Verify overwrite refusal."],
+["relay","Test the optional enrolled Hub","On an isolated test network, verify distinct host and technician roles, denied consent, approved sessions and prompt revocation."]]],
+["04   Recovery and removal",[
+["loss","Interrupt connectivity","Check that controls stop, a stale picture clears and reconnection needs fresh approval after disconnect."],
+["stop","Stop and lock","Test STOP sharing, closing the app and locking the host in separate sessions. Each should end access."],
+["duration","Reach the five-minute limit","Pause across the deadline. Verify the session ends. Watch memory and Windows GDI object counts over repeated calls."],
+["rollback","Verify failed setup cleanup","Use a separate disposable Windows VM. Follow the pilot guide’s port conflict trial. Verify rollback preserves unrelated state."],
+["remove","Uninstall and inspect","Close the app and tray, uninstall and check owned service, startup values and shortcuts. Confirm portable use left no managed installation."]]]];
+const $=id=>document.getElementById(id);
+const choices=["Untested","Pass","Fail","Skipped"],controls=[];
+let resetTimer=0;
+for(const [section,items] of tests){
+ const panel=document.createElement("section"),title=document.createElement("h2");
+ title.textContent=section;panel.append(title);
+ for(const [id,name,detail] of items){
+  const row=document.createElement("label"),copy=document.createElement("span"),heading=document.createElement("strong"),text=document.createElement("small"),select=document.createElement("select");
+  heading.textContent=name;text.textContent=detail;copy.append(heading,text);
+  select.id=id;select.setAttribute("aria-label",name);select.autocomplete="off";
+  for(const v of choices)select.add(new Option(v,v));
+  select.addEventListener("change",()=>{cancelReset();update()});
+  controls.push({select,name});row.append(copy,select);panel.append(row);
+ }
+ $("steps").append(panel);
+}
+function update(){
+ const counts={Untested:0,Pass:0,Fail:0,Skipped:0};
+ const entries=controls.map(({select,name})=>{
+  const result=choices.includes(select.value)?select.value:"Untested";
+  select.dataset.result=result;counts[result]++;return {id:select.id,name,result};
+ });
+ const all=entries.length,performed=counts.Pass+counts.Fail;
+ $("meter").max=all;$("meter").value=performed;
+ const state=counts.Fail?"Review failed checks":counts.Pass===all?"All recorded checks passed":counts.Untested?"Trial incomplete":"Skipped checks remain";
+ $("state").textContent=state;$("state").dataset.bad=String(counts.Fail>0);
+ $("counts").textContent=counts.Pass+" passed · "+counts.Fail+" failed · "+counts.Skipped+" skipped · "+counts.Untested+" untested";
+ return {schema:"aegis.manual.trial.v1",release:"3.6.0.33",type:"manual observations",exported_utc:new Date().toISOString(),production_approved:false,state,counts,entries};
+}
+function cancelReset(){clearTimeout(resetTimer);resetTimer=0;$("clear").textContent="Reset"}
+$("clear").onclick=()=>{
+ if(!resetTimer){$("clear").textContent="Confirm reset";resetTimer=setTimeout(cancelReset,5000);return}
+ for(const {select} of controls)select.value="Untested";
+ cancelReset();update();
+};
+$("print").onclick=()=>{cancelReset();update();window.print()};
+$("export").onclick=()=>{
+ cancelReset();const data=update(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="AEGIS-M33-Trial-"+data.exported_utc.replace(/[^0-9]/g,"")+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+update();
+</script></body></html>

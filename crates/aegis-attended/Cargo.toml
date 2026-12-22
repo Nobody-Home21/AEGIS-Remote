@@ -1,0 +1,29 @@
+[package]
+name = "aegis-attended"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aegis-attended-lab"
+path = "src/main.rs"
+
+[dependencies]
+aegis-crypto = { path = "../aegis-crypto" }
+aegis-authorization = { path = "../aegis-authorization" }
+aegis-pairing = { path = "../aegis-pairing" }
+aegis-wire = { path = "../aegis-wire" }
+aegis-host-engine = { path = "../aegis-host-engine" }
+aegis-session = { path = "../aegis-session" }
+p384 = { version = "0.13", features = ["ecdsa"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+base64 = "0.22"
+subtle = "2"
+zeroize = "1"
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+# Windows capture/input live only in the separately enabled, user-attended executable.

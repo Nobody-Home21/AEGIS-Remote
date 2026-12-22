@@ -1,0 +1,48 @@
+# AEGIS x86-64 Linux Hub + browser codec: explicitly unsigned engineering kit.
+# No publishing or production approval without separate offline signatures.
+name: AEGIS Linux x64 engineering kit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux-musl-hub-and-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake perl musl-tools binutils pkg-config python3 curl ca-certificates
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-musl,wasm32-unknown-unknown
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Install pinned wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Verify complete source inventory before native compilation
+        run: python3 -B tools/verify_linux_source.py --root .
+      - name: Build strict x86-64 static-musl Hub + Link and matching browser codec
+        run: |
+          mkdir -p dist
+          bash deploy/web-linux/build.sh "$PWD/dist/AEGIS-M38-Linux-x64"
+      - name: Package and verify complete private Linux server kit
+        run: |
+          tar -czf dist/AEGIS-M38-Linux-x64.tar.gz -C dist AEGIS-M38-Linux-x64
+          python3 -B tools/verify_linux_kit.py --archive dist/AEGIS-M38-Linux-x64.tar.gz --source-manifest SOURCE_MANIFEST.json
+          ( cd dist && sha256sum AEGIS-M38-Linux-x64.tar.gz > AEGIS-M38-Linux-x64.sha256 )
+      - name: Upload unsigned engineering-only Linux server kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEGIS-M38-Linux-x64-UNSIGNED-ENGINEERING
+          path: |
+            dist/AEGIS-M38-Linux-x64.tar.gz
+            dist/AEGIS-M38-Linux-x64.sha256
+          if-no-files-found: error
+          retention-days: 14

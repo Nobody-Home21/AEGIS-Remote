@@ -1,0 +1,17 @@
+{
+  "basis": "AEGIS M50 source manifest SHA-256",
+  "files": {
+    "Cargo.lock": "192842c57d1a6c88c4e7e17eceba7106cefffb4d59b6161cf0cc0fb390b93269",
+    "crates/aegis-hub/Cargo.toml": "71d5f56d99fc8588cfaccdb4f9c546b3cd22f183975171ca15cdf39b3bac8c39",
+    "crates/aegis-hub/src/client.rs": "babe17f5d0bf208d03cedb30e0495f6716865a85213682bc5a71ca7ca39c49f0",
+    "crates/aegis-hub/src/ledger.rs": "f9df83038df1350f719b2e1584cf4741927ebd06a27e91fed1ee2720e74bb810",
+    "crates/aegis-hub/src/lib.rs": "0600e45e2c9f3674bd818be9600251d19e7c1532aa2628e59119165b16cc16d5",
+    "crates/aegis-hub/src/managed_client.rs": "81906328e234fa5b646b375205a7aa2d5a9266fb97b38983441c37c152126998",
+    "crates/aegis-hub/src/model.rs": "428a3b0bb101610805b25407bb539cc27bdbe47c33a02384c4c86ac76dec48a5",
+    "crates/aegis-hub/src/pki.rs": "2384cd2cac73f800caecad9f6871783a4289bec60efc5a8fdbbae8ce2d800601",
+    "crates/aegis-hub/src/server.rs": "bebbedddd134fab7ca0584e6f4bcf30e7cd20edc4d2ea8d6ae3a7fe7c4b61841",
+    "crates/aegis-hub/src/server/managed.rs": "1aaaf81b15c0c232f14cfb17ba9d463500e94d90e6c464cd992ea1c48ba27ffb",
+    "crates/aegis-hub/src/server/managed/consent.rs": "320de4a31c3fb1d8eb9e88cd900a85be16225d317344e3f46a3a6ae4223e979c"
+  },
+  "purpose": "Prevent unintended changes to legacy mTLS, ledger, P-384 proof, server config, Cargo dependencies and default gating in M51"
+}

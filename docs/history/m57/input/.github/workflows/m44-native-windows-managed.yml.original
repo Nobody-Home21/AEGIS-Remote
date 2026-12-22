@@ -1,0 +1,56 @@
+name: AEGIS M44 native service and Host/Full admission gates
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux-hub:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Source inventory and protocol contracts
+        run: |
+          python3 -m pip install pytest
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B -m pytest -q quality/tests/test_m43_native_managed_contract.py quality/tests/test_m44_native_host_full.py quality/tests/test_m44_native_admin_and_nsis.py
+      - name: Native Rust Hub compile, format and security checks
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+  windows-native:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Windows native core, service, GUI and locked dependencies
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          cargo check --locked -p aegis-common -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          cargo test --locked -p aegis-common -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          cargo clippy --locked -p aegis-common -p aegis-hub -p aegis-service -p aegis-ui --all-targets -- -D warnings
+      - name: Parse PowerShell provisioning scripts without executing them
+        shell: pwsh
+        run: |
+          $scripts = @('deploy/windows-managed/Install-AEGISManagedHost.ps1','deploy/windows-managed/Register-AEGISManagedFull.ps1')
+          foreach ($file in $scripts) {
+            $tokens = $null; $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path,[ref]$tokens,[ref]$parseErrors)
+            if ($parseErrors.Count) {throw "PowerShell syntax invalid in $file : $($parseErrors -join '; ')"}
+          }
+      - name: Safety gate - no deployment without signed packages and live acceptance
+        shell: pwsh
+        run: |
+          Write-Host 'M44 runtime release is NO-GO pending NSIS, Windows SCM, TLS 443, two-PC and security acceptance.'
+          exit 0

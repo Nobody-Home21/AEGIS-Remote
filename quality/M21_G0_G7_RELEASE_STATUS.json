@@ -1,0 +1,17 @@
+{
+  "schema": "aegis.m21.release-status.v1",
+  "date": "2026-12-11",
+  "commercial_release": "NO_GO",
+  "claims_supported": "Go control-plane durable single-node revocation/replay tests; source security contracts; signed evidence policy checks",
+  "limitations": "No Cargo/Rust/NSIS/Windows GUI runtime or two-machine endpoints available on build host",
+  "gates": {
+    "G0": {"status": "NOT_PASSED", "verified": ["python_source_tests", "go_race_mtls", "go_vet", "go_windows_dev_cross_compile"], "missing": ["reviewed_Cargo_lock", "native_and_wasm_builds", "strict_clippy_on_windows", "signed_release_provenance"]},
+    "G1": {"status": "NOT_ACCEPTED", "implemented": ["signed_rust_lab_grants", "go_durable_replay_revocation"], "missing": ["hardware_identity_enrollment", "signed_grant_in_real_shipping_sessions", "real_user_consent_attestation", "cross_service_revocation", "external_security_review"]},
+    "G2": {"status": "NOT_ACCEPTED", "implemented": ["attended_rust_lab", "two_machine_evidence_collector"], "missing": ["real_windows_two_machine_view_and_control", "uac_lock_stop_revoke", "shipping_full_host_integration"]},
+    "G3": {"status": "NOT_ACCEPTED", "implemented": ["wasm_preview", "browser_crypto_lab"], "missing": ["oidc_auth", "encrypted_media_and_input", "reconnect", "cross_browser_acceptance"]},
+    "G4": {"status": "NOT_ACCEPTED", "implemented": ["status_only_service", "windows_lab_guardrails"], "missing": ["authenticated_user_session_broker", "unattended_host_policy", "secure_desktop_and_reboot_tests"]},
+    "G5": {"status": "NOT_ACCEPTED", "implemented": ["go_single_node_durable_ledger", "pinned_principal_mtls", "cross_tenant_test"], "missing": ["durable_multi_node_consensus", "idp_jwks_rotation", "ha_relay", "bcd_restore", "audit_ha"]},
+    "G6": {"status": "NOT_ACCEPTED", "implemented": ["nsis_edition_sources", "quicksupport_portable_isolation_script"], "missing": ["signed_release_builds", "install_upgrade_repair_rollback", "independent_windows_vm_acceptance"]},
+    "G7": {"status": "NOT_ACCEPTED", "implemented": ["hosting_mode_concepts"], "missing": ["selfhosted_hybrid_saas_real_deployments", "wan_acceptance", "regional_failover", "slo_and_chaos"]}
+  }
+}

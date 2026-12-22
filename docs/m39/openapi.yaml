@@ -1,0 +1,283 @@
+openapi: 3.1.0
+info:
+  title: AEGIS M39 Managed Hub - Target API CONTRACT ONLY
+  version: 0.1.0-draft
+  description: >-
+    Design contract, NOT an implemented or deployed API. TLS, IdP, device proof,
+    durable sessions and all routes require new M39 Rust Hub implementation.
+servers:
+  - url: https://aegis.securegatewaylabs.com
+security:
+  - oidcBearer: []
+paths:
+  /api/v2/enroll/challenges:
+    post:
+      tags: [Enrollment]
+      summary: Obtain short-lived device registration challenge
+      security:
+        - bootstrapBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [edition, alias, public_key_spki]
+              properties:
+                edition: {type: string, enum: [host, full]}
+                alias: {type: string, maxLength: 64}
+                public_key_spki: {type: string, description: Base64url P-384 DER SPKI}
+      responses:
+        '200':
+          description: Enrollment challenge, 120-second expiry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge_id, nonce, expires_at]
+                properties:
+                  challenge_id: {type: string, format: uuid}
+                  nonce: {type: string}
+                  expires_at: {type: string, format: date-time}
+        '401': {description: Invalid expired or exhausted token}
+        '429': {description: Admission rate exceeded}
+  /api/v2/enroll/complete:
+    post:
+      tags: [Enrollment]
+      summary: Complete proof-of-possession and assign permanent device ID
+      security:
+        - bootstrapBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challenge_id, signature]
+              properties:
+                challenge_id: {type: string, format: uuid}
+                signature: {type: string, description: Base64url ECDSA P-384 signature over canonical challenge transcript}
+      responses:
+        '201':
+          description: Newly assigned tenant-scoped device identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceEnrollment'
+        '409': {description: Replayed challenge or duplicate key}
+        '429': {description: Token exhausted or rate limit}
+  /api/v2/quick/registrations:
+    post:
+      tags: [Quick Support]
+      summary: Create short-lived guest device ID on portable app launch
+      description: >-
+        Requires signed application trust, anti-abuse protections and device key proof.
+        Password is generated locally and must never be returned by Hub.
+      security: []
+      responses:
+        '201':
+          description: Temporary ID and lease issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  device_id: {$ref: '#/components/schemas/SupportId'}
+                  lease_expiry: {type: string, format: date-time}
+        '429': {description: Anti-abuse gate}
+  /api/v2/quick/{id}/end:
+    post:
+      tags: [Quick Support]
+      summary: Close temporary identity and expire all session proofs
+      security:
+        - deviceCredential: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '204': {description: All temporary access invalidated}
+  /api/v2/sessions:
+    post:
+      tags: [Connections]
+      summary: Request support connection by ID and authorization scope
+      description: >-
+        ID is not an authenticator; password proof and target-side policy are
+        separate. This operation does not start desktop control by itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [device_id, allow_control]
+              properties:
+                device_id: {$ref: '#/components/schemas/SupportId'}
+                allow_control: {type: boolean}
+      responses:
+        '202': {description: Pending authorization, no relay yet}
+        '403': {description: Tenant or group policy denied}
+        '404': {description: Device absent or intentionally undisclosed}
+        '429': {description: Rate limit exceeded}
+  /api/v2/sessions/{session_id}/password-proof:
+    post:
+      tags: [Connections]
+      summary: PAKE transcript exchange (never plaintext passwords)
+      description: Requires reviewed PAKE and proof bound to end-to-end handshake.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '202': {description: PAKE handshake continued}
+        '403': {description: Invalid proof or scope}
+        '429': {description: Password guessing lockout}
+  /api/v2/sessions/{session_id}/approve:
+    post:
+      tags: [Connections]
+      summary: Authorize transport after endpoint consent or managed policy
+      security:
+        - deviceCredential: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200': {description: Connection scoped and accepted}
+        '403': {description: Consent or policy denied}
+  /api/v2/sessions/{session_id}:
+    delete:
+      tags: [Connections]
+      summary: Terminate and revoke session relay access
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '204': {description: Session revoked}
+  /api/v2/tenants/{tenant_id}/devices:
+    get:
+      tags: [Devices]
+      summary: List tenant devices visible to the caller
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200': {description: Tenant-scoped device list}
+    post:
+      tags: [Devices]
+      summary: Claim or bookmark a device by ID (not arbitrary ownership transfer)
+      description: >-
+        Claim requires endpoint-approved ownership proof or existing tenant
+        ownership. A password alone cannot move a device between tenants.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '202': {description: Claim request pending endpoint authorization}
+  /api/v2/tenants/{tenant_id}/devices/{device_id}:
+    patch:
+      tags: [Devices]
+      summary: Rename, group, change policy or disable authorized device
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200': {description: Device configuration updated}
+        '403': {description: Role or group scope denied}
+    delete:
+      tags: [Devices]
+      summary: Revoke device enrollment and terminate live sessions
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '204': {description: Device revoked, audit preserved}
+  /api/v2/tenants/{tenant_id}/groups:
+    get:
+      tags: [Management]
+      summary: List permitted device groups
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200': {description: Device group list}
+    post:
+      tags: [Management]
+      summary: Add device group with policy inheritance
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '201': {description: Group created}
+  /api/v2/tenants/{tenant_id}/users:
+    get:
+      tags: [Management]
+      summary: List tenant memberships by server-verified scope
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200': {description: Tenant memberships}
+    post:
+      tags: [Management]
+      summary: Invite and assign scoped role for existing IdP subject
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '201': {description: Membership created}
+  /api/v2/tenants/{tenant_id}/enrollment-keys:
+    post:
+      tags: [Enrollment]
+      summary: Issue one-time or bounded-use group-scoped enrollment key
+      description: Token shown once, server stores only verifier, role restricted.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '201': {description: Scoped expiring key returned once}
+  /api/v2/tenants/{tenant_id}/enrollment-keys/{key_id}:
+    delete:
+      tags: [Enrollment]
+      summary: Revoke bootstrap token (does not revoke previously enrolled devices)
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: key_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '204': {description: Token revoked}
+components:
+  securitySchemes:
+    oidcBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC access token with verified issuer audience MFA tenant membership and roles
+    bootstrapBearer:
+      type: http
+      scheme: bearer
+      description: High-entropy tenant+edition+group scoped enrollment token (short-lived)
+    deviceCredential:
+      type: mutualTLS
+      description: Device certificate bound to registered public key; not present at bootstrap
+  parameters:
+    TenantId:
+      name: tenant_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    DeviceId:
+      name: device_id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/SupportId'}
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  schemas:
+    SupportId:
+      type: string
+      pattern: '^[0-9]{16}$'
+      description: Global random locator; never an authorization credential
+    DeviceEnrollment:
+      type: object
+      required: [device_id, tenant_id, device_credential]
+      properties:
+        device_id: {$ref: '#/components/schemas/SupportId'}
+        tenant_id: {type: string, format: uuid}
+        device_credential:
+          type: string
+          description: Server-issued short-lived device-bound credential, no private key

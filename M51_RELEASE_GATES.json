@@ -1,0 +1,33 @@
+{
+  "automated_signed_presence_renewal_implemented_in_source": true,
+  "experimental_relay_enabled_by_default": false,
+  "experimental_relay_requires_build_feature_and_server_setting": true,
+  "full_and_quick_password_cryptographically_bound_to_e2ee": false,
+  "managed_relay_attended_only": true,
+  "managed_relay_browser_control_enabled": false,
+  "managed_relay_password_modes_enabled": false,
+  "native_compilation_verified": false,
+  "native_windows_runtime_verified": false,
+  "production_deployment_approved": false,
+  "production_installers_signed": false,
+  "production_portal_browser_remote_control_verified": false,
+  "release": "AEGIS M51 native managed attended relay presence and idle-liveness hardening",
+  "runtime_idle_session_verified": false,
+  "runtime_presence_renewal_verified": false,
+  "safe_existing_hub": "LEAVE_UNCHANGED",
+  "status": "NO-GO",
+  "two_endpoint_encrypted_desktop_session_verified": false,
+  "unattended_host_verified": false,
+  "unverified": [
+    "Cargo/rustc/rustfmt and strict Clippy native compilation on Linux and Windows",
+    "Tokio runtime integration of device presence renewal and peer WebSocket ping/pong",
+    "real two Windows-machine encrypted attended desktop session over managed relay",
+    "Full custom password E2EE channel-bound identity and permission",
+    "Quick Support rotating one-use password connected to the actual media session",
+    "Host unattended authorization, private desktop capture and input policy",
+    "public multi-tenant OIDC/MFA portal and browser desktop control",
+    "Windows signed NSIS installers and real Linux deployment/restore validation",
+    "independent penetration testing and commercial release sign-off"
+  ],
+  "websocket_ping_keepalive_implemented_in_source": true
+}

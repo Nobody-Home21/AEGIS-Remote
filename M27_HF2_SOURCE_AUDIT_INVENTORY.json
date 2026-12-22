@@ -1,0 +1,1536 @@
+{
+  "version": "M27 HF2",
+  "generated_utc": "2026-12-12T01:23:30.790994+00:00",
+  "source_files_scanned": 40,
+  "rust_lines_scanned": 15828,
+  "manual_hub_files_reviewed": 9,
+  "runtime_non_rust_files": [],
+  "compiler_compilation": "NOT EXECUTED: cargo/rustc absent, outbound downloads unavailable",
+  "interpretation": "Lexical scans and source regression tests are not a substitute for compiler or semantic/security manual review of every Rust line.",
+  "source_inventory": [
+    {
+      "path": "crates/aegis-attended/src/coordinator_api.rs",
+      "lines": 139,
+      "sha256": "df07064074679be653315707d0977c02ff27f243567dc6bb9c1ad3ee3ca82fa0",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 125,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 132,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-attended/src/lib.rs",
+      "lines": 1652,
+      "sha256": "0bf56366731f7732d6ec11ca64cc5510d5d7020976109eff50b89f7099e6c073",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 1113,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1114,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1165,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1173,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1178,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1185,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1187,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1193,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1194,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1206,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1207,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1242,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1256,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1257,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1263,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1265,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1283,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1304,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1330,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1335,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1336,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1359,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1360,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1363,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1367,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1368,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1375,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1377,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1378,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1380,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1382,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1383,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1390,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1392,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1402,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1403,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1444,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1447,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1453,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1475,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1476,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1516,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1517,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1518,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1521,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1524,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1525,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1526,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1532,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1533,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1536,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1539,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1542,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1544,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1547,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1548,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1555,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1556,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1592,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1594,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1595,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1596,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1597,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1598,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1599,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1600,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1606,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1608,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1621,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1632,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 1645,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-attended/src/main.rs",
+      "lines": 512,
+      "sha256": "2a2225ae8634fef80e36ffdd2a7d6231faf65903c710c55e66bcdbae8561c07b",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-authorization/src/lib.rs",
+      "lines": 559,
+      "sha256": "001c0b13626faf33d7d7a4d3b8dbb6c01b795ad40916d72c19f459195b942374",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 328,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 359,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 366,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 367,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 380,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 381,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 382,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 392,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 473,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 516,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-browser-session/src/lib.rs",
+      "lines": 497,
+      "sha256": "15ac8bbfc17a79a673ad7af0344269d581325abded96d54b696aa43950ae3b26",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 491,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-common/src/host_profile.rs",
+      "lines": 133,
+      "sha256": "3187ff0ea9097c83ff0027b3d7ef59647827485f014fa77c11a136943b76cd42",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 76,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 77,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 109,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 115,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 121,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 124,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-common/src/lib.rs",
+      "lines": 743,
+      "sha256": "a3a409e7f9f2396fe31a6a56ce476f8efec33d41e36a5c86caa53ced3b84616f",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 518,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 525,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 526,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 529,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 538,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 541,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 544,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 549,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 551,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 588,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 591,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 605,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 607,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 616,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 619,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 622,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 633,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 635,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 644,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 647,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 664,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 666,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 675,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 678,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 696,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 705,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 708,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 716,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 718,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 720,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 734,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 737,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 738,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 740,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 741,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-common/src/workspace.rs",
+      "lines": 346,
+      "sha256": "e9b48a4ee58ddb4d5d4708053fe41179f0648e6851a6e1d2dd4c83bd4b85087b",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 263,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 270,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 273,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 297,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 299,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 300,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 302,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 303,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 306,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 310,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 312,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 315,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 325,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 328,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 329,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 332,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 342,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-coordinator/src/lib.rs",
+      "lines": 882,
+      "sha256": "6fd71241567f6cf1698eb254bb3631e69fc7d4d61a42f32eb9bf4497b0df6d7b",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 742,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 755,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 774,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 813,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 859,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-coordinator/src/main.rs",
+      "lines": 90,
+      "sha256": "1bb743a030f3976cc4752f32baf234c0481d61bf25724bf2bef1407f5e427787",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-coordinator/src/store.rs",
+      "lines": 448,
+      "sha256": "4a6991d28a37cb7bb20967d00c9df35092cdc079e512dd164d65f53bb782df7d",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 276,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 280,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 282,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 288,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 310,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 312,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 315,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 316,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 318,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 322,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 329,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 333,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 337,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 342,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 346,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 350,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 353,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 356,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 367,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 371,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 375,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 389,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 393,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 395,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 397,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 408,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 417,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 426,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 427,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 429,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 431,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 439,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 440,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 442,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 443,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 446,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-coordinator/tests/m17_authorized_attended.rs",
+      "lines": 444,
+      "sha256": "883f2103203585150f67f6feee3c3c7464cface7df6163b595af2acb09ce81e4",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 41,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 46,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 50,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 95,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 106,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 110,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 112,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 121,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 151,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 152,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 163,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 170,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 178,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 179,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 227,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 229,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 232,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 233,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 234,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 237,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 253,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 263,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 269,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 277,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 278,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 326,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 335,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 336,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 341,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 343,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 344,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 398,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 399,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 401,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 410,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 411,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 416,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 424,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 433,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 438,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-crypto/src/lib.rs",
+      "lines": 471,
+      "sha256": "f96e45a5f44b4490043ae4cf3f750ca10b3dd638312d1097327290a82b937f35",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 402,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 403,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 404,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 410,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 411,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 412,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 413,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 418,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 419,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 421,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 428,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 429,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 434,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 435,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 447,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 457,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 464,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-host-engine/src/lib.rs",
+      "lines": 448,
+      "sha256": "5bfd98b67aae7043f2386b0c93add237c6553502c131d38c87445f215382a66c",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 292,
+          "tag": "unsafe-block"
+        },
+        {
+          "line": 389,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 406,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 407,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 408,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 420,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 421,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 425,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 427,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 439,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-hub/src/bin/aegis-hub.rs",
+      "lines": 72,
+      "sha256": "b6f4bd6bac2946da91324985ddae1bff1ee46dab40513509df0a27f4904e6c4d",
+      "review_scope": "offline CLI operations reviewed",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/bin/aegis-link.rs",
+      "lines": 183,
+      "sha256": "9be6682ae184c568137bd4271722adbb694b2985f6794a99ea3b007cc9a3e2ec",
+      "review_scope": "manual foreground Host/technician workflow review + expiry guard",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/client.rs",
+      "lines": 255,
+      "sha256": "913df82bf6beed5928a5899333d8707c27336a0f4232232b72f345a8cef3cb1b",
+      "review_scope": "manual TLS client/retry/transport review + hardening",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/ledger.rs",
+      "lines": 400,
+      "sha256": "1db4854edafbdf5351d641af1e0d7b8a400d01657310a3206fefc2be469a0519",
+      "review_scope": "manual transaction/restart/lock review + revised native tests",
+      "lexical_review_flags": [
+        {
+          "line": 181,
+          "tag": "unsafe-block"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-hub/src/lib.rs",
+      "lines": 14,
+      "sha256": "f85d16c21cd8a8e96d78feb788e562458339aa8b4c8d8b6e0767938f6972f92b",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/model.rs",
+      "lines": 310,
+      "sha256": "0b63d668f1083372cd8f22232c3e7406484b51be6e5eaaa32bfad28c8273cbf9",
+      "review_scope": "manual authorization/replay/audit invariants review + strengthened validation",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/pki.rs",
+      "lines": 362,
+      "sha256": "489d04617868e805ca4a6ffb02d18bcaf80394ed6c5a9af7066d8b9ab571f531",
+      "review_scope": "manual CA/enrollment/rotation/revocation review + cleanup",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/src/server.rs",
+      "lines": 708,
+      "sha256": "8171be0c8b4500cbc424a8ba539b34aaeb9a7b2b3bca8d2da0aaea387261afc9",
+      "review_scope": "manual API/TLS/mTLS/relay-lifecycle review + hardening",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/tests/rust_hub_mtls.rs",
+      "lines": 213,
+      "sha256": "326e98d5febe8480c19084c53095c49a82478fc7af99a8cffcdd71ab04307263",
+      "review_scope": "reviewed and expanded live security tests",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-hub/tests/rust_only_policy.rs",
+      "lines": 37,
+      "sha256": "9123b08454e2276185b3fd25bbda6f09289506ac180d1d0f3e022695c879484f",
+      "review_scope": "Rust-only runtime policy verified",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-lan/src/lib.rs",
+      "lines": 265,
+      "sha256": "0f27d17e6b5e5490088238cea64aefa9aef3e54ec4d0e250632c751c2b7d6af4",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 224,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 237,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 238,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 241,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 246,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 254,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 256,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 258,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 263,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-pairing/src/lib.rs",
+      "lines": 149,
+      "sha256": "464a6b8acfd9152e51a07c423642155b250c13a2ee76ed38a8de80ef71996739",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 112,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 114,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 117,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 118,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 121,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 122,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 145,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-relay/src/lib.rs",
+      "lines": 201,
+      "sha256": "d14c4237109fb0f71ee3cfa2949dec65db412dd8a074124b3b1d806fe4c6663e",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 171,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 176,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 183,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 184,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 186,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 187,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 188,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 189,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 190,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 191,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 194,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 196,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 198,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 199,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-service/src/main.rs",
+      "lines": 377,
+      "sha256": "2ebf30306aa5688b3f11d71beca1ec454a9c251b6cc5382257036e51f4fe3d10",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-session/src/lib.rs",
+      "lines": 419,
+      "sha256": "8054a16c992715f98fc972a7c70bdf544e6f63c49982d8a16203794a09f77657",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 255,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 256,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 263,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 280,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 295,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 296,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 327,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 338,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 356,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 377,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 379,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 389,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 411,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-session-client/src/lib.rs",
+      "lines": 118,
+      "sha256": "bde466ef3a876fda31cf15799ae8d0ac97d9f2821eb9d111f775644f3bd0d63b",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 116,
+          "tag": "unwrap-site"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-session-client/src/main.rs",
+      "lines": 16,
+      "sha256": "be5f8bfddf3fd0fa836ac42916aa6eae878378210e4d2fcd5f35c58ed3646838",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-tray/src/main.rs",
+      "lines": 205,
+      "sha256": "7fef3c7ef7b36fa49535e9056cd9027c5e0c8df89f83a3c9b50c08ef8fc261a2",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 30,
+          "tag": "unsafe-block"
+        },
+        {
+          "line": 40,
+          "tag": "unsafe-block"
+        }
+      ]
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/desktop.rs",
+      "lines": 7,
+      "sha256": "068a686856b7b53a29042f0d45b8cfb0fed3fdc972534282f3a93740de15bed7",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/host.rs",
+      "lines": 7,
+      "sha256": "566d1de87fe955633f7b5ead0b1c724751a1bc2e32fef236e120856136b0e362",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/quick.rs",
+      "lines": 7,
+      "sha256": "23659110654bbd3c5b7196597b87bfcb7ecceb62891c55f1036e4a613433afc8",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/viewer_lab.rs",
+      "lines": 584,
+      "sha256": "a719a4d0777d206593bfe35c8d33c06383c571d493d51247a97f98b2de01569f",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-ui/src/lan_ui.rs",
+      "lines": 279,
+      "sha256": "3d88d532ac1a09db41c7613b47e5819efcbd5d3ef9f5cd5fb510b4728d5eb2e7",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-ui/src/lib.rs",
+      "lines": 2767,
+      "sha256": "3f1dfb3915d827b65396d65eac255680bac646ff8be72bd13259e3e3b9bbc353",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-web/src/lib.rs",
+      "lines": 113,
+      "sha256": "7a9f9abbc2de32f6c35db2bae0af206b2cc2a275b47de7a2c13931ba89e67ab4",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": []
+    },
+    {
+      "path": "crates/aegis-wire/src/lib.rs",
+      "lines": 396,
+      "sha256": "b1361e45b90fdd84094a32c8c1f2746e07c6457d9b750b64fe2c12c539a0759e",
+      "review_scope": "automated full-file inventory/delimiter/source-policy scan only; manual behavior review outstanding",
+      "lexical_review_flags": [
+        {
+          "line": 247,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 250,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 261,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 277,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 292,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 309,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 311,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 326,
+          "tag": "unwrap-site"
+        },
+        {
+          "line": 348,
+          "tag": "unwrap-site"
+        }
+      ]
+    }
+  ]
+}

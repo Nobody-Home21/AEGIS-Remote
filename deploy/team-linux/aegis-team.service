@@ -1,0 +1,31 @@
+[Unit]
+Description=AEGIS tenant Hub and remote desk
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=aegis-team
+Group=aegis-team
+UMask=0077
+ExecStart=/opt/aegis-team/Hub/aegis-hub serve-team -config /opt/aegis-team/server.json -assets /opt/aegis-team/Web
+WorkingDirectory=/var/lib/aegis-team
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aegis-team
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target

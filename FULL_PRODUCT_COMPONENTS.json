@@ -1,0 +1,57 @@
+{
+  "schema": "aegis.m36.engineering.v1",
+  "build_kind": "complete_engineering_source_no_compiled_binaries",
+  "commercial_release_approved": false,
+  "application_runtime_language": "Rust",
+  "component_builds": [
+    {
+      "name": "Full desktop",
+      "build": "Build-Full.cmd",
+      "edition_output": "dist/M25-Engineering-Editions/Full",
+      "verified_windows_binary": false
+    },
+    {
+      "name": "Managed Host",
+      "build": "Build-Host.cmd",
+      "edition_output": "dist/M25-Engineering-Editions/Host",
+      "verified_windows_binary": false
+    },
+    {
+      "name": "Portable Quick Support",
+      "build": "Build-QuickSupport.cmd",
+      "edition_output": "dist/M25-Engineering-Editions/QuickSupport",
+      "verified_windows_binary": false
+    },
+    {
+      "name": "Rust Hub + Connector",
+      "build": "Build-Hub.cmd",
+      "edition_output": "dist/M27-Rust-Hub-Engineering",
+      "verified_windows_binary": false
+    },
+    {
+      "name": "Rust Web/WASM",
+      "build": "Build-Web.cmd",
+      "edition_output": "dist/Web",
+      "verified_wasm_binary": true
+    }
+  ],
+  "build_all": "Build-All-Engineering.cmd",
+  "verify_source": "Verify-Full-Product.ps1",
+  "native_rust_compiler_tests": "Linux x64 passed, Windows x64 GNU cross-build and Clippy passed, MSVC pending",
+  "live_windows_sessions": "not_verified",
+  "code_signing": "not_performed",
+  "capabilities": {
+    "hub_host_full": "Synthetic PNG and pairing through loopback mTLS relay passed. Interactive Windows desktop pending.",
+    "web_egui_037": "Independent readiness checklist. The live Web Client is available through serve-web.",
+    "attended_encrypted_relay": "Loopback integration passed. Two-PC test pending.",
+    "production_approval": "NO-GO",
+    "web_attended": "Chromium and synthetic Host over private TLS and WebSocket. Real Windows endpoint pending.",
+    "unattended": "One local, revocable, in-memory Host authorization for one enrolled technician and unlocked primary display. Native and browser clients. Windows desktop acceptance pending.",
+    "paired_duration": "No fixed session duration or total traffic quota for M36 interactive sessions. Pairing deadlines, rate limits and stop conditions apply."
+  },
+  "manual_two_windows_acceptance": "Run-M28-Windows-Acceptance.cmd",
+  "windows_bundle": "AEGIS-M36-Windows-x64.zip",
+  "linux_bundle": "AEGIS-M36-Linux-x64.tar.gz",
+  "browser_runtime": "WASM with JavaScript in the embedded HTML",
+  "web_linux_build": "bash deploy/web-linux/build.sh /absolute/new-output"
+}

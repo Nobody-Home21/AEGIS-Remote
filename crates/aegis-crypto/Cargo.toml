@@ -1,0 +1,23 @@
+[package]
+name = "aegis-crypto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-wire = { path = "../aegis-wire" }
+p384 = { version = "0.13", features = ["ecdh", "ecdsa"] }
+ml-kem = { version = "0.3.7", features = ["getrandom", "zeroize"] }
+aes-gcm = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = { version = "1", features = ["zeroize_derive"] }
+
+# Both generations of getrandom must access the browser CSPRNG in WASM.
+# P-384 uses rand_core 0.6; ML-KEM 0.3 uses rand_core 0.10.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom_legacy = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom_next = { package = "getrandom", version = "0.4", features = ["wasm_js"] }

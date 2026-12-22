@@ -1,0 +1,65 @@
+{
+  "milestone": "M16",
+  "version": "3.4.0",
+  "generated_utc": "2026-12-09T22:35:01.574473+00:00",
+  "classification": "SOURCE_ONLY_EXPERIMENTAL_NOT_PRODUCTION",
+  "source_contracts": {
+    "status": "PASS",
+    "passed": 147,
+    "stdout": "........................................................................ [ 48%]\n........................................................................ [ 97%]\n...                                                                      [100%]\n147 passed in 0.35s\n",
+    "stderr": ""
+  },
+  "rust_source_lexical": {
+    "status": "PASS",
+    "source_files_scanned": 24,
+    "errors": [],
+    "limitation": "Pygments tokenization and delimiter checks only; not Rust parsing, type checking, linking or execution."
+  },
+  "manifests_and_examples": {
+    "status": "PASS",
+    "errors": []
+  },
+  "rust_toolchain": {
+    "cargo": false,
+    "rustc": false,
+    "rustfmt": false,
+    "cargo-clippy": false,
+    "wix": false,
+    "dotnet": false
+  },
+  "cargo_lock_present": false,
+  "runtime_evidence": {
+    "rust_build": "NOT_EXECUTED",
+    "cargo_tests": "NOT_EXECUTED",
+    "clippy": "NOT_EXECUTED",
+    "rustfmt": "NOT_EXECUTED",
+    "native_wasm": "NOT_EXECUTED",
+    "windows_two_machine_control": "NOT_EXECUTED",
+    "html5_live": "NOT_IMPLEMENTED",
+    "unattended_session_broker": "NOT_IMPLEMENTED",
+    "coordinator_key_rotation_ha_relays": "NOT_IMPLEMENTED",
+    "windows_msi_exe_sign_install_repair_upgrade": "NOT_EXECUTED",
+    "three_hosting_topologies": "NOT_DEPLOYED"
+  },
+  "gate_status": {
+    "G0": "BLOCKED: no Cargo/rustc available; lockfile not reviewed",
+    "G1": "PARTIAL_SOURCE: detached P-384 scoped grant verifier + process-local ledger; not issued/consumed end-to-end",
+    "G2": "NOT_RUN: Windows two-machine capture/control acceptance",
+    "G3": "NOT_IMPLEMENTED: live HTML5 encrypted browser transport/rendering",
+    "G4": "NOT_IMPLEMENTED: Windows Session-0 broker and unattended access",
+    "G5": "PARTIAL_SOURCE: admin-provisioned device pins plus schema-2 snapshot; no enrollment/HA/JWKS relay",
+    "G6": "PARTIAL_SOURCE: MSI-before-EXE signing corrected; no Windows build/install evidence",
+    "G7": "NOT_DEPLOYED: self-hosted, hybrid and cloud production topologies"
+  },
+  "changes": [
+    "Static administrator-pinned P-384 device identity registry (unknown/disabled denied)",
+    "Session persistence schema-2 binds immutable host key SHA-384 + IdP issuer and rejects old snapshots",
+    "Host key rotation/disabled device snapshot must fail closed on startup",
+    "New P-384 ECDSA signed grant verifier: exact scope, handshake, device pin, role, time",
+    "Bounded one-use process-local replay ledger (not durable)",
+    "Code-signing order: verify MSI before bundling; separately sign and verify EXE",
+    "Windows M16 gate and CI require both MSI and EXE outputs, with Rust tests",
+    "M16 gate-by-gate Windows acceptance and operational limitations"
+  ],
+  "release_decision": "NO_GO"
+}

@@ -1,0 +1,22 @@
+{
+  "release": "AEGIS M43 native managed-admission engineering source",
+  "status": "NO-GO",
+  "published_binaries": false,
+  "verified_runtime": false,
+  "notes": "The new Rust sources have NOT been compiled in this environment. Existing HF7 Hub binary does NOT implement v2 enrollment.",
+  "gates": {
+    "source_integrity": {"status": "TESTED", "evidence": "SHA-256 inventory and independent ZIP verification"},
+    "existing_legacy_tls_guard": {"status": "SOURCE-REVIEWED", "evidence": "optional TLS client certificate only with managed state; legacy routes still require authenticated certificate identity"},
+    "native_managed_hub_enrollment": {"status": "UNVERIFIED-COMPILE", "evidence": "Rust source added for P-384 challenge/response, separate durable IDs, tokens, signed presence and recovery; source-contract tests only"},
+    "native_linux_hub_build": {"status": "BLOCKED", "evidence": "No Rust compiler/Cargo/rustfmt in available environment"},
+    "native_windows_build": {"status": "BLOCKED", "evidence": "No Windows native compilation or installer test host"},
+    "automatic_host_full_gui_enrollment": {"status": "NOT-INTEGRATED", "evidence": "new Rust aegis-link CLI exists; Windows GUI still uses legacy mTLS profile"},
+    "quick_support_automatic_id": {"status": "NOT-INTEGRATED", "evidence": "Python lab model only"},
+    "id_password_remote_control": {"status": "NOT-INTEGRATED", "evidence": "M42 sealed-password signaling is isolated; Rust relay not bound to proofs"},
+    "full_unattended_access": {"status": "NOT-INTEGRATED", "evidence": "No native managed unattended policy and live E2EE relay integration"},
+    "quick_one_time_password_rotation": {"status": "NOT-INTEGRATED", "evidence": "No native Quick Support session lifecycle integration"},
+    "multi_tenant_web_portal": {"status": "NOT-INTEGRATED", "evidence": "M42 loopback lab UI only, no Rust Hub OIDC/MFA portal"},
+    "signed_native_builds_and_live_two_pc_acceptance": {"status": "BLOCKED", "evidence": "No signed MSI/EXE/Linux release, no systemd execution or two real Windows PCs"},
+    "security_review": {"status": "BLOCKED", "evidence": "Independent cryptographic review and penetration testing required"}
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "aegis-browser-session"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+aegis-wire = { path = "../aegis-wire" }
+aegis-crypto = { path = "../aegis-crypto" }
+aegis-pairing = { path = "../aegis-pairing" }
+aegis-authorization = { path = "../aegis-authorization" }
+sha2 = "0.10"
+zeroize = "1"
+wasm-bindgen = "0.2"
+serde_json = "1"
+hex = "0.4"

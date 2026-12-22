@@ -1,0 +1,38 @@
+# The M39 offline reference has NO network protocol; this job is not a
+# substitute for native Windows/Linux, IdP, auth, relay and portal acceptance.
+name: AEGIS M39 Offline Control Model and Release Guard
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install test-only dependencies
+        run: |
+          python -m pip install -r managed_control/requirements.txt
+          python -m pip install 'pytest>=8,<10'
+      - name: Validate source and model behavior
+        run: |
+          python -B -m quality.full_product_sanity --root .
+          python -B -m pytest -q managed_control/tests quality/tests/test_m39_managed_product_contract.py quality/tests/test_m39_release_gate.py
+      - name: Ensure M39 production is not prematurely approved
+        shell: bash
+        run: |
+          set +e
+          python -B -m quality.m39_release_gate --root . --require-production
+          rc=$?
+          if [ "$rc" -ne 3 ]; then
+            echo "Expected NO-GO exit 3; obtained $rc. Review gate." >&2
+            exit 1
+          fi
+          echo "PASS: release remains blocked until real integrations are accepted."

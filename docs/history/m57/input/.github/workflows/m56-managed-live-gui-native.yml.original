@@ -1,0 +1,48 @@
+name: M56 managed GUI attended native build and negative release gate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'crates/aegis-ui/**'
+      - 'crates/aegis-attended/**'
+      - 'quality/tests/test_m56_managed_gui_handoff.py'
+      - 'tools/run-m56-native-gates.sh'
+      - 'tools/Run-M56-Native-Gates.ps1'
+      - 'tools/m56_release_gate.py'
+      - '.github/workflows/m56-managed-live-gui-native.yml'
+permissions:
+  contents: read
+jobs:
+  linux-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python3 -m pip install pytest cryptography
+      - run: python3 -m pytest -q quality/tests/test_m56_managed_gui_handoff.py
+      - run: bash tools/run-m56-native-gates.sh
+  windows-native:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - shell: pwsh
+        run: python -m pip install pytest cryptography
+      - shell: pwsh
+        run: python -m pytest -q quality/tests/test_m56_managed_gui_handoff.py
+      - shell: pwsh
+        run: ./tools/Run-M56-Native-Gates.ps1

@@ -1,0 +1,14 @@
+[package]
+name = "aegis-session-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-wire = { path = "../aegis-wire" }
+aegis-crypto = { path = "../aegis-crypto" }
+aegis-session = { path = "../aegis-session" }
+serde_json = "1"
+p384 = { version = "0.13", features = ["ecdsa"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }

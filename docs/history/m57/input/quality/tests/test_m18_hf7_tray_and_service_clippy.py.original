@@ -1,0 +1,58 @@
+"""HF7 Clippy regressions: source checks do not replace executable Cargo/Clippy."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TRAY = ROOT / 'crates/aegis-tray/src/main.rs'
+SERVICE = ROOT / 'crates/aegis-service/src/main.rs'
+
+
+def test_tray_inner_region_uses_exclusive_ranges():
+    src = TRAY.read_text(encoding='utf-8')
+    assert 'let inner = (5..27).contains(&x) && (5..27).contains(&y);' in src
+    for x in range(32):
+        for y in range(32):
+            before = x >= 5 and x < 27 and y >= 5 and y < 27
+            after = x in range(5, 27) and y in range(5, 27)
+            assert before == after
+
+
+def test_tray_accent_ranges_preserve_all_pixels():
+    src = TRAY.read_text(encoding='utf-8')
+    assert '(11..=21).contains(&x)' in src
+    assert '(12..=14).contains(&y)' in src
+    assert '(18..=20).contains(&y)' in src
+    for x in range(32):
+        for y in range(32):
+            before = 11 <= x <= 21 and (12 <= y <= 14 or 18 <= y <= 20)
+            after = x in range(11, 22) and (y in range(12, 15) or y in range(18, 21))
+            assert before == after
+
+
+def test_menu_routing_removes_needless_ref_without_changing_branches():
+    src = TRAY.read_text(encoding='utf-8')
+    for item, action in [
+        ('open', 'launch_desktop(false)'),
+        ('settings_item', 'launch_desktop(true)'),
+        ('exit_item', 'elwt.exit();'),
+    ]:
+        assert f'event.id == self.{item}.id()' in src
+        assert f'&event.id == self.{item}.id()' not in src
+        assert action in src
+
+
+def test_health_worker_cap_compiled_and_existing_runtime_test_kept():
+    src = SERVICE.read_text(encoding='utf-8')
+    assert 'const MAX_INFLIGHT_HEALTH: usize = 8;' in src
+    assert 'const _: () = assert!(MAX_INFLIGHT_HEALTH <= 16);' in src
+    assert 'assert_eq!(MAX_INFLIGHT_HEALTH, 8);' in src
+    assert '        assert!(MAX_INFLIGHT_HEALTH <= 16);' not in src
+    assert 'if previous >= MAX_INFLIGHT_HEALTH' in src
+
+
+def test_strict_clippy_policy_not_relaxed():
+    script = (ROOT/'installer/Invoke-M18-EngineeringGates.ps1').read_text(encoding='utf-8')
+    assert "'-D','warnings'" in script
+    assert 'clippy_passed=$true' in script
+    assert '#[allow(clippy::' not in TRAY.read_text(encoding='utf-8')
+    assert '#[allow(clippy::' not in SERVICE.read_text(encoding='utf-8')

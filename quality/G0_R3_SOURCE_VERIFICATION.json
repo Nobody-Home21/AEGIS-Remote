@@ -1,0 +1,33 @@
+{
+  "engineering_notes": "Strict Windows Clippy and all-targets tests are required; Python source tests do not imply native verification.",
+  "gates": {
+    "G0": "NOT_APPROVED",
+    "G1": "NOT_APPROVED",
+    "G2": "NOT_APPROVED",
+    "G3": "NOT_APPROVED",
+    "G4": "NOT_APPROVED",
+    "G5": "NOT_APPROVED",
+    "G6": "NOT_APPROVED",
+    "G7": "NOT_APPROVED"
+  },
+  "native_cargo_check_executed": false,
+  "native_cargo_tests_executed": false,
+  "native_clippy_executed": false,
+  "native_rustfmt_executed": false,
+  "production_release": "NO_GO",
+  "python_source_tests_passed": 227,
+  "python_source_tests_skipped_due_to_missing_rust_toolchain": 1,
+  "release": "M18_G0_R3_COMPLETE_SOURCE_REBUILD",
+  "rust_unit_tests_added": [
+    "rejected_control_is_reported_but_accepted_control_is_not",
+    "image_fit_uses_clamped_scale_and_nan_fallback"
+  ],
+  "source_code_fixes": [
+    "viewer rejected-control report branch: preserve short-circuit and fail closed",
+    "viewer image fitting: clamp with explicit NaN fallback"
+  ],
+  "source_origin": "Published M18 G0 full workspace R2 source",
+  "version": "3.6.0",
+  "wasm_build_executed": false,
+  "windows_two_device_acceptance_executed": false
+}

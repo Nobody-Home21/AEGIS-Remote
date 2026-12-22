@@ -1,0 +1,128 @@
+{
+  "milestone": "M57",
+  "classification": "Python source-contract, lab protocol and release-gate validation; NOT native Rust tests",
+  "execution_date_utc": "2026-12-15T22:12:25.830750+00:00",
+  "status": "PASSED_SEGMENTED_PYTHON_ONLY",
+  "pytest_file_count": 82,
+  "group_count": 8,
+  "tests_collected": 837,
+  "passed": 832,
+  "skipped": 5,
+  "failures": 0,
+  "errors": 0,
+  "groups": [
+    {
+      "group": 0,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 11,
+      "collected": 141,
+      "passed": 141,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 8.07
+    },
+    {
+      "group": 1,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 11,
+      "collected": 118,
+      "passed": 114,
+      "skipped": 4,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 9.47
+    },
+    {
+      "group": 2,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 84,
+      "passed": 84,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 6.94
+    },
+    {
+      "group": 3,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 113,
+      "passed": 113,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 20.54
+    },
+    {
+      "group": 4,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 100,
+      "passed": 100,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 19.72
+    },
+    {
+      "group": 5,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 84,
+      "passed": 83,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 7.6
+    },
+    {
+      "group": 6,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 93,
+      "passed": 93,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 8.89
+    },
+    {
+      "group": 7,
+      "status": "completed",
+      "exit_code": 0,
+      "source_file_count": 10,
+      "collected": 104,
+      "passed": 104,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 4.77
+    }
+  ],
+  "source_checks": {
+    "manifest_sha256_file_count": 663,
+    "rust_source_files": 82,
+    "release_gate": "PASS",
+    "negative_production_gate_exit_code": 3,
+    "linux_source_verifier": "PASS",
+    "linux_native_gate_exit_code": 20,
+    "native_toolchain": "UNAVAILABLE"
+  },
+  "unverified": [
+    "Cargo check/build and native Rust unit tests",
+    "strict rustfmt/clippy",
+    "Windows GUI build and two-device encrypted attended stream",
+    "live revocation and complete media authorization",
+    "signed native installers and production readiness"
+  ],
+  "monolithic_pytest": "Previous monolithic run timed out after >83%; segmented 82-file disjoint suite completed cleanly; no claim of monolithic clean exit"
+}

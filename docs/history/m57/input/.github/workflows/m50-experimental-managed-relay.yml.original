@@ -1,0 +1,45 @@
+name: M50 experimental managed attended transport - NOT a production release
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'quality/tests/test_m50_native_managed_relay.py'
+      - '.github/workflows/m50-experimental-managed-relay.yml'
+jobs:
+  linux-rust-and-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Source integrity and managed relay invariants
+        run: |
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -m pytest -q quality/tests/test_m50_native_managed_relay.py
+      - name: Rust formatting and default feature gate
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+      - name: Experimental managed transport build (no production deployment)
+        run: |
+          cargo test --locked -p aegis-hub --all-targets --features experimental-managed-relay
+          cargo clippy --locked -p aegis-hub --all-targets --features experimental-managed-relay -- -D warnings
+  windows-quick-host-full:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: x86_64-pc-windows-msvc
+      - name: Native Windows source compilation (both feature sets)
+        shell: pwsh
+        run: |
+          cargo check --locked -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          cargo check --locked -p aegis-hub --features experimental-managed-relay --all-targets

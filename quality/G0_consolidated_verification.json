@@ -1,0 +1,37 @@
+{
+  "cargo_available_in_packaging_environment": false,
+  "fixes": [
+    "aegis-attended test-local std::io::Write trait",
+    "HostBackends groups capture input guard without authorization downgrade",
+    "host CLI and coordinator grant integration call sites updated",
+    "viewer worker connection data grouped for Clippy max-argument lint",
+    "session-client smoke now uses declared policy-binding dependency",
+    "normal runner is read-only; opt-in formatting and Clippy-fix options are separate",
+    "runner checks native all-target compilation after every opt-in Clippy auto-fix",
+    "native cargo stderr is stringified for Windows PowerShell 5.1 logging"
+  ],
+  "gates": {
+    "G0": "NOT_PASSED",
+    "G1": "NOT_PASSED",
+    "G2": "NOT_PASSED",
+    "G3": "NOT_PASSED",
+    "G4": "NOT_PASSED",
+    "G5": "NOT_PASSED",
+    "G6": "NOT_PASSED",
+    "G7": "NOT_PASSED"
+  },
+  "milestone": "M18",
+  "native_cargo_check_executed": false,
+  "native_cargo_test_executed": false,
+  "native_clippy_executed": false,
+  "original_source": "M18_v3.6.0_G0_STABILIZED_COMPLETE_SOURCE",
+  "production_release": "NO_GO",
+  "rustc_available_in_packaging_environment": false,
+  "scope": "Full native Rust G0 remediation from user Windows Clippy/Cargo diagnostics",
+  "source_classification": "EXPERIMENTAL_NOT_PRODUCTION",
+  "source_contract_test_skips": 1,
+  "source_contract_tests": 217,
+  "version": "3.6.0",
+  "wasm_tests_executed": false,
+  "windows_two_machine_tests_executed": false
+}

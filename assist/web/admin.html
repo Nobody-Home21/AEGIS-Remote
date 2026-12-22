@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS · Administration</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="admin.css">
+<script type="module" src="admin.mjs"></script>
+</head>
+<body>
+<header><div><strong><img src="mark.svg" width="34" height="34" alt=""> AEGIS</strong><span>Administration</span><span id="operator"></span></div></header>
+<main>
+<div class="title"><div><p id="tenant">Device management</p><h1>Support overview</h1></div><button id="refresh">Refresh</button></div>
+<p id="status" role="status">Connecting to the hub…</p>
+<div id="content" hidden>
+<div class="stats">
+<section>Registered devices<strong id="registered"></strong></section>
+<section>Hosts online<strong id="available"></strong></section>
+<section>Open requests and sessions<strong id="ongoing"></strong></section>
+</div>
+<div class="split">
+<section><div class="title"><h2>Devices</h2><input type="search" id="search" aria-label="Filter devices" placeholder="Find a device or role"></div><div class="scroll" id="devices"></div></section>
+<section><h2>Session policy</h2><p>Tighter limits take effect immediately and can end open sessions. The host still approves every connection.</p>
+<form id="limits">
+<label>Sessions per technician<input id="tabs" type="number" min="1" max="4" required></label>
+<label>Minutes per session<input id="minutes" type="number" min="5" max="480" required></label>
+<label class="check"><input id="control" type="checkbox">Allow requests for mouse control</label>
+<button class="primary" id="save" disabled>Save policy</button></form></section>
+</div>
+<section><h2>Open sessions</h2><div class="scroll" id="active"></div></section>
+<section><h2>Activity</h2>
+<div class="switch"><button aria-pressed="true" id="eventsTab">Administrative changes</button><button aria-pressed="false" id="historyTab">Session history</button></div>
+<p>Latest 100 entries. Times are local to this browser. Private notes and session content are excluded.</p>
+<div class="scroll" id="audit"></div></section>
+</div>
+</main>
+<dialog id="confirm" aria-labelledby="prompt">
+<h2 id="prompt"></h2><p id="explain"></p>
+<div class="actions"><button id="cancel" autofocus>Cancel</button><button id="apply" class="primary">Confirm</button></div>
+</dialog>
+</body>
+</html>

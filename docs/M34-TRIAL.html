@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-VU5Imj6sWqX4+7qpaPPe/Smmm2VDB61oTP3ZHORGEPk='; base-uri 'none'; form-action 'none'">
+<title>AEGIS Remote M34 · Windows trial</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5fa;color:#152e46;font:15px/1.5 "Segoe UI",system-ui,sans-serif}header{background:#102941;color:white;border-bottom:3px solid #3ed7bd}main,header div{max-width:1050px;padding:22px 28px;margin:auto}header div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b{font-size:18px}header span{color:#c2d9e7;font-size:14px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.04em}h2{font-size:19px}p,small{color:#49617b}p{max-width:84ch}small{display:block;font-size:14px}section,.summary{border:1px solid #d3e0eb;border-radius:15px;background:white;margin:18px 0;padding:20px 22px}.summary{position:sticky;top:5px;z-index:1;box-shadow:0 4px 24px #122b4210}.bar,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between}#state{font-size:18px;color:#0c706a}#state[data-bad=true]{color:#ac303a}progress{height:9px;width:100%;accent-color:#06756a}button,select{font:inherit;cursor:pointer;border:1px solid #bfcfde;background:#f6f9fc;color:#19334c;border-radius:8px;padding:8px 11px}button:first-child{background:#006863;border-color:#006863;color:white}button:hover{box-shadow:inset 0 0 0 1px currentColor}button:focus-visible,select:focus-visible{outline:3px solid #d88b13;outline-offset:2px}label{border-top:1px solid #deE7ee;padding:14px 0;display:grid;grid-template-columns:1fr 158px;align-items:center;gap:18px}label:last-child{padding-bottom:0}strong{display:block;font-weight:600}select[data-result=Pass]{background:#ddf5ef;color:#00594f}select[data-result=Fail]{background:#ffebef;color:#982333}select[data-result=Skipped]{background:#fff2d9;color:#865500}output{font-size:14px}#note{color:#825014;margin-top:8px}footer{padding-bottom:8px;font-size:13px;color:#456079}noscript{color:#922934}
+@media(max-width:730px){.summary{position:static}main,header div{padding:16px}section,.summary{padding:14px}label{grid-template-columns:1fr;gap:10px}select{width:100%}.buttons{gap:5px}button{padding:7px;font-size:14px}}
+@media print{body{background:white;color:black;font-size:11pt}header{background:white;color:black}header span{color:black}.buttons,progress,#note,button{display:none}.summary{position:static;box-shadow:none}main,header div{padding:0}section,.summary{padding:8px 12px;border-radius:0}label{break-inside:avoid;grid-template-columns:1fr 110px;gap:12px;padding:7px 0}h2{break-after:avoid}select{color:black!important;background:white!important;appearance:none;border:0}}
+[hidden]{display:none!important}
+#work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.pc{border:1px solid #d4e1ec;padding:15px 17px;border-radius:12px;min-width:0;background:#f7fafc;break-inside:avoid}
+.pc .buttons{margin-top:10px}.pc strong{font-size:16px}
+.pc [data-tone],#result{font-weight:600;color:#106d66}
+.pc [data-tone=warn],#result[data-tone=warn]{color:#885301}
+.pc [data-tone=bad],#result[data-tone=bad]{color:#9d2838}
+.pc small{margin-top:4px;font-size:13px}
+#result:empty{display:none}#result{font-size:14px;margin:10px 0 0}
+#filters{display:flex;flex-wrap:wrap;gap:6px;padding:0 1px;align-items:center}
+#filters button{border-radius:20px;padding:5px 13px;font-size:14px;background:white;color:#254360;border-color:#bdcbd9}
+#filters button[aria-pressed=true]{background:#143550;color:white;border-color:#143550}
+#empty{padding:25px 12px;text-align:center}label{scroll-margin-block-start:240px}
+dialog{color:#152e46;border:1px solid #c7d7e4;border-radius:15px;width:min(94%,470px);padding:24px;box-shadow:0 18px 80px #112b4c40}
+dialog::backdrop{background:#071a2e9c}
+dialog .buttons{margin-top:18px}dialog p{white-space:pre-line}
+#note[data-dirty=true]{color:#9d4b07;font-weight:600}
+#state{display:block}#work button{font-size:14px;padding:6px 12px}
+@media(max-width:730px){#work{grid-template-columns:1fr}.pc{padding:12px}#filters button{font-size:13px}label{scroll-margin-block-start:10px}}
+@media print{#filters,#empty,#how,#result,dialog{display:none!important}#work{grid-template-columns:repeat(2,minmax(0,1fr))}.pc{padding:5px}#steps section[hidden]{display:block!important}#steps label[hidden]{display:grid!important}#steps small{font-size:10pt}#steps section{margin:8px 0}}
+</style></head><body>
+<header><div><b>AEGIS Remote</b><span>Windows x64 &nbsp; / &nbsp; M34 &nbsp; / &nbsp; 3.6.0.34</span></div></header>
+<main><h1>Two-computer trial</h1>
+<p>Use two authorized test PCs on a trusted network. Use Full on the helper PC and Quick Support on the sharing PC first. Use the pilot guide for the detailed steps. Mark each result only after observing it.</p>
+<p><b>Export JSON</b> to save, then use <b>Resume trial</b> to continue on a later visit. Closing or reloading clears unsaved progress. This worksheet runs offline and never starts a connection.</p>
+<noscript>JavaScript is required for the checklist. Use Windows/PILOT.md if local page scripts are disabled.</noscript>
+<section id="checks"><h2>Local checks <small style="display:inline;font-weight:400">· Optional</small></h2>
+<small id="how">In the complete download run Check-This-PC.cmd on each PC. Choose Y to save a JSON report. Select the right file for each computer. The results appear separately and never mark a manual check as passed.</small>
+<div id="work"></div></section>
+<div class="summary">
+<div id="blocker" hidden style="color:#922934;font-weight:600;margin-bottom:9px">A local check failed. Review the PC reports before proceeding.</div><div class="bar"><div><small style="font-weight:600">Manual checks</small><strong id="state" role="status">Awaiting test results</strong><output id="counts"></output></div>
+<div class="buttons"><button id="export">Export JSON</button><button id="resume">Resume trial</button><button id="print">Print report</button><button id="clear">Reset</button></div></div>
+<progress id="meter" value="0" max="1" aria-label="Tests performed"></progress>
+<small id="note">A skipped check remains unverified. Save the report outside the extracted package.</small>
+<p id="result" role="status" aria-live="polite"></p></div>
+<div id="filters" role="group" aria-label="Show manual checks">
+<button data-kind="all" aria-pressed="true">All checks</button>
+<button data-kind="open" aria-pressed="false">Untested</button>
+<button data-kind="review" aria-pressed="false">Failed or skipped</button>
+<button data-kind="passed" aria-pressed="false">Passed</button>
+</div>
+<div id="empty" hidden>No checks in this view. Choose All checks to see the full list.</div>
+<div id="steps"></div>
+<input hidden id="fileInput" type="file" accept=".json,application/json">
+<dialog id="fileReview" aria-labelledby="question" aria-describedby="message"><h2 id="question">Review report</h2><p id="message"></p>
+<div class="buttons"><button id="apply">Resume</button><button id="cancel" autofocus>Cancel</button></div></dialog>
+<footer>AEGIS Remote M34 · Unsigned engineering build · Manual observations and optional local reports are separate. Files are read locally. Imports are unsigned and do not establish release approval or computer identity.</footer>
+</main>
+<script>
+"use strict";
+const tests=[
+["01   Setup and pairing",[
+["origin","Verify the download","Compare the ZIP with the separately supplied SHA-256 value. Extract it into a clean, private folder. Stop on a mismatch."],
+["launcher","Check both launchers","Start-AEGIS.exe should verify three programs on each PC. Confirm the local test works before setup."],
+["install","Install Full and open Quick Support","Verify that only the installer requests elevation. No sharing should start automatically. Check service readiness on Full."],
+["identity","Compare identities","Use Direct LAN. Match fingerprints by phone. Test Show code, loss of focus and the 30-second timer. Never enter a real code here."],
+["pair","Pair on the private network","Confirm one-time pairing, no clicks in Quick Support and matching images. Verify a used invitation cannot be reused."]]],
+["02   Picture and consent",[
+["preview","Test the selected view locally","Preview the selected display. Run local capture test. Verify the reported dimensions and three updates."],
+["area","Inspect all four area edges","Place colored test markers just outside a rectangle. Neither the markers nor other monitors should appear in the viewer."],
+["secondary","Check extended displays","Select a second monitor. Confirm view-only access and correct source. Change the layout or remove the monitor. No substitute picture should appear."],
+["navigation","Check Fit, Actual size, zoom and Map","Check panning in both directions and recenter using the overview. Repeat at fractional display scaling."],
+["control","Check approved pointer behavior","Use Full or Host on the entire primary display. Test harmless targets. Pan, the map, view-only mode and stale pictures must never send clicks."],
+["pause","Pause, chat and resume","The viewer clears on pause. Text chat works. A fresh image returns in view-only mode and pointer permission stays off."],
+["privacy","Hide and restore locally","Hide the native picture in Full. Chat and the picture clear from view. Show picture restores a fresh update without a second pairing."]]],
+["03   Additional workflows",[
+["tab","Open the companion browser","Grant approval on the host. Use Fit, zoom and Pan. Confirm the local link cannot be reused. Withdraw permission and check that the picture clears."],
+["file","Test an approved file","Pause first. Offer a harmless small UTF-8 file. Decline, offer again, accept and save once. Compare file hashes. Verify overwrite refusal."],
+["relay","Test the optional enrolled Hub","On an isolated test network, verify distinct host and technician roles, denied consent, approved sessions and prompt revocation."]]],
+["04   Connection and picture checks",[
+["saved","Find a saved computer","Search by name or group. Confirm the selected address needs an explicit lookup and changing the invitation clears the previous review."],
+["corners","Use the display card","Open Display-check.html on the sharing PC. Share the inner frame and run the corner test. Both markers should agree. No outside label should appear."],
+["regions","Check grouped updates and refresh","Use two M34 PCs. Watch grouped updates in Session details. Refresh the picture and look for a new full image. Verify both browser markers."],
+["summary","Check the support summary","Inspect the copied summary for timing and transfer totals only. Clear the last session. Repeat to check expiry."],
+["older","Verify compatibility if needed","Test single-region updates and chat with an earlier client on an isolated test network. Record Skipped when unavailable."]]],
+["05   Recovery and removal",[
+["loss","Interrupt connectivity","Check that controls stop, a stale picture clears and reconnection needs fresh approval after disconnect."],
+["stop","Stop and lock","Test STOP sharing, closing the app and locking the host in separate sessions. Each should end access."],
+["duration","Reach the five-minute limit","Pause across the deadline. Verify the session ends. Watch memory and Windows GDI object counts over repeated calls."],
+["rollback","Verify failed setup cleanup","Use a separate disposable Windows VM. Follow the pilot guide’s port conflict trial. Verify rollback preserves unrelated state."],
+["remove","Uninstall and inspect","Close the app and tray, uninstall and check owned service, startup values and shortcuts. Confirm portable use left no managed installation."]]]];
+const $=id=>document.getElementById(id);
+const choices=["Untested","Pass","Fail","Skipped"],controls=[];
+let resetTimer=0,filter="all",dirty=false,reading=false,action=null,destination="";
+const machines={helper:null,sharing:null},roles={helper:"Helper PC",sharing:"Sharing PC"};
+const cards=new Map();
+for(const [role,label] of Object.entries(roles)){
+ const panel=document.createElement("div"),heading=document.createElement("strong");
+ const status=document.createElement("small"),detail=document.createElement("small"),buttons=document.createElement("div");
+ const attach=document.createElement("button"),remove=document.createElement("button");
+ panel.className="pc";heading.textContent=label;buttons.className="buttons";status.id=role+"Status";
+ attach.id="load-"+role;attach.setAttribute("aria-label","Load local report for "+label);
+ remove.textContent="Remove";remove.id="remove-"+role;remove.setAttribute("aria-label","Remove local report for "+label);
+ attach.onclick=()=>chooseFile(role);
+ remove.onclick=()=>confirmChange("Remove this report?",label+" will have no local report. Manual results will stay as they are.","Remove",()=>{
+   machines[role]=null;edited();attach.focus();
+ });
+ buttons.append(attach,remove);panel.append(heading,status,detail,buttons);$("work").append(panel);
+ cards.set(role,{attach,remove,status,detail});
+}
+for(const [section,items] of tests){
+ const panel=document.createElement("section"),title=document.createElement("h2");
+ title.textContent=section;panel.append(title);
+ for(const [id,name,detail] of items){
+  const row=document.createElement("label"),copy=document.createElement("span"),heading=document.createElement("strong"),text=document.createElement("small"),select=document.createElement("select");
+  heading.textContent=name;text.textContent=detail;copy.append(heading,text);
+  select.id=id;select.setAttribute("aria-label",name);select.autocomplete="off";
+  for(const v of choices)select.add(new Option(v,v));
+  select.addEventListener("change",()=>{edited(select)});
+  controls.push({select,name,row,panel});row.append(copy,select);panel.append(row);
+ }
+ $("steps").append(panel);
+}
+function note(message,tone="ok"){
+ $("result").textContent=message;$("result").dataset.tone=tone;
+}
+function countResults(entries){
+ const counts={Untested:0,Pass:0,Fail:0,Skipped:0};
+ for(const {result} of entries)counts[result]++;
+ return counts;
+}
+function trialState(counts){
+ return counts.Fail?"Review failed checks":counts.Pass===controls.length?"All recorded checks passed":counts.Untested?"Trial incomplete":"Skipped checks remain";
+}
+function totals(c){
+ return c.Pass+" passed · "+c.Fail+" failed · "+c.Skipped+" skipped · "+c.Untested+" untested";
+}
+function summarize(r){
+ if(!r)return ["No report loaded","Attach a report from this computer.","none"];
+ const flags=[r.package,r.machine,r.local_transport];
+ const result=flags.includes("FAIL")?["Local check failed","bad"]:
+  r.machine==="NOT_RUN"?["Files verified only","warn"]:
+  r.local_transport!=="PASS"?["Local check incomplete","warn"]:
+  r.private_ipv4!=="FOUND"?["Local test passed · Check LAN","warn"]:
+  ["Local test passed","ok"];
+ const short={NOT_RUN:"not run",PASS:"pass",FAIL:"fail",FOUND:"found",NOT_FOUND:"not found",UNKNOWN:"unknown",NONE_DETECTED:"none detected",DETECTED:"detected"};
+ const detail="Files "+short[r.package]+" · Windows "+short[r.machine]+" · Local session "+short[r.local_transport]+" · Private IPv4 "+short[r.private_ipv4]+" · Managed installation "+short[r.managed_installation]+" · "+r.checked_utc.slice(0,19).replace("T"," ")+" UTC";
+ return [result[0],detail,result[1]];
+}
+function renderMachines(){
+ const failed=Object.values(machines).filter(r=>r&&summarize(r)[2]==="bad");
+ $("blocker").hidden=!failed.length;
+ for(const [role,card] of cards){
+  const r=machines[role],[title,detail,tone]=summarize(r);
+  card.status.textContent=title;card.status.dataset.tone=tone;
+  card.detail.textContent=detail;card.remove.hidden=!r;
+  card.attach.textContent=r?"Replace report":"Load PC report";
+ }
+}
+function matches(result){
+ return filter==="all"||(filter==="open"&&result==="Untested")||
+  (filter==="review"&&(result==="Fail"||result==="Skipped"))||(filter==="passed"&&result==="Pass");
+}
+function applyFilter(changed){
+ const panels=new Set(),visible=[];
+ for(const {row,panel,select} of controls){
+  row.hidden=!matches(select.value);
+  if(!row.hidden){panels.add(panel);visible.push(select)}
+ }
+ for(const panel of $("steps").children)panel.hidden=!panels.has(panel);
+ $("empty").hidden=visible.length>0;
+ for(const button of $("filters").children)button.setAttribute("aria-pressed",String(button.dataset.kind===filter));
+ if(changed && !visible.includes(changed)){
+  const idx=controls.findIndex(c=>c.select===changed);
+  const next=controls.slice(idx+1).find(c=>!c.row.hidden)?.select || visible.at(-1) || $("filters").firstElementChild;
+  next.focus();
+ }
+}
+for(const button of $("filters").children)button.onclick=()=>{
+ cancelReset();filter=button.dataset.kind;applyFilter();
+};
+function update(changed){
+ const entries=controls.map(({select,name})=>{
+  const result=choices.includes(select.value)?select.value:"Untested";
+  select.dataset.result=result;return {id:select.id,name,result};
+ });
+ const counts=countResults(entries),state=trialState(counts);
+ $("meter").max=entries.length;$("meter").value=counts.Pass+counts.Fail;
+ $("state").textContent=state;$("state").dataset.bad=String(counts.Fail>0);
+ $("counts").textContent=totals(counts);
+ $("note").dataset.dirty=String(dirty);
+ $("note").textContent=dirty?"Unsaved changes. Export JSON before closing or reloading.":"Skipped checks remain unverified. Save your report outside the extracted package.";
+ applyFilter(changed);renderMachines();
+ return {schema:"aegis.manual.trial.v2",release:"3.6.0.34",type:"manual observations",exported_utc:new Date().toISOString(),production_approved:false,state,counts,entries,machines:{...machines}};
+}
+function cancelReset(){
+ if(resetTimer && $("result").dataset.tone==="warn")note("");
+ clearTimeout(resetTimer);resetTimer=0;$("clear").textContent="Reset";
+}
+function edited(changed){cancelReset();note("");dirty=true;update(changed)}
+function confirmChange(title,detail,verb,fn){
+ cancelReset();$("question").textContent=title;$("message").textContent=detail;
+ $("apply").textContent=verb;action=fn;$("fileReview").showModal();$("cancel").focus();
+}
+$("fileReview").addEventListener("cancel",()=>{action=null});
+$("cancel").onclick=()=>{action=null;$("fileReview").close()};
+$("apply").onclick=()=>{const fn=action;action=null;$("fileReview").close();if(fn)fn()};
+function requireValid(condition){
+ if(!condition)throw new Error("Invalid report");
+}
+function fields(obj,keys){
+ requireValid(obj!==null && typeof obj==="object" && !Array.isArray(obj) &&
+  Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k)));
+}
+function checkTime(s){
+ requireValid(typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,7}Z$/.test(s) &&
+  Number.isFinite(Date.parse(s)) && new Date(s).toISOString()===s.slice(0,23)+"Z");
+}
+function readMachine(r){
+ fields(r,["schema","release","checked_utc","package","machine","private_ipv4","managed_installation","local_transport","real_screen","two_pc","production_approved"]);
+ requireValid(r.schema==="aegis.windows.pilot.check.v1" && r.release==="M34" && r.production_approved===false &&
+  r.real_screen==="MANUAL" && r.two_pc==="MANUAL");
+ checkTime(r.checked_utc);
+ requireValid(["PASS","FAIL"].includes(r.package) && ["PASS","FAIL","NOT_RUN"].includes(r.machine) &&
+  ["PASS","FAIL","NOT_RUN"].includes(r.local_transport) &&
+  ["FOUND","NOT_FOUND","UNKNOWN","NOT_RUN"].includes(r.private_ipv4) &&
+  ["DETECTED","NONE_DETECTED","NOT_RUN"].includes(r.managed_installation));
+ if(r.machine!=="PASS"){
+  requireValid(r.local_transport==="NOT_RUN" && r.private_ipv4==="NOT_RUN" && r.managed_installation==="NOT_RUN");
+ }else{
+  requireValid(r.package==="PASS");
+  if(r.local_transport!=="NOT_RUN")requireValid(r.private_ipv4!=="NOT_RUN" && r.managed_installation!=="NOT_RUN");
+ }
+ return r;
+}
+function readTrial(data){
+ const v2=data.schema==="aegis.manual.trial.v2";
+ requireValid(v2 || data.schema==="aegis.manual.trial.v1");
+ const keys=["schema","release","type","exported_utc","production_approved","state","counts","entries"];
+ if(v2)keys.push("machines");
+ fields(data,keys);
+ requireValid(data.release==="3.6.0.34" && data.type==="manual observations" && data.production_approved===false);
+ checkTime(data.exported_utc);
+ requireValid(Array.isArray(data.entries)&&data.entries.length===controls.length);
+ const byId=new Map();
+ for(const entry of data.entries){
+  fields(entry,["id","name","result"]);
+  requireValid(!byId.has(entry.id)&&choices.includes(entry.result));byId.set(entry.id,entry);
+ }
+ const entries=controls.map(({select,name})=>{
+  const entry=byId.get(select.id);requireValid(entry && entry.name===name);return entry;
+ });
+ const counts=countResults(entries);
+ fields(data.counts,choices);
+ requireValid(choices.every(k=>counts[k]===data.counts[k]) && data.state===trialState(counts));
+ const pcs=v2?data.machines:{helper:null,sharing:null};
+ fields(pcs,Object.keys(roles));
+ for(const role of Object.keys(roles))if(pcs[role]!==null)readMachine(pcs[role]);
+ requireValid(!pcs.helper||!pcs.sharing||pcs.helper.checked_utc!==pcs.sharing.checked_utc);
+ return {entries,counts,pcs};
+}
+function chooseFile(role){
+ if(reading||$("fileReview").open)return;
+ cancelReset();destination=role;$("fileInput").value="";$("fileInput").click();
+}
+$("resume").onclick=()=>chooseFile("trial");
+$("fileInput").onchange=async()=>{
+ const input=$("fileInput"),file=input.files[0],role=destination;
+ if(!file||reading||!role)return;
+ destination="";reading=true;note("Reviewing this file…");
+ try{
+  requireValid(file.size>0&&file.size<=65536);
+  const bytes=await file.arrayBuffer();
+  requireValid(bytes.byteLength===file.size);
+  const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  if(role==="trial"){
+   const {entries,counts,pcs}=readTrial(data);
+   const attached=Object.values(pcs).filter(Boolean).length;
+   const summary=totals(counts)+"\n"+attached+" of 2 PC reports · "+data.exported_utc.slice(0,19).replace("T"," ")+" UTC";
+   confirmChange("Resume this trial?",summary+"\n\nThis replaces all 25 current results and both PC reports. Cancel to save current work first.","Resume trial",()=>{
+    controls.forEach(({select},i)=>{select.value=entries[i].result});
+    Object.assign(machines,pcs);filter="all";dirty=false;update();
+    note("Trial restored. Review the results before continuing.");
+   });
+  }else{
+   const report=readMachine(data),other=machines[role==="helper"?"sharing":"helper"];
+   if(other?.checked_utc===report.checked_utc){
+    note("This check time is already assigned to the other PC. Select a separate report.","bad");return;
+   }
+   const [title,detail]=summarize(report);
+   confirmChange("Use this report for "+roles[role]+"?",title+"\n"+detail+"\n\n"+(machines[role]?"The current PC report will be replaced. ":"")+"Manual checks stay unchanged.", "Use report",()=>{
+    machines[role]=report;edited();note(roles[role]+" report loaded. Manual checks are unchanged.");
+   });
+  }
+  note("");
+ }catch{
+  note(role==="trial"?"Cannot resume this file. Select a complete, unmodified M34 trial export. Your current work is unchanged.":"Cannot read this file. Select an M34 JSON report saved by Check-This-PC. Your current work is unchanged.","bad");
+ }finally{input.value="";reading=false}
+};
+$("clear").onclick=()=>{
+ if(!resetTimer){$("clear").textContent="Confirm reset";resetTimer=setTimeout(cancelReset,5000);note("Reset clears manual results and both PC reports.","warn");return}
+ for(const {select} of controls)select.value="Untested";
+ machines.helper=machines.sharing=null;filter="all";dirty=false;cancelReset();note("Trial reset.");update();
+};
+$("print").onclick=()=>{cancelReset();update();window.print()};
+$("export").onclick=()=>{
+ cancelReset();const data=update(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="AEGIS-M34-Trial-"+data.exported_utc.replace(/[^0-9]/g,"")+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ dirty=false;update();note("Download requested. Confirm the file was saved before closing.");
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+update();
+</script></body></html>

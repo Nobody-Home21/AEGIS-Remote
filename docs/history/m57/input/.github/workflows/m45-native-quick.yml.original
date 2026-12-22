@@ -1,0 +1,52 @@
+name: AEGIS M45 native Quick Support and managed Hub gates
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux-hub-and-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Source integrity and enrollment protocol vectors
+        run: |
+          python3 -m pip install pytest cryptography pyyaml
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B -m pytest -q quality/tests/test_m45_native_quick.py quality/tests/test_m44_native_host_full.py quality/tests/test_m43_native_managed_contract.py
+      - name: Strict Rust Hub build and source checks
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+  windows-quick-and-host:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Quick, Host and Full native compiler gates
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          cargo check --locked -p aegis-ui -p aegis-hub -p aegis-service --all-targets
+          cargo test --locked -p aegis-ui -p aegis-hub -p aegis-service --all-targets
+          cargo clippy --locked -p aegis-ui -p aegis-hub -p aegis-service --all-targets -- -D warnings
+      - name: Compile portable Quick executable (not a production installer)
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p aegis-ui --bin aegis-quicksupport
+          $exe = 'target/release/aegis-quicksupport.exe'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'Native Quick binary was not produced' }
+      - name: Production gate intentionally remains closed
+        shell: pwsh
+        run: |
+          Write-Host 'M45 native compile alone does NOT prove online Quick session control, password authorization, signing or two-PC acceptance.'

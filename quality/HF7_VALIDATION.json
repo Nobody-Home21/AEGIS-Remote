@@ -1,0 +1,36 @@
+{
+  "milestone": "M18",
+  "version": "3.6.0",
+  "hotfix": "HF7",
+  "generated_utc": "2026-12-10T02:00:35.019685+00:00",
+  "source_contract_command": "python3 -m pytest -q quality/tests (project root)",
+  "source_contract_passed": 190,
+  "source_contract_failed": 0,
+  "reported_diagnostics_resolved_in_source": {
+    "aegis-tray": [
+      "clippy::manual_range_contains (5 instances)",
+      "clippy::op_ref (3 instances)"
+    ],
+    "aegis-service": [
+      "clippy::assertions_on_constants (1 instance)"
+    ]
+  },
+  "exhaustive_tray_mask_semantic_checks": "1024 coordinates compared for both masks",
+  "cargo_run": false,
+  "rustc_available": false,
+  "rustfmt_run": false,
+  "clippy_run": false,
+  "windows_2pc_acceptance": false,
+  "release_gates": {
+    "G0": "NOT_PASSED",
+    "G1": "NOT_PASSED",
+    "G2": "NOT_PASSED",
+    "G3": "NOT_PASSED",
+    "G4": "NOT_PASSED",
+    "G5": "NOT_PASSED",
+    "G6": "NOT_PASSED",
+    "G7": "NOT_PASSED"
+  },
+  "release_classification": "EXPERIMENTAL_SOURCE_HOTFIX_PRODUCTION_NO_GO",
+  "note": "The user supplied Windows Clippy diagnostics, but did not supply post-HF7 Rust execution results. No native Rust gate is certified."
+}

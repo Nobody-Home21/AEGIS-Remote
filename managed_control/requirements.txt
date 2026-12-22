@@ -1,0 +1,4 @@
+# Offline reference/test harness only. Not a server dependency.
+argon2-cffi>=23.1,<26
+cryptography>=44,<47
+PyJWT>=2.10,<3

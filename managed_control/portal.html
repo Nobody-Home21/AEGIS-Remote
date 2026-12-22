@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS Control · Engineering Pilot</title><link rel="stylesheet" href="/portal.css"></head>
+<body>
+<header><div class="brand"><div class="symbol">A</div><div><strong>AEGIS CONTROL</strong><small>Managed devices · M48 lab</small></div></div>
+<span class="status">LOCAL LAB ONLY · NO REMOTE CONTROL</span></header>
+<main>
+<section id="access" class="panel"><div class="panel-h"><h1>Operator access</h1><p>Sign in through your administrator-approved identity provider with OAuth authorization code, PKCE and MFA. The portal stores tokens server-side and places only an opaque HttpOnly session cookie in the browser. This engineering service remains loopback-only and cannot authorize remote desktop control.</p></div>
+<div id="ssoArea" hidden><div class="fields"><label>Identity provider<select id="provider"></select></label></div><button id="ssoLogin">Sign in with single sign-on</button><p>OIDC verification and tenant permissions are enforced on the server.</p></div>
+<div id="manualLogin"><p>For local laboratory instances without browser OIDC, use a short-lived operator token.</p>
+<div class="fields"><label>Tenant ID<input id="tenant" placeholder="UUID" autocomplete="off"></label><label>Operator / OIDC API access token<input id="token" type="password" placeholder="Short-lived access token" autocomplete="off"></label></div>
+<div class="actions"><button id="connect">Load tenant workspace</button></div></div><div class="actions"><button id="logout" class="outline">Sign out</button><span id="identity"></span></div></section>
+<section id="workspace" hidden>
+<div class="summary"><div><span>Devices</span><strong id="countDevices">—</strong></div><div><span>Groups</span><strong id="countGroups">—</strong></div><div><span>Users</span><strong id="countUsers">—</strong></div></div>
+<nav><button data-tab="devices" class="selected">Devices</button><button data-tab="connections">Connect by ID</button><button data-tab="groups">Groups</button><button data-tab="users">Users & roles</button><button data-tab="audit">Audit</button></nav>
+<article id="devices" class="panel tab"><div class="panel-h"><h2>Managed devices</h2><p>Host and Full devices are assigned IDs after signed enrollment. Presence requires a valid device-key proof.</p></div>
+<table><thead><tr><th>Support ID</th><th>Alias</th><th>Edition</th><th>Group</th><th>State</th><th>Manage</th></tr></thead><tbody id="deviceRows"></tbody></table>
+<div class="fields"><label>Enrollment edition<select id="edition"><option value="host">Host</option><option value="full">Full</option></select></label><label>Group ID (optional)<input id="enrollGroup" placeholder="UUID"></label><label>Uses<input id="uses" type="number" value="1" min="1" max="1000"></label></div>
+<div class="actions"><button id="issueKey">Issue enrollment key</button><span class="muted">Keys authorize registration, not remote control.</span></div>
+<div class="fields" id="tokenReveal" hidden><label>One-time deployment secret (never shown again)<input id="issuedKey" type="password" readonly autocomplete="off"></label><button id="showKey" class="outline">Show / hide</button><button id="clearKey" class="outline">Clear</button></div></article>
+<article id="connections" class="panel tab" hidden>
+<div class="panel-h"><h2>Connect by Support ID — attended signaling</h2><p>Requests are delivered to a signed, online Host or Full identity. Device approval is never a remote-control grant. Media, keyboard, mouse, and the new endpoint-only password proof are NOT connected to the Rust relay.</p></div>
+<div class="fields"><label>16-digit Support ID<input id="targetId" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="0000000000000000"></label><label>Requested view scope<select id="requestScope"><option value="view">View only</option><option value="pointer">View and pointer (request only)</option></select></label></div>
+<div class="fields"><label><input id="usePassword" type="checkbox"> Full custom-password authorization (LAB)</label>
+<label>Full password (never sent in plaintext to the service)<input id="sessionPassword" type="password" autocomplete="off" minlength="16" maxlength="256" placeholder="Full endpoint's custom password"></label></div>
+<div class="actions"><button id="requestSession">Request attended consent</button><button class="outline" id="checkSession">Check request status</button><button class="outline" id="cancelSession">Cancel request</button></div>
+<div id="sessionState" class="log" role="status" aria-live="polite">No pending request. An enrolled endpoint must be online and explicitly consent.</div>
+</article>
+<article id="groups" class="panel tab" hidden><div class="panel-h"><h2>Device groups</h2><p>Group deletion is blocked while devices, active enrollment keys or group administrators depend on it.</p></div>
+<table><thead><tr><th>Name</th><th>Group ID</th><th>Manage</th></tr></thead><tbody id="groupRows"></tbody></table>
+<div class="fields"><label>New group<input id="groupName" maxlength="100" placeholder="Operations"></label></div><button id="addGroup">Create group</button></article>
+<article id="users" class="panel tab" hidden><div class="panel-h"><h2>Tenant members</h2><p>Role changes require tenant-admin permission. Group administrators remain scope restricted.</p></div>
+<table><thead><tr><th>Subject</th><th>Role</th><th>Scope</th><th>Status</th></tr></thead><tbody id="userRows"></tbody></table>
+<div class="fields"><label>Verified subject<input id="newSubject" placeholder="oidc://issuer/subject" maxlength="250"></label><label>Role<select id="newRole"><option>operator</option><option>viewer</option><option>auditor</option><option>admin</option><option>group_admin</option></select></label><label>Group scope<input id="userScope" placeholder="Only for group_admin"></label></div><button id="addUser">Add member</button></article>
+<article id="audit" class="panel tab" hidden><div class="panel-h"><h2>Security audit</h2><p>Tenant-wide audit records are restricted to authorized roles.</p></div>
+<table><thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody id="auditRows"></tbody></table></article>
+<section class="panel disabled"><h2>Live remote control is not yet connected</h2><p>The M41 request/consent signaling is functional in the isolated lab. It cannot stream a desktop or send input. Password-based unattended control, Quick Support pairing, Rust relay integration and public MFA-backed portal deployment, and live remote control remain blocked.</p></section>
+</section>
+<section class="panel"><h2>Operation log</h2><div id="message" role="status" aria-live="polite" class="log">No active session.</div></section>
+</main><script src="/password-browser.js" defer></script><script src="/portal.js" defer></script>
+</body></html>

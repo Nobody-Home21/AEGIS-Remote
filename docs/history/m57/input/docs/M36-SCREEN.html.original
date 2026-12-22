@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-iPz7HmGB/VwpIO2cES0e1o5qwUDbwf2o4vL6xqGY/lU='; base-uri 'none'; form-action 'none'">
+<title>Display check · AEGIS Remote M36</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:#eef9ff;background:#0a192a;--mint:#6ae4cc;--blue:#8cc5ff;--soft:#adbed1}
+button{font:inherit;font-weight:600;color:inherit;background:#182f49;border:1px solid #3a5570;cursor:pointer;padding:9px 15px;border-radius:9px}button:hover{border-color:var(--mint);background:#23415d}button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#motion{background:var(--mint);color:#0a302b;border-color:var(--mint);min-width:164px}#motion:hover{background:#9bfbe7}#motion[aria-pressed=true]{background:#f7c588;color:#412900;border-color:#f7c588}
+header,footer,.brand,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{padding:17px clamp(18px,3vw,54px);justify-content:space-between}header{border-bottom:1px solid #263f59;background:#10253c}.brand{font-size:19px;font-weight:650;letter-spacing:-.4px}.brand small{font-size:12px;letter-spacing:.8px;text-transform:uppercase;font-weight:600;color:var(--soft);border-left:1px solid #48627b;padding-left:12px}
+.wrapper{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main{flex:1;display:flex;margin:20px clamp(15px,3vw,54px) 0;position:relative;padding:33px max(4vw,43px);background:#102339;border-radius:18px;min-width:0;border:1px solid #223b56}
+.out{position:absolute;font:600 11px/1.1 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:2px;white-space:nowrap;color:#ffbe95;display:flex;align-items:center;gap:10px}
+.out:before,.out:after{content:"";height:2px;width:22px;background:repeating-linear-gradient(90deg,#ffbe95 0 4px,transparent 4px 7px)}
+.top{top:11px;left:50%;transform:translateX(-50%)}.bottom{bottom:11px;left:50%;transform:translateX(-50%)}.left{left:0;top:50%;transform:translate(-37%,-50%) rotate(-90deg)}.right{right:0;top:50%;transform:translate(37%,-50%) rotate(90deg)}
+#test{position:relative;flex:1;min-width:0;display:grid;place-items:center;background-color:#0c1e33;background-image:linear-gradient(#7395b415 1px,transparent 1px),linear-gradient(90deg,#7395b415 1px,transparent 1px);background-size:28px 28px;outline:2px solid var(--mint);border:7px solid #0c1e33;min-height:392px;padding:65px 55px}
+#test:before{content:"";position:absolute;inset:3px;border:1px dashed #73b2bb65;pointer-events:none}
+.marker{position:absolute;width:86px;height:42px;background:#14484f;border:1px solid #4fd8c1;border-radius:7px;color:var(--mint);font-weight:650;display:flex;align-items:center;justify-content:space-evenly;font-size:16px;letter-spacing:1.5px;font-variant-numeric:tabular-nums}
+.marker i{display:block;width:13px;height:13px;border-radius:50%;background:currentColor}.marker.alt{background:#263d6c;border-color:#8bb9fa;color:#a5ccff}.marker.alt i{border-radius:2px;transform:rotate(45deg)}#first{top:16px;left:16px}#last{bottom:16px;right:16px}
+.target{position:absolute;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#a6d6ff 0 4px,transparent 4px 13px,#85b6dd 13px 14px,transparent 14px);border-color:#6797bf;padding:0}
+.target:before,.target:after{position:absolute;content:"";background:#a6d6ff}.target:before{left:-6px;right:-6px;height:1px;top:50%}.target:after{top:-6px;bottom:-6px;width:1px;left:50%}
+#upper{top:21px;right:23px}#lower{bottom:21px;left:23px}.target:hover,.target:focus-visible{background-color:#165072}.target.hit{background-color:#126459;border-color:var(--mint)}
+.core{width:min(100%,646px);text-align:center;z-index:1;pointer-events:none}h1{font-weight:650;font-size:clamp(27px,3.3vw,55px);letter-spacing:-.045em;line-height:1.13;margin:9px 0 12px}
+.kicker{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mint);font-weight:650}.core p{max-width:490px;margin:0 auto;color:#bfd0e3;font-size:clamp(14px,1.35vw,18px)}
+.scale{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:24px auto 12px;max-width:540px}.scale i{height:46px;border-radius:6px;background:var(--c)}.scale.gray{gap:0;margin-top:0}.gray i{height:13px;border-radius:0}
+.samples{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:22px;font-variant-numeric:tabular-nums}.samples span{display:inline-block;white-space:nowrap;letter-spacing:.04em;color:#d3e2f2}.thin{font-size:12px}.medium{font-size:16px}.large{font-size:20px}
+footer{color:var(--soft);font-size:13px;gap:10px;padding-block:18px}#result{display:inline-flex;align-items:center;gap:8px;font-size:14px;border:1px solid #38526b;padding:8px 13px;border-radius:30px;color:#d3e4f3;font-variant-numeric:tabular-nums}#result:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint)}
+#help{margin:0 clamp(18px,3vw,54px) 16px;padding:20px 24px;border:1px solid #34516c;border-radius:14px;background:#112841;max-width:900px;color:#d8e6f1}#help strong{color:var(--mint)}#help p{margin:.4em 0}
+@media(max-width:870px){header{gap:9px;padding-block:12px}button{font-size:13px;padding:8px 12px}.brand{font-size:16px}nav{gap:7px}.brand svg{width:30px;height:30px}main{margin-top:13px}.samples{gap:11px}#test{padding-inline:18px}.core p{max-width:360px}.scale{margin-top:15px}footer{padding-block:12px}.scale i{height:32px}.gray i{height:11px}}
+@media(max-width:560px){.brand small{font-size:10px}main{margin-inline:10px;padding:31px 28px}#test{padding:75px 8px;min-height:369px}.out{font-size:10px;letter-spacing:1px}.marker{height:34px;width:69px;font-size:13px}.samples{margin-top:12px}.samples .large{display:none}.medium{font-size:15px}.kicker{font-size:10px}.target{width:36px;height:36px}#upper{top:18px;right:16px}#lower{bottom:18px;left:16px}.left{transform:translate(-40%,-50%) rotate(-90deg)}.right{transform:translate(40%,-50%) rotate(90deg)}footer{font-size:12px}#motion{min-width:0}.scale{gap:2px}.brand{gap:8px}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+<header>
+<div class="brand"><svg width="37" height="37" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#1b486c"/><path d="M9 27 18 9h2l9 18" fill="none" stroke="#fff" stroke-width="3.6"/><path d="M16 23h7" stroke="#4ae5c7" stroke-width="3.6"/></svg> AEGIS Remote <small>Display check</small></div>
+<nav aria-label="Test controls"><button id="motion" aria-pressed="false">Start corner test</button><button id="reset">Reset</button><button id="guide" aria-expanded="false" aria-controls="help">Instructions</button><button id="full">Full screen</button></nav>
+</header>
+<main>
+<span aria-hidden="true" class="out top">Outside top</span><span aria-hidden="true" class="out left">Outside left</span>
+<span aria-hidden="true" class="out right">Outside right</span><span aria-hidden="true" class="out bottom">Outside bottom</span>
+<section id="test" aria-label="Area to share">
+<div id="first" class="marker"><i></i><span>A 00</span></div>
+<button id="upper" class="target" aria-label="Upper right alignment target"></button>
+<div class="core">
+<div class="kicker">Display test</div>
+<h1>Check your picture</h1>
+<p>Share the area inside the teal frame. All four orange labels should stay outside the shared picture.</p>
+<div class="scale" aria-label="Color samples"><i style="--c:#ed746d"></i><i style="--c:#f7ad62"></i><i style="--c:#f3db79"></i><i style="--c:#6fd6a3"></i><i style="--c:#3bd3c0"></i><i style="--c:#69baf5"></i><i style="--c:#978ae4"></i><i style="--c:#e59cce"></i></div>
+<div class="scale gray" aria-label="Grayscale samples"><i style="--c:#151b24"></i><i style="--c:#303b49"></i><i style="--c:#44576c"></i><i style="--c:#6a7e94"></i><i style="--c:#92a4b7"></i><i style="--c:#b5c4d6"></i><i style="--c:#d6e0e8"></i><i style="--c:#f7faff"></i></div>
+<div class="samples"><span class="thin">Aa 0123</span><span class="medium">Aa 0123</span><span class="large">Aa 0123</span></div>
+</div>
+<button id="lower" class="target" aria-label="Lower left alignment target"></button>
+<div id="last" class="marker"><i></i><span>B 00</span></div>
+</section>
+</main>
+<footer><span id="result" role="status">No target selected</span><span>Local test only &nbsp; · &nbsp; No connection required &nbsp; · &nbsp; M36</span></footer>
+<section id="help" hidden><strong>Use this page on the sharing PC</strong>
+<p>Close private windows. Choose your display, then open this page before selecting an area. Keep the window in place. For the area test, select just inside the teal frame. Check the thin dashed line and both corners from the helper PC.</p>
+<p>Choose <b>Start corner test</b>. Both markers should show the same number and shape on each update. In Full, open Session details and check for partial updates. Other moving content on the shared display can affect grouping. The test stops after one minute.</p>
+<p>Use a separate invitation for pointer testing. Only the entire primary display in Host or Full with explicit permission can accept clicks. Aim at each crosshair. The status shows the distance from the target center in browser pixels. Right-clicking a target is handled locally. Use Reset to clear observations.</p>
+<p>This page cannot see the remote picture or confirm a pass. It never starts sharing or sends results. Use the separate worksheet to record observations.</p></section>
+</div>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let interval=null,n=0,taps=0;
+function paint(){
+ for(const [id,letter] of [['first','A'],['last','B']]){
+  const marker=el(id);
+  marker.querySelector('span').textContent=letter+' '+String(n).padStart(2,'0');
+  marker.classList.toggle('alt',!!(n%2));
+ }
+}
+function stop(){
+ clearInterval(interval);interval=null;el('motion').textContent='Start corner test';el('motion').setAttribute('aria-pressed','false');
+}
+el('motion').onclick=()=>{
+ if(interval!==null){stop();return}
+ n=0;paint();el('motion').textContent='Stop corner test';el('motion').setAttribute('aria-pressed','true');
+ interval=setInterval(()=>{n++;paint();if(n>=60)stop()},1000);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('pagehide',stop);
+el('reset').onclick=()=>{
+ stop();n=0;taps=0;paint();
+ el('result').textContent='No target selected';
+ for(const id of ['upper','lower'])el(id).classList.remove('hit');
+};
+for(const [id,name] of [['upper','Upper right'],['lower','Lower left']]){
+ const record=e=>{
+  e.preventDefault();taps++;
+  const target=el(id),r=target.getBoundingClientRect();
+  const x=Math.round(e.clientX-r.left-r.width/2),y=Math.round(e.clientY-r.top-r.height/2);
+  target.classList.add('hit');
+  const type=e.type==='contextmenu'?'Right':e.detail===0?'Keyboard':'Left';
+  el('result').textContent=name+' · '+type+' · '+taps+(type==='Keyboard'?'':' · Δx '+x+' / Δy '+y+' px');
+ };
+ el(id).addEventListener('click',record);
+ el(id).addEventListener('contextmenu',record);
+}
+el('guide').onclick=()=>{
+ const content=el('help');content.hidden=!content.hidden;el('guide').setAttribute('aria-expanded',String(!content.hidden));
+ if(!content.hidden)content.scrollIntoView({block:'nearest'});
+};
+el('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{el('result').textContent='Full screen unavailable in this browser'}
+};
+document.addEventListener('fullscreenchange',()=>{el('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+</script>
+</body>
+</html>

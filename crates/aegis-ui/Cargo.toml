@@ -1,0 +1,61 @@
+[package]
+name = "aegis-ui"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "aegis_ui"
+
+[[bin]]
+name = "aegis-remote"
+path = "src/bin/desktop.rs"
+
+[[bin]]
+name = "aegis-host"
+path = "src/bin/host.rs"
+
+[[bin]]
+name = "aegis-quicksupport"
+path = "src/bin/quick.rs"
+
+# Engineering-only attended viewer. Not installed or enabled by the MSI.
+[[bin]]
+name = "aegis-viewer-lab"
+path = "src/bin/viewer_lab.rs"
+
+[[bin]]
+name = "aegis-start"
+path = "src/bin/start.rs"
+
+[dependencies]
+anyhow = "1"
+aegis-pairing = { path = "../aegis-pairing" }
+sha2 = "0.10"
+aegis-host-engine = { path = "../aegis-host-engine" }
+aegis-common = { path = "../aegis-common" }
+aegis-lan = { path = "../aegis-lan" }
+p384 = { version = "0.13", features = ["ecdsa"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+aegis-attended = { path = "../aegis-attended" }
+aegis-crypto = { path = "../aegis-crypto" }
+aegis-session = { path = "../aegis-session" }
+hex = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+zeroize = "1"
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version="0.61", features=["Win32_Foundation","Win32_System_Com","Win32_Storage_FileSystem","Win32_UI_Controls_Dialogs","Win32_UI_WindowsAndMessaging","Win32_UI_Shell"] }
+axum = "0.8"
+subtle = "2"
+aegis-hub = { path = "../aegis-hub" }
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "macros"] }
+
+[dev-dependencies]
+aegis-wire = {path="../aegis-wire"}
+axum = "0.8"
+subtle = "2"
+aegis-hub = { path = "../aegis-hub" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }

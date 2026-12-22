@@ -1,0 +1,36 @@
+{
+  "milestone": "M55",
+  "test_environment": "isolated Linux container, Python 3.13.5, pytest 9.0.2, no native Rust toolchain",
+  "collected_python_tests": 800,
+  "completed_python_tests": 800,
+  "passed": 795,
+  "skipped": 5,
+  "failed": 0,
+  "legacy_warnings": 1,
+  "split_groups": [
+    {
+      "selection": "-k 'not m37 and not m38'",
+      "passed": 734,
+      "skipped": 5,
+      "deselected": 61,
+      "seconds": 31.45
+    },
+    {
+      "selection": "-k 'm37 or m38'",
+      "passed": 61,
+      "skipped": 0,
+      "deselected": 739,
+      "seconds": 35.82,
+      "warnings": 1
+    }
+  ],
+  "focused_m51_m55": "64 passed, 0 failed",
+  "full_unsplit_run": "INCOMPLETE: exceeded execution limit; groups subsequently completed separately without overlap",
+  "native_toolchain": "BLOCKED: cargo not installed, distribution host DNS unresolved",
+  "native_preflight_exit_code": 20,
+  "native_cargo_tests_executed": false,
+  "native_clippy_executed": false,
+  "two_windows_machine_e2ee_executed": false,
+  "source_integrity_gate": "PASS (negative production gate returns 3)",
+  "production_approval": false
+}

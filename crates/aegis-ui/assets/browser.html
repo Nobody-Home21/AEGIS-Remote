@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS Remote · Session viewer</title>
+<link rel="icon" href="data:,">
+<style nonce="__NONCE__">
+*{box-sizing:border-box}
+body{margin:0;background:#0a1929;color:#ecf4fa;font:14px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header,footer,.group,nav,strong{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:16px 22px;background:#102941}
+header{border-bottom:1px solid #244158}
+strong{font-weight:600;font-size:18px;letter-spacing:-.3px}
+#status{color:#9aebdf;display:flex;align-items:center;gap:7px;font-size:13px}
+#status::before{content:"";background:currentcolor;border-radius:50%;width:7px;height:7px}
+#status.off{color:#ffd090}
+#left{font-variant-numeric:tabular-nums}
+nav{gap:6px}
+#percent{text-align:center;font-variant-numeric:tabular-nums;min-width:43px;font-size:13px}
+#zoomIn,#zoomOut{min-width:33px;padding-inline:8px}
+#screen.pan{cursor:grab;touch-action:none}#screen.dragging{cursor:grabbing}
+button:disabled{opacity:.55;cursor:default}
+main{overscroll-behavior:contain}
+button{background:#173851;color:inherit;border:1px solid #41617a;padding:8px 13px;border-radius:8px;cursor:pointer;font:inherit}
+button:hover{background:#24516e}button[aria-pressed=true]{background:#9ceada;color:#10373d;border-color:#9ceada}
+button:focus-visible{outline:3px solid #6dd3fd;outline-offset:2px}
+#close{background:#512838;color:#ffe4e6;border-color:#a45664;margin-left:5px}
+main{display:flex;min-height:0;min-width:0;overflow:auto;position:relative;padding:10px}
+canvas{display:block;flex:none;margin:auto;background:#060e18;box-shadow:0 10px 35px #0003;touch-action:manipulation}
+canvas.fit{max-width:100%;max-height:100%;object-fit:contain;width:auto;height:auto}
+canvas.allow{cursor:default}
+#cover{padding:26px 12px;text-align:center;max-width:480px;margin:auto}
+h1{font-weight:550;letter-spacing:-.7px;font-size:clamp(22px,3vw,31px);margin:12px auto 8px}
+p,footer{color:#adbed0}p{margin:0 auto;max-width:42ch}
+footer{font-size:12px;padding:11px 22px}
+#hint{color:#e9eefa}
+[hidden]{display:none!important}
+@media(max-width:760px){header{padding:10px 12px;gap:10px}nav{width:100%}nav button{font-size:12px;padding:7px 10px}#close{margin-left:auto}strong{font-size:15px}.group{gap:8px}footer{padding:10px 12px;gap:6px}#left{font-size:12px}main{padding:5px}}
+</style></head>
+<body>
+<header>
+<div class="group"><strong><svg width="32" height="32" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#1c4669"/><path d="M9 27 18 9h2l9 18" fill="none" stroke="#fff" stroke-width="3.6"/><path d="M16 23h7" stroke="#4ae5c7" stroke-width="3.6"/></svg>AEGIS Remote</strong><span role="status" id="status" class="off">Opening</span><span id="left"></span></div>
+<nav aria-label="Viewer controls"><button id="fit" aria-pressed="true">Fit</button><button id="actual" aria-pressed="false">Actual size</button><button id="zoomOut" aria-label="Zoom out">−</button><span id="percent" aria-live="polite">Fit</span><button id="zoomIn" aria-label="Zoom in">+</button><button id="pan" aria-pressed="false" title="Move around the picture without sending clicks">Pan</button><button id="reload" title="Reload a complete image from Full on this PC">Refresh</button><button id="full">Full screen</button><button id="hide" aria-pressed="false">Hide picture</button><button id="close">End tab</button></nav>
+</header>
+<main><canvas id="screen" class="fit" aria-label="Approved live desktop" hidden></canvas>
+<div id="cover"><h1 id="title">Connecting to Full</h1><p id="description">Keep the AEGIS desktop app open on this PC.</p></div></main>
+<footer><span id="details">Local browser viewer</span><span id="hint" role="status">Use Full for chat, files and disconnecting.</span></footer>
+<script nonce="__NONCE__">
+"use strict";
+const by=id=>document.getElementById(id), screenView=by('screen'), ctx=screenView.getContext('2d',{alpha:false});
+const stage=screenView.parentElement;
+const levels=[.125,.25,.5,.75,1,1.25,1.5,2,2.5,3];
+let zoom=0,pan=false,drag=null,press=null;
+function resetPress(){
+ press=null;drag=null;screenView.classList.remove('dragging');
+}
+function ratio(){
+ return !screenView.hidden && screenView.width>1?screenView.getBoundingClientRect().width/screenView.width:1;
+}
+function tellScale(){
+ const text=screenView.hidden?'Fit':Math.round(100*ratio())+'%';
+ if(by('percent').textContent!==text)by('percent').textContent=text;
+ by('zoomIn').disabled=screenView.hidden||ratio()>=2.999;
+ by('zoomOut').disabled=screenView.hidden||ratio()<=.126;
+}
+function sizes(){
+ screenView.classList.toggle('fit',!zoom);
+ screenView.style.width=zoom?(screenView.width*zoom)+'px':'';
+ screenView.style.height=zoom?(screenView.height*zoom)+'px':'';
+ by('fit').setAttribute('aria-pressed',String(!zoom));
+ by('actual').setAttribute('aria-pressed',String(zoom===1));
+ tellScale();
+}
+function setZoom(value){
+ resetPress();
+ const before=screenView.getBoundingClientRect(),box=stage.getBoundingClientRect();
+ const x=(box.left+box.width/2-before.left)/Math.max(1,before.width);
+ const y=(box.top+box.height/2-before.top)/Math.max(1,before.height);
+ zoom=value;
+ sizes();
+ if(!zoom){stage.scrollTo(0,0);return}
+ const after=screenView.getBoundingClientRect(),container=stage.getBoundingClientRect();
+ stage.scrollBy(after.left+after.width*x-container.left-container.width/2,
+                after.top+after.height*y-container.top-container.height/2);
+}
+function setPan(value){
+ pan=value;resetPress();
+ by('pan').setAttribute('aria-pressed',String(pan));
+ screenView.classList.toggle('pan',pan);
+ by('hint').textContent=pan?'Drag to move the picture. Clicks stay on this PC.':'Use Full for chat, files and disconnecting.';
+}
+by('pan').onclick=()=>setPan(!pan);
+by('zoomIn').onclick=()=>setZoom(levels.find(n=>n>ratio()+.001)||3);
+by('zoomOut').onclick=()=>setZoom([...levels].reverse().find(n=>n<ratio()-.001)||0);
+window.addEventListener('resize',()=>{resetPress();tellScale()});
+screenView.addEventListener('pointerdown',e=>{
+ resetPress();
+ if(!e.isPrimary||ended||concealed||document.hidden||!revision)return;
+ if(pan){
+  screenView.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};
+  screenView.classList.add('dragging');
+ }else if(allowed){
+  press={revision,rect:screenView.getBoundingClientRect(),id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,t:performance.now()};
+ }
+});
+screenView.addEventListener('pointermove',e=>{
+ if(pan&&drag&&drag.id===e.pointerId)stage.scrollTo(drag.left+drag.x-e.clientX,drag.top+drag.y-e.clientY);
+ if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>5)press=null;
+});
+screenView.addEventListener('pointerup',e=>{if(drag&&drag.id===e.pointerId)resetPress()});
+screenView.addEventListener('pointercancel',resetPress);
+window.addEventListener('blur',resetPress);
+let generation=0,concealed=false,hiddenAt=0;
+let launch=location.hash.slice(1),token='',ended=false,revision=0,allowed=false,painted=0,lastSeen=0;
+history.replaceState(null,'','/');
+const now=()=>performance.now();
+function badge(text,warn=false){by('status').textContent=text;by('status').classList.toggle('off',warn)}
+function cover(title,desc){
+ by('reload').disabled=true;resetPress();allowed=false;revision=0;painted=0;screenView.width=1;screenView.height=1;screenView.hidden=true;tellScale();
+ by('cover').hidden=false;by('title').textContent=title;by('description').textContent=desc;by('details').textContent='Local browser viewer';by('left').textContent='';
+}
+function privacy(){
+ if(ended)return;
+ ++generation;
+ if(document.hidden||concealed){
+  if(!hiddenAt)hiddenAt=now();
+  badge('Hidden',true);cover('Picture hidden','Only this tab is hidden. Full stays connected. The tab expires after 12 seconds without contact.');
+ }else{
+  if(hiddenAt&&now()-hiddenAt>=12000)return finish();
+  hiddenAt=0;
+  badge('Waiting',true);cover('Restoring view','Waiting for a current picture from Full.');
+ }
+}
+by('hide').onclick=()=>{
+ concealed=!concealed;
+ by('hide').textContent=concealed?'Show picture':'Hide picture';
+ by('hide').setAttribute('aria-pressed',String(concealed));
+ privacy();
+};
+document.addEventListener('visibilitychange',privacy);
+function finish(){
+ if(ended)return;ended=true;
+ if(token)fetch('/close',{method:'POST',headers:{Authorization:'Bearer '+token},keepalive:true,credentials:'omit'}).catch(()=>{});
+ token='';launch='';badge('Closed',true);cover('Browser view ended','Return to Full to check the session or request a new tab. You can close this page.');
+ by('hint').textContent='Ending this tab does not disconnect Full.';document.querySelector('nav').hidden=true;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+function post(endpoint,extra={},body){
+ return fetch('/'+endpoint,{method:'POST',headers:{Authorization:'Bearer '+(token||launch),...extra},credentials:'omit',cache:'no-store',redirect:'error',body,signal:AbortSignal.timeout(3000)});
+}
+function redraw(){
+ if(document.hidden||concealed||ended)return;
+ ++generation;
+ badge('Waiting',true);
+ cover('Refreshing picture','Waiting for a complete image from Full.');
+}
+by('reload').onclick=redraw;
+by('reload').disabled=true;
+// A strip includes the current pixels for the entire set of changed areas.
+// Check every destination and the entire strip before drawing a single part.
+function unpack(image,metadata,base,sent){
+ if(!sent||sent!==base||base!==revision||screenView.hidden)return false;
+ let rects;
+ try{rects=JSON.parse(metadata)}catch{return false}
+ if(!Array.isArray(rects)||!rects.length||rects.length>12)return false;
+ let height=0,width=0;
+ for(const rect of rects){
+  if(!Array.isArray(rect)||rect.length!==4||!rect.every(Number.isSafeInteger))return false;
+  const [x,y,w,h]=rect;
+  if(x<0||y<0||w<1||h<1||x+w>screenView.width||y+h>screenView.height)return false;
+  height+=h;width=Math.max(width,w);
+ }
+ if(height!==image.height||width!==image.width||height>8192||width*height>screenView.width*screenView.height/2)return false;
+ let row=0;
+ for(const [x,y,w,h] of rects){
+  ctx.drawImage(image,0,row,w,h,x,y,w,h);
+  row+=h;
+ }
+ return true;
+}
+async function refresh(){
+ if(ended)return;
+ try{
+  if(document.hidden||concealed)return;
+  const requested=now(), sent=revision, current=generation;
+  const r=await post('frame',{'X-Aegis-Image':String(sent)});
+  if(ended||current!==generation||document.hidden||concealed)return;
+  if(r.status===202||r.status===429){
+   badge('Waiting',true);cover('Waiting for a current image','Keep the desktop app visible. Clicks are blocked until the next verified update.');
+  }else if(r.status===204||r.status===200){
+   const latest=Number(r.headers.get('x-aegis-image')),age=Number(r.headers.get('x-aegis-age'));
+   const secs=Number(r.headers.get('x-aegis-left'));
+   if(!Number.isSafeInteger(latest)||latest<1||!Number.isSafeInteger(age)||age<0||!Number.isSafeInteger(secs)||secs<0)return finish();
+   if(r.status===200){
+    const image=await createImageBitmap(await r.blob());
+    try{
+     if(ended||current!==generation||document.hidden||concealed)return;
+     if(now()-requested+age>1100){badge('Waiting',true);cover('Waiting for a current image','The previous picture is out of date.');return}
+     const pieces=r.headers.get('x-aegis-regions');
+     if(pieces!==null){
+      if(!unpack(image,pieces,Number(r.headers.get('x-aegis-base')),sent))return redraw();
+     }else{
+      const resized=screenView.width!==image.width||screenView.height!==image.height;
+      if(resized){resetPress();screenView.width=image.width;screenView.height=image.height}
+      ctx.drawImage(image,0,0);
+      by('cover').hidden=true;screenView.hidden=false;if(resized)sizes();
+     }
+     if(revision!==latest)press=null;
+     revision=latest;
+    }finally{image.close()}
+   }
+   if(!revision||revision!==latest)return redraw();
+   if(now()-requested+age>1100){badge('Waiting',true);cover("Waiting for a current image","The previous picture is out of date.");return}
+   painted=requested-age;lastSeen=now();allowed=r.headers.get('x-aegis-pointer')==='1';
+   by('reload').disabled=false;
+   badge(allowed?'Pointer approved':'View only');
+   if(!allowed)press=null;
+   screenView.classList.toggle('allow',allowed);
+   by('left').textContent='Live';
+   by('details').textContent=screenView.width+' × '+screenView.height+'   ·   Helper PC only';
+  }else finish();
+ }catch{finish()}
+ finally{if(!ended)setTimeout(refresh,170)}
+}
+async function click(event){
+ event.preventDefault();
+ const started=press;press=null;
+ if(!started||started.revision!==revision||pan||drag||started.button!==event.button||now()-started.t>850||
+    Math.hypot(event.clientX-started.x,event.clientY-started.y)>5)return;
+ if(ended||document.hidden||concealed||!allowed||!revision||now()-painted>1100||event.button!==0&&event.button!==2)return;
+ const rect=screenView.getBoundingClientRect();
+ if(['left','top','width','height'].some(k=>started.rect[k]!==rect[k]))return;
+ const x=Math.floor((event.clientX-rect.left)*screenView.width/rect.width),y=Math.floor((event.clientY-rect.top)*screenView.height/rect.height);
+ if(x<0||y<0||x>=screenView.width||y>=screenView.height)return;
+ try{
+  const r=await post('click',{'Content-Type':'application/json'},JSON.stringify({revision,x,y,right:event.button===2}));
+  if(ended)return;
+  if([401,403,410].includes(r.status))return finish();
+  by('hint').textContent=r.status===202?'Click queued in Full':'Click skipped. Check the current image and try again.';
+ }catch{finish()}
+}
+
+screenView.addEventListener('click',click);screenView.addEventListener('contextmenu',click);
+by('fit').onclick=()=>setZoom(0);by('actual').onclick=()=>setZoom(1);
+by('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{by('hint').textContent='Full screen unavailable in this browser.'}};
+document.onfullscreenchange=()=>by('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';
+by('close').onclick=finish;window.addEventListener('pagehide',finish);
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.fullscreenElement&&!ended&&!concealed)by('hide').click();
+});
+setInterval(()=>{if(!ended&&hiddenAt&&now()-hiddenAt>=12000)return finish();if(!ended&&revision&&(now()-lastSeen>1200||now()-painted>1250)){badge('Waiting',true);cover('Waiting for a current image','The previous image has been cleared.')}},250);
+(async()=>{
+ if(!/^[0-9a-f]{64}$/.test(launch))return finish();
+ try{const r=await post('claim');launch='';if(!r.ok)return finish();token=await r.text();if(!/^[0-9a-f]{64}$/.test(token))return finish();await refresh()}catch{finish()}
+})();
+</script></body></html>

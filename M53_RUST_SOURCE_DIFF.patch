@@ -1,0 +1,186 @@
+--- a/crates/aegis-hub/src/server/managed/relay.rs
++++ b/crates/aegis-hub/src/server/managed/relay.rs
+@@ -5,7 +5,8 @@
+ //! This forwards opaque records and never emits desktop authorization tokens.
+ use super::{consent::authenticated, error, ManagedHub};
+ use super::super::{PeerRole, RelayEnd, RelayRoom};
+-use crate::model::{valid_request_id, ManagedAccessMode, ManagedConnectPhase, ManagedState};
++use crate::model::{valid_request_id, ManagedAccessMode, ManagedConnectPhase,
++                   ManagedConnectRequest, ManagedState};
+ use axum::{
+     body::Bytes,
+     extract::{ws::{Message, WebSocket, WebSocketUpgrade}, Path, State},
+@@ -17,7 +18,7 @@
+ use chrono::Utc;
+ use anyhow::ensure;
+ use futures_util::{SinkExt, StreamExt};
+-use std::{sync::Arc, time::Duration};
++use std::{collections::HashMap, sync::Arc, time::Duration};
+ use tokio::sync::Mutex;
+ 
+ pub(super) fn routes() -> Router<Arc<ManagedHub>> {
+@@ -93,6 +94,36 @@
+     Ok(())
+ }
+ 
++/// Session admission and live forwarding have deliberately different replay
++/// requirements. Before a join, the pairing ID MUST be unused and its short
++/// consent window still open. Once paired, the session MUST carry its durable
++/// one-use marker; the original join window is no longer a session time cap.
++/// A restored/truncated ledger without the marker fails closed for live I/O.
++fn relay_stage_allows(session: &ManagedConnectRequest, consumed: bool,
++                      joining: bool, now: &chrono::DateTime<Utc>) -> bool {
++    let stage = if joining {
++        !consumed && &session.expires_at > now
++    } else {
++        consumed
++    };
++    stage && session.phase == ManagedConnectPhase::ConsentedTransportOnly &&
++        session.access_mode == ManagedAccessMode::Attended &&
++        !session.endpoint_password_checked
++}
++
++/// Remove only the room that belongs to the closing socket. This is a
++/// deliberately pure helper so the stale teardown behavior can be tested
++/// without starting any listening sockets or authenticating a lab Hub.
++fn take_matching_room(rooms: &mut HashMap<String, Arc<Mutex<RelayRoom>>>,
++                      id: &str, room: &Arc<Mutex<RelayRoom>>)
++                      -> Option<Arc<Mutex<RelayRoom>>> {
++    if rooms.get(id).is_some_and(|active| Arc::ptr_eq(active, room)) {
++        rooms.remove(id)
++    } else {
++        None
++    }
++}
++
+ impl ManagedHub {
+     /// The 90-second request window controls JOIN only, not the duration of an
+     /// already paired relay. Live relays remain subject to revocation, tenant
+@@ -104,11 +135,10 @@
+         let managed = &snapshot.managed;
+         let Some(session) = managed.connect_requests.get(id) else { return false; };
+         let now = Utc::now();
+-        if session.phase != ManagedConnectPhase::ConsentedTransportOnly
+-            || (joining && (session.expires_at <= now ||
+-                managed.consumed_relay_requests.contains(id)))
+-            || session.access_mode != ManagedAccessMode::Attended
+-            || session.endpoint_password_checked
++        // A post-pair socket must have a durable one-use marker. A pre-pair
++        // socket must NOT have one. Refuse malformed ledger rollback/replay.
++        let consumed = managed.consumed_relay_requests.contains(id);
++        if !relay_stage_allows(session, consumed, joining, &now)
+             || !managed.permits_request(&session.requester_id, &session.target_id,
+                                         session.access_mode, &session.scope, &now)
+         {
+@@ -150,12 +180,35 @@
+             state.managed.consumed_relay_requests.contains(id))
+     }
+ 
+-    async fn close_relay(&self, id: &str) {
+-        if let Some(room) = self.relays.lock().await.remove(id) {
+-            room.lock().await.stop.send_replace(true);
+-        }
+-        // A consumed request is permanently exhausted. Mark the signaling
+-        // state cancelled so polling clients see a terminal status.
++    /// Commit only while the current room is still registered, not stopped,
++    /// and has BOTH independently signed participants. Lock order is always
++    /// registry -> room -> (synchronous) ledger update. This serializes a
++    /// join against room teardown without changing the legacy /v1 relay.
++    async fn consume_registered_room(&self, id: &str, signed_host_id: &str,
++                                     room: &Arc<Mutex<RelayRoom>>) -> bool {
++        let entries = self.relays.lock().await;
++        if !entries.get(id).is_some_and(|active| Arc::ptr_eq(active, room)) {
++            return false;
++        }
++        let guard = room.lock().await;
++        if *guard.stop.borrow() || !*guard.ready.borrow() {
++            return false;
++        }
++        self.consume_once(id, signed_host_id)
++    }
++
++    /// A teardown from an OLD socket must never remove a NEW room registered
++    /// under the same pre-consumption request ID. Removing by ID alone races
++    /// with reconnect and can terminate a healthy replacement pair.
++    async fn close_relay(&self, id: &str, room: &Arc<Mutex<RelayRoom>>) {
++        let removed = {
++            let mut entries = self.relays.lock().await;
++            take_matching_room(&mut entries, id, room)
++        };
++        let Some(current) = removed else { return; };
++        current.lock().await.stop.send_replace(true);
++        // A consumed request is permanently exhausted. Mark signaling final;
++        // no stale room can cancel a newer in-flight pre-consumption room.
+         let _ = self.ledger.update(|state| {
+             if state.managed.consumed_relay_requests.contains(id) {
+                 if let Some(request) = state.managed.connect_requests.get_mut(id) {
+@@ -218,13 +271,13 @@
+             self.may_attach(&id, &participant, false, true)
+         };
+         if !joined || !join_valid {
+-            self.close_relay(&id).await;
++            self.close_relay(&id, &room).await;
+             return;
+         }
+         // Do not forward even a single byte until one durable one-use join
+         // has committed. Only the signed target can perform the transition.
+         let admitted = if role == PeerRole::Host {
+-            self.consume_once(&id, &participant)
++            self.consume_registered_room(&id, &participant, &room).await
+         } else {
+             tokio::time::timeout(Duration::from_secs(5), async {
+                 loop {
+@@ -235,7 +288,7 @@
+             }).await.unwrap_or(false)
+         };
+         if !admitted || !self.may_attach(&id, &participant, technician, false) {
+-            self.close_relay(&id).await;
++            self.close_relay(&id, &room).await;
+             return;
+         }
+         let (mut outbound, mut inbound) = socket.split();
+@@ -297,7 +350,7 @@
+             () = read => {},
+             () = write => {},
+         };
+-        self.close_relay(&id).await;
++        self.close_relay(&id, &room).await;
+     }
+ }
+ 
+@@ -345,6 +398,35 @@
+     }
+ 
+     #[test]
++    fn stale_room_teardown_never_closes_a_new_registered_room() {
++        let old_room = Arc::new(Mutex::new(RelayRoom::new()));
++        let new_room = Arc::new(Mutex::new(RelayRoom::new()));
++        let id = "0123456789abcdef0123456789abcdef";
++        let mut registry = HashMap::from([(id.to_owned(), new_room.clone())]);
++        assert!(take_matching_room(&mut registry, id, &old_room).is_none());
++        assert!(registry.get(id).is_some_and(|r| Arc::ptr_eq(r, &new_room)));
++        assert!(take_matching_room(&mut registry, id, &new_room).is_some());
++        assert!(!registry.contains_key(id));
++    }
++
++    #[test]
++    fn relay_state_requires_durable_one_use_commit_for_live_forwarding() {
++        let (mut state, id, _, now) = fixture();
++        let request = state.connect_requests.get(&id).unwrap().clone();
++        assert!(relay_stage_allows(&request, false, true, &now));
++        assert!(!relay_stage_allows(&request, false, false, &now));
++        assert!(!relay_stage_allows(&request, true, true, &now));
++        // A successful pairing is uncapped by the short initial join window.
++        assert!(relay_stage_allows(&request, true, false,
++            &(now + chrono::Duration::hours(8))));
++        assert!(!relay_stage_allows(&request, false, true,
++            &(now + chrono::Duration::minutes(3))));
++        state.connect_requests.get_mut(&id).unwrap().phase = ManagedConnectPhase::Cancelled;
++        let cancelled = state.connect_requests.get(&id).unwrap();
++        assert!(!relay_stage_allows(cancelled, true, false, &now));
++    }
++
++    #[test]
+     fn atomic_join_policy_accepts_only_matching_unconsumed_attended_request() {
+         let (mut state, id, host, now) = fixture();
+         assert!(pairing_policy(&state, &id, &host, &now).is_ok());

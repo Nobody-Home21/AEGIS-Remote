@@ -1,0 +1,62 @@
+# Optional M30 managed Hub pilot
+
+Direct LAN needs no central server. For a managed trial, use **Host** for the person sharing and **Full** for the technician. Quick Support uses Direct LAN only. The Hub is a single-writer engineering service with a private CA. There is no public signup or automated certificate issuance.
+
+## Provision a test tenant
+
+Use a controlled Windows x64 environment with an existing private parent directory whose NTFS ACLs restrict access to the designated administrators and service identity. The Rust Windows build does not validate NTFS ACLs for you. The new root itself must not exist. Replace the example name with the DNS name on the server certificate. Use a stable absolute path. The generated configuration embeds absolute paths.
+
+~~~powershell
+$root = 'D:\Restricted\AegisPilot'
+.\Hub\aegis-hub.exe bootstrap -dir $root -server-name hub.example.test -tenant pilot
+.\Hub\aegis-hub.exe enroll -dir $root -tenant pilot -role host -alias workstation01
+.\Hub\aegis-hub.exe enroll -dir $root -tenant pilot -role technician -alias helper01
+~~~
+
+Stop if any command reports an error. Keep the signing key and the enrollment authority offline. The private pki folder and the clients directory must never be distributed as a set. Move each client bundle through a trusted, access-controlled channel to its one intended recipient. Independently check the CA fingerprint and protect all private keys.
+
+The network service needs only the server folder at the configured paths. Keep the current ledger and audit data together. Back up the whole state offline before changing enrollment or rotating a certificate. Never operate two writers against the same ledger. Shut the Hub down cleanly before administrative changes.
+
+## Start the Hub
+
+The generated server/server.json listens on 127.0.0.1:8443 by default. For two PCs, set listen to the server's specific private IPv4 and port, for example 192.168.10.15:8443. Keep public_url on the corresponding HTTPS name. Confirm name resolution, certificate validity, clock sync and private-network reachability. Keep it off the public Internet. Do not disable certificate validation or use an intercepting proxy.
+
+~~~powershell
+.\Hub\aegis-hub.exe serve -config 'D:\Restricted\AegisPilot\server\server.json'
+~~~
+
+This is an interactive launch. The browser dashboard at the configured origin is read-only. It requires a correctly enrolled browser client certificate and trust in the server certificate. The Windows client import below does not install certificates into a browser or the system trust store.
+
+## Dashboard and privacy
+
+The authenticated dashboard shows the hosts and requests that the enrolled identity can see. A host sees its own record. Technicians see enabled hosts in their tenant. Use **Online** or **Offline** for computers and **Open only** for active requests. History and computer lists page separately, with up to 16 requests and 24 computers per page. Opt into **Update every 15s** if desired. Refreshing the dashboard never starts or approves a session. Avoid sharing pages or screenshots that show device identities.
+
+In the Full desktop app, search by alias or permanent ID. Verify the expected computer and person independently. The standalone Web assets in the package provide a checklist only. They cannot connect to the desktop or provision a browser identity.
+
+## Import one identity per Windows account
+
+Use PowerShell 7.2 or later as the person who will run the app. In this example, E:\Issued\pilot-host-workstation01 contains only the host's own client-cert.pem, client-key.pem and ca.pem. On the other computer, use the technician's pilot-technician-helper01 bundle. Keep the same HTTPS server URL on both computers.
+
+~~~powershell
+.\Source\installer\Install-M26-ClientIdentity.ps1 -SourceDirectory 'E:\Issued\pilot-host-workstation01' -ServerUrl 'https://hub.example.test:8443'
+$config = Join-Path $env:LOCALAPPDATA 'AEGISRemote\HubIdentity\client.json'
+.\Hub\aegis-link.exe status -config $config
+~~~
+
+The importer stages and validates the certificate, key and private CA before publishing the user profile. It refuses to overwrite existing enrollment. Confirm the expected alias, tenant and role. Restart the client or reload its Hub identity. The helper's result must say technician. The sharing PC's result must say host.
+
+## Connect
+
+1. Enable attended access under Settings → Security on both clients. In Host, start sharing with the chosen permission. Scroll to Managed Hub and give the permanent ID to the helper. The temporary ID in the sharing panel belongs to Direct LAN.
+2. In Full, select Managed Hub, select the online host or type its permanent ID and request the same permission. A helper requesting pointer access cannot override a view-only invitation.
+3. At the host, verify who is requesting access and approve or deny it. Approve only a request you expect. Compare the fingerprint over a trusted call. If it matches, give the one-time code to the helper. In Full, confirm the fingerprint, enter the code and choose Connect encrypted desktop.
+4. Finish promptly. An invitation admits one attempt within two minutes. A pending Hub request expires after 90 seconds. The host bridge waits up to 35 seconds for the first encrypted viewer message once connected to the relay. A timeout needs a fresh request or invitation.
+5. Test STOP and revocation. The encrypted inner session ends after at most five minutes even if the transport approval lasts longer. The Hub limits relay traffic to 2 GiB per direction. A session may finish sooner at high data rates.
+
+Use M30 on both PCs for pause, view-only resume and chat inside the encrypted desktop connection. Chat stays open while the screen is paused. Avoid sending sensitive content. The five-minute limit continues while paused. In a controlled trial, check the host's pause screen, confirm the viewer clears and ensure that pointer access stays off after resuming.
+
+For an optional role check, run the following from the package root with Host on the sharing PC or Full on the helper PC. It writes local evidence and leaves real desktop acceptance unverified.
+
+~~~powershell
+.\Source\installer\Invoke-M28-TwoPC-Acceptance.ps1 -Role Host -LinkExecutable .\Hub\aegis-link.exe
+~~~

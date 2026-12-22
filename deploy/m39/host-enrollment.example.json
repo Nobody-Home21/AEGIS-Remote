@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "hub_url": "https://aegis.securegatewaylabs.com",
+  "tenant_id": "<TENANT_UUID_FROM_PORTAL>",
+  "group_id": "<GROUP_UUID_FROM_PORTAL>",
+  "enrollment_key": "<EXPIRING_SCOPED_ENROLLMENT_KEY_FROM_PORTAL>",
+  "edition": "host",
+  "auto_assign": true,
+  "update_channel": "stable"
+}

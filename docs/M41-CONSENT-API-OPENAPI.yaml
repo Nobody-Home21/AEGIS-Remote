@@ -1,0 +1,171 @@
+openapi: 3.1.0
+info:
+  title: AEGIS M41 Isolated Lab Attended Consent API
+  version: 0.1.0-lab
+  description: >-
+    Implemented in managed_control/api_server.py for the loopback HTTPS lab.
+    Does not authorize media/input, a Rust relay, or unattended control.
+servers:
+  - url: https://127.0.0.1:9445
+security:
+  - localOperator: []
+paths:
+  /api/v2/sessions:
+    post:
+      summary: Request an attended connection by permanent 16-digit Support ID
+      operationId: requestLabConsent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [target_id]
+              properties:
+                target_id: {type: string, pattern: '^[0-9]{16}$'}
+                scope: {type: string, enum: [view, pointer], default: view}
+      responses:
+        '201':
+          description: Intention created; remote control NOT authorized
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConsentState'}
+        '403': {description: Unauthorized tenant/group, offline device or quota exhausted}
+  /api/v2/sessions/{request_id}:
+    parameters:
+      - $ref: '#/components/parameters/RequestID'
+    get:
+      summary: Query own attended request status
+      responses:
+        '200':
+          description: Latest status with relay still unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConsentState'}
+        '403': {description: Access no longer permitted}
+    delete:
+      summary: Cancel pending request made by current operator
+      responses:
+        '200':
+          description: Cancelled request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConsentState'}
+        '403': {description: Missing, expired, decided or unauthorized request}
+  /api/v2/devices/{device_id}/requests:
+    parameters:
+      - $ref: '#/components/parameters/DeviceID'
+      - $ref: '#/components/parameters/DeviceTimestamp'
+      - $ref: '#/components/parameters/DeviceNonce'
+      - $ref: '#/components/parameters/DeviceSignature'
+    get:
+      security: [{deviceProof: []}]
+      summary: Signed endpoint request poll
+      responses:
+        '200':
+          description: Currently pending requests from verified operator subjects
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [device_id, requests, remote_control_available]
+                properties:
+                  device_id: {type: string, pattern: '^[0-9]{16}$'}
+                  remote_control_available: {const: false}
+                  requests:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [request_id, requested_by, scope, expires_at]
+                      properties:
+                        request_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+                        requested_by: {type: string}
+                        scope: {type: string, enum: [view, pointer]}
+                        expires_at: {type: integer}
+        '403': {description: Signature invalid, revoked device or nonce reused}
+  /api/v2/devices/{device_id}/requests/{request_id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/DeviceID'
+      - $ref: '#/components/parameters/RequestID'
+      - $ref: '#/components/parameters/DeviceTimestamp'
+      - $ref: '#/components/parameters/DeviceNonce'
+      - $ref: '#/components/parameters/DeviceSignature'
+    post:
+      security: [{deviceProof: []}]
+      summary: Endpoint signs an attended approve or deny decision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, deny]}
+      responses:
+        '200':
+          description: Decision recorded, no access grant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request_id, state, remote_control_authorized]
+                properties:
+                  request_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+                  state: {type: string, enum: [approved, denied]}
+                  remote_control_authorized: {const: false}
+        '403': {description: Unauthorized/expired/previously decided request}
+components:
+  securitySchemes:
+    localOperator:
+      type: http
+      scheme: bearer
+      description: Locally provisioned, short-lived laboratory token; not OIDC/MFA
+    deviceProof:
+      type: apiKey
+      in: header
+      name: X-Aegis-Signature
+      description: >-
+        Base64url P-384 ECDSA-SHA384 signature over device_transcript(device_id,
+        timestamp, nonce, HTTP_METHOD, literal path, exact request body).
+        Also requires X-Aegis-Timestamp and X-Aegis-Nonce, both replay checked.
+  parameters:
+    RequestID:
+      name: request_id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{32}$'}
+    DeviceID:
+      name: device_id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[0-9]{16}$'}
+    DeviceTimestamp:
+      name: X-Aegis-Timestamp
+      in: header
+      required: true
+      schema: {type: integer}
+    DeviceNonce:
+      name: X-Aegis-Nonce
+      in: header
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{64}$'}
+    DeviceSignature:
+      name: X-Aegis-Signature
+      in: header
+      required: true
+      schema: {type: string}
+  schemas:
+    ConsentState:
+      type: object
+      required: [request_id, target_id, scope, state, expires_at, remote_control_authorized]
+      properties:
+        request_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        target_id: {type: string, pattern: '^[0-9]{16}$'}
+        scope: {type: string, enum: [view, pointer]}
+        state: {type: string, enum: [pending, approved, denied, cancelled, expired]}
+        expires_at: {type: integer}
+        remote_control_authorized: {const: false}

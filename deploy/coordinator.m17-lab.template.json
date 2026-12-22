@@ -1,0 +1,34 @@
+{
+  "tenant_id": "REPLACE-WITH-TEST-TENANT",
+  "mode": "self_hosted",
+  "bind": "127.0.0.1:8787",
+  "providers": [
+    {
+      "name": "REPLACE-WITH-TRUSTED-TEST-IDP",
+      "issuer": "https://identity.example.invalid/tenant",
+      "audience": "REPLACE-WITH-ACTUAL-IDP-AUDIENCE",
+      "algorithm": "ES384",
+      "keys": {
+        "REPLACE-WITH-IDP-KID": {
+          "kty": "EC",
+          "crv": "P-384",
+          "alg": "ES384",
+          "use": "sig",
+          "kid": "REPLACE-WITH-IDP-KID",
+          "x": "REPLACE-WITH-VERIFIED-48BYTE-X-BASE64URL",
+          "y": "REPLACE-WITH-VERIFIED-48BYTE-Y-BASE64URL"
+        }
+      },
+      "required_group": "RemoteTechnicians"
+    }
+  ],
+  "allowed_relay_hosts": [],
+  "enrolled_devices": [
+    {
+      "id": "registered-host",
+      "identity_public_sec1_hex": "REPLACE-WITH-97BYTE-HOST-P384-UNCOMPRESSED-PUBLIC-SEC1-HEX",
+      "enabled": true
+    }
+  ],
+  "session_store_path": "C:\\AEGISLabPrivate\\sessions.json"
+}

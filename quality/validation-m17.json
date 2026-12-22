@@ -1,0 +1,74 @@
+{
+  "milestone": "M17",
+  "version": "3.6.0",
+  "checked_at_utc": "2026-12-10T00:39:34.115611+00:00",
+  "classification": "EXPERIMENTAL_SOURCE_ONLY_NOT_PRODUCTION",
+  "source_contract_tests": {
+    "runner": "python -m pytest -q quality/tests",
+    "result": "PASS",
+    "count_passed": 159,
+    "count_failed": 0,
+    "stdout": "........................................................................ [ 45%]\n........................................................................ [ 90%]\n...............                                                          [100%]\n159 passed in 0.21s"
+  },
+  "rust_lexical_delimiter_scan": {
+    "result": "PASS",
+    "files_scanned": 26,
+    "note": "Lexical scan is NOT rustc or cargo check"
+  },
+  "static_format_parsing": {
+    "result": "PASS",
+    "toml_files": 18,
+    "json_files": 12,
+    "wix_xml_files": 2
+  },
+  "g0": {
+    "cargo_available": false,
+    "rustc_available": false,
+    "cargo_lock_present": false,
+    "rust_compiled": false,
+    "rust_tests_executed": false,
+    "cargo_fmt_executed": false,
+    "clippy_executed": false,
+    "status": "NOT_PASSED"
+  },
+  "g1": {
+    "source_implementation": "Opt-in signed coordinator grant issued via authenticated endpoint, host-verified in encrypted attended session",
+    "compilation_verified": false,
+    "production_accepted": false
+  },
+  "g2": {
+    "two_windows_machines_available": false,
+    "windows_remote_capture_test_executed": false,
+    "real_input_acceptance_executed": false,
+    "status": "NOT_ACCEPTED"
+  },
+  "g3": {
+    "live_html5_remote_control": false
+  },
+  "g4": {
+    "unattended_host_broker": false
+  },
+  "g5": {
+    "dynamic_device_enrollment": false,
+    "jwks_rotation": false,
+    "ha_production_relay": false
+  },
+  "g6": {
+    "msi_built": false,
+    "exe_built": false,
+    "signed": false,
+    "installed": false,
+    "repair_verified": false
+  },
+  "g7": {
+    "three_production_hosting_modes_accepted": false
+  },
+  "production_ready": false,
+  "security_caveats": [
+    "No independently audited custom protocol",
+    "No durable shared revocation/replay state",
+    "Ephemeral lab host and coordinator signing keys",
+    "CLI one-use pairing and local consent required",
+    "Do not expose HTTP coordinator beyond loopback or experimental RFC1918 listener to WAN"
+  ]
+}

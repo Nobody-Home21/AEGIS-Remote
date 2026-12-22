@@ -1,0 +1,52 @@
+{
+  "product": "AEGIS Remote Rust M14 v3.2.0",
+  "generated_utc": "2026-12-09T21:21:55.899950+00:00",
+  "classification": "SOURCE_ONLY_EXPERIMENTAL_NOT_PRODUCTION",
+  "workspace_version": "3.2.0",
+  "cargo_lock_present": false,
+  "rust_toolchain": {
+    "cargo": false,
+    "rustc": false,
+    "wix": false,
+    "dotnet": false
+  },
+  "rust_compiled_here": false,
+  "rust_test_run_here": false,
+  "windows_msi_or_exe_built": false,
+  "native_source_contract_tests": {
+    "status": "PASS",
+    "passed": 136,
+    "stdout": "........................................................................ [ 52%]\n................................................................         [100%]\n136 passed in 0.21s\n",
+    "stderr": ""
+  },
+  "rust_source_lexical": {
+    "status": "PASS",
+    "source_files_scanned": 22,
+    "issues": [],
+    "limitation": "Lexical scan only; no parsing, macro expansion, type checking or compiler."
+  },
+  "source_manifests": "PASS",
+  "manual_windows_two_machine_test": "NOT_EXECUTED",
+  "browser_live_remote_control": "NOT_IMPLEMENTED",
+  "service_broker_and_unattended": "NOT_IMPLEMENTED",
+  "coordinator_enrollment_storage_ha": "NOT_IMPLEMENTED",
+  "hosting_modes_production": "NOT_IMPLEMENTED",
+  "windows_installer_install_repair_uninstall": "NOT_EXECUTED",
+  "source_features": [
+    "shared native/WASM encrypted transcript-bound pairing proof (SOURCE ONLY)",
+    "forged public-verifier denial and fixed HMAC known-answer Rust tests (not yet executed)",
+    "host CLI EOF deny and synthetic control restriction",
+    "explicit opt-in private-lab exact peer allowlist",
+    "Rust eframe attended viewer source",
+    "consented pointer/click source",
+    "JWK algorithm/strength preflight",
+    "strict Windows and CI gates"
+  ],
+  "critical_blockers": [
+    "No rustc or Cargo in packaging environment",
+    "Cargo.lock missing; must be generated and reviewed",
+    "No Windows 2-VM runtime acceptance",
+    "No independent cryptographic review of experimental pairing/grant",
+    "No live browser transport, Session-0 broker, coordinator persistence/HA, signed binaries"
+  ]
+}

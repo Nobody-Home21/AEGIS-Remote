@@ -1,0 +1,65 @@
+{
+  "milestone": "AEGIS M56",
+  "date_utc": "2026-12-15",
+  "classification": "Source-level and Python integration tests; native Rust execution UNVERIFIED",
+  "total_distinct_passed": 815,
+  "total_skipped": 5,
+  "completed_test_groups": [
+    {
+      "scope": "Full quality suite excluding tests matched by m37 or m38 (before 3 additional M56 checks)",
+      "invocation": "python3 -m pytest -q -x quality/tests -k 'not m37 and not m38' --tb=short --disable-warnings",
+      "passed": 751,
+      "skipped": 5,
+      "deselected": 61,
+      "failures": 0,
+      "status": "completed cleanly, 29.84s",
+      "evidence_log": "m56_no37_38_first_fail5.log (external test working directory)"
+    },
+    {
+      "scope": "Three additional M56 negative tamper, unresolved E2EE binding and lab 443 checks",
+      "invocation": "python3 -m pytest -q quality/tests/test_m56_managed_gui_handoff.py --tb=short --disable-warnings",
+      "passed_new_distinct": 3,
+      "passed_total_in_invocation": 20,
+      "skipped": 0,
+      "failures": 0,
+      "status": "completed cleanly, 5.80s"
+    },
+    {
+      "scope": "M37 and M38 HF3/HF4 installer/security files",
+      "invocation": "python3 -m pytest -q quality/tests/test_m37_security_hardening.py quality/tests/test_m38_dpapi_clippy_fix.py quality/tests/test_m38_hf3_linux_build.py quality/tests/test_m38_hf4_debian_setup.py",
+      "passed": 25,
+      "failures": 0,
+      "status": "completed cleanly, 15.15s",
+      "evidence_log": "m56_m37_38_a.log (external test working directory)"
+    },
+    {
+      "scope": "M38 HF5/HF6/HF7 and reverse-engineering/format checks",
+      "invocation": "python3 -m pytest -q quality/tests/test_m38_hf5_unified_deploy.py quality/tests/test_m38_hf6_fresh_server.py quality/tests/test_m38_hf7_exec_permissions.py quality/tests/test_m38_reverse_engineering_release.py quality/tests/test_m38_rustfmt_hotfix_contract.py",
+      "passed": 35,
+      "warnings": 1,
+      "failures": 0,
+      "status": "completed cleanly, 20.27s",
+      "evidence_log": "m56_m38_b.log (external test working directory)"
+    },
+    {
+      "scope": "Remaining M39 test selected via m38 keyword",
+      "invocation": "python3 -m pytest -q quality/tests/test_m39_managed_product_contract.py::test_m38_hub_is_not_accidentally_exposed_by_reference",
+      "passed": 1,
+      "failures": 0,
+      "status": "completed cleanly, 0.04s"
+    }
+  ],
+  "monolithic_run": {
+    "status": "TIMED OUT during runner teardown; did not return a pytest summary",
+    "observed_test_progress": "100% in last output",
+    "credited_as_complete": false,
+    "note": "Suite group results above are the basis of pass count; runner hang investigation remains open"
+  },
+  "source_sha256_manifest_verified": true,
+  "negative_production_gate_exit_code": 3,
+  "native_gate_exit_code": 20,
+  "native_gate_status": "BLOCKED: cargo/rustc/rustfmt unavailable",
+  "native_rust_unit_tests_executed": false,
+  "two_windows_machine_remote_control_verified": false,
+  "production_go": false
+}

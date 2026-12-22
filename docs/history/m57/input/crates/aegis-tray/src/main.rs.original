@@ -1,0 +1,233 @@
+//! Per-user tray UI. Never runs inside the Windows service or elevates privileges.
+#![cfg_attr(
+    all(target_os = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+#[cfg(not(windows))]
+fn main() {
+    eprintln!("AEGIS Tray requires an interactive Windows desktop.");
+}
+
+#[cfg(windows)]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tray::run()
+}
+
+#[cfg(windows)]
+mod tray {
+    use std::{
+        process::Command,
+        time::{Duration, Instant},
+    };
+    use tray_icon::{
+        menu::{Menu, MenuEvent, MenuItem},
+        Icon, TrayIconBuilder,
+    };
+    use winit::{
+        application::ApplicationHandler,
+        event::WindowEvent,
+        event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+        window::WindowId,
+    };
+
+    #[cfg(windows)]
+    mod singleton {
+        use windows_sys::Win32::{
+            Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS},
+            System::Threading::CreateMutexW,
+        };
+        pub struct TrayGuard(windows_sys::Win32::Foundation::HANDLE);
+        impl Drop for TrayGuard {
+            fn drop(&mut self) {
+                unsafe {
+                    CloseHandle(self.0);
+                }
+            }
+        }
+        pub fn acquire() -> Option<TrayGuard> {
+            let name: Vec<u16> = "Local\\AEGISRemoteTray"
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            unsafe {
+                let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+                if handle.is_null() {
+                    return None;
+                }
+                if GetLastError() == ERROR_ALREADY_EXISTS {
+                    CloseHandle(handle);
+                    return None;
+                }
+                Some(TrayGuard(handle))
+            }
+        }
+    }
+
+    fn status_icon(service_up: bool) -> Icon {
+        let mut pixels = vec![0u8; 32 * 32 * 4];
+        let color = if service_up {
+            [222, 154, 33, 255]
+        } else {
+            [165, 77, 67, 255]
+        }; // amber is not remote-ready
+        for y in 0..32 {
+            for x in 0..32 {
+                let index = ((y * 32 + x) * 4) as usize;
+                let inner = (5..27).contains(&x) && (5..27).contains(&y);
+                let accent =
+                    (11..=21).contains(&x) && ((12..=14).contains(&y) || (18..=20).contains(&y));
+                let c = if inner {
+                    if accent {
+                        [255, 255, 255, 255]
+                    } else {
+                        color
+                    }
+                } else {
+                    [0, 0, 0, 0]
+                };
+                pixels[index..index + 4].copy_from_slice(&c);
+            }
+        }
+        Icon::from_rgba(pixels, 32, 32).expect("valid static RGBA tray icon")
+    }
+    fn launch_desktop(settings: bool) {
+        if let Ok(exe) = std::env::current_exe() {
+            let desktop = exe.with_file_name("aegis-remote.exe");
+            let host = exe.with_file_name("aegis-host.exe");
+            let target = if desktop.is_file() { desktop } else { host };
+            if target.is_file() {
+                let mut cmd = Command::new(target);
+                if settings {
+                    cmd.arg("--settings");
+                }
+                let _ = cmd.spawn();
+            }
+        }
+    }
+    // winit 0.30 removed the closure-based EventLoop::run from its preferred API.
+    // Keep the tray and its menu items owned by the handler for the loop's lifetime.
+    struct TrayApp {
+        tray: tray_icon::TrayIcon,
+        open: MenuItem,
+        settings_item: MenuItem,
+        status_item: MenuItem,
+        exit_item: MenuItem,
+        service_up: bool,
+        last_probe: Instant,
+        pending: Option<std::sync::mpsc::Receiver<bool>>,
+    }
+
+    impl ApplicationHandler for TrayApp {
+        // This program intentionally has no window. The per-user tray is its UI.
+        fn resumed(&mut self, _event_loop: &ActiveEventLoop) {}
+        fn window_event(
+            &mut self,
+            _event_loop: &ActiveEventLoop,
+            _window_id: WindowId,
+            _event: WindowEvent,
+        ) {
+        }
+
+        fn about_to_wait(&mut self, elwt: &ActiveEventLoop) {
+            elwt.set_control_flow(ControlFlow::WaitUntil(
+                Instant::now() + Duration::from_secs(1),
+            ));
+            while let Ok(event) = MenuEvent::receiver().try_recv() {
+                if event.id == self.open.id() {
+                    launch_desktop(false)
+                } else if event.id == self.settings_item.id() {
+                    launch_desktop(true)
+                } else if event.id == self.exit_item.id() {
+                    elwt.exit();
+                    return;
+                }
+            }
+            // Honor per-user settings with no administrator privileges needed.
+            let preferences = match aegis_common::read_settings() {
+                Ok(settings) => settings,
+                Err(_) => {
+                    elwt.exit();
+                    return;
+                }
+            };
+            if !preferences.tray_on_logon || !preferences.show_tray_icon {
+                elwt.exit();
+                return;
+            }
+            if self.pending.is_none() && self.last_probe.elapsed() >= Duration::from_secs(2) {
+                let (tx, rx) = std::sync::mpsc::sync_channel(1);
+                self.pending = Some(rx);
+                self.last_probe = Instant::now();
+                let _ = std::thread::Builder::new()
+                    .name("aegis-tray-health".into())
+                    .spawn(move || {
+                        let _ = tx.send(aegis_common::probe_service().is_ok());
+                    });
+            }
+            if let Some(rx) = &self.pending {
+                let up = match rx.try_recv() {
+                    Ok(up) => up,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => return,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => false,
+                };
+                self.pending = None;
+                if up != self.service_up {
+                    self.service_up = up;
+                    let _ = self.tray.set_icon(Some(status_icon(up)));
+                }
+                self.status_item.set_text(if up {
+                    "Service: Running"
+                } else {
+                    "Service: Offline"
+                });
+                let tip = if up {
+                    "AEGIS Remote - local diagnostics online. Sharing requires consent."
+                } else {
+                    "AEGIS Remote - background service offline"
+                };
+                let _ = self.tray.set_tooltip(Some(tip));
+            }
+        }
+    }
+
+    pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
+        let _single_instance = match singleton::acquire() {
+            Some(guard) => guard,
+            None => return Ok(()),
+        };
+        let initial = aegis_common::read_settings()?;
+        if !initial.tray_on_logon || !initial.show_tray_icon {
+            return Ok(());
+        }
+        let event_loop = EventLoop::new()?;
+        let menu = Menu::new();
+        let open = MenuItem::new("Open AEGIS Remote", true, None);
+        let settings_item = MenuItem::new("Settings", true, None);
+        let status_item = MenuItem::new("Service: Checking...", false, None);
+        let readiness_item = MenuItem::new("Sharing requires local approval", false, None);
+        let exit_item = MenuItem::new("Exit tray (service stays running)", true, None);
+        menu.append(&open)?;
+        menu.append(&settings_item)?;
+        menu.append(&status_item)?;
+        menu.append(&readiness_item)?;
+        menu.append(&exit_item)?;
+        let service_up = false;
+        let tray = TrayIconBuilder::new()
+            .with_tooltip("AEGIS Remote - checking service")
+            .with_icon(status_icon(service_up))
+            .with_menu(Box::new(menu))
+            .build()?;
+        let mut app = TrayApp {
+            tray,
+            open,
+            settings_item,
+            status_item,
+            exit_item,
+            service_up,
+            pending: None,
+            last_probe: Instant::now() - Duration::from_secs(5),
+        };
+        event_loop.run_app(&mut app)?;
+        Ok(())
+    }
+}

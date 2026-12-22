@@ -1,0 +1,23 @@
+{
+  "release": "AEGIS M49 native managed policy hardening source",
+  "status": "NO-GO",
+  "safe_existing_hub": "LEAVE_UNCHANGED",
+  "finished_source_features": [
+    "Per-target per-requester default-deny Rust managed signaling grant, explicit access mode and scope",
+    "Offline Rust Hub grant/revoke with durable audit and active signaling cancellation",
+    "Atomic Quick close invalidates active requests and access grants",
+    "Quick code generation high-water persisted independently of request history"
+  ],
+  "unverified": [
+    "Native Cargo/rustc/rustfmt/Clippy execution",
+    "Real installed Hub and two-machine Windows endpoint acceptance",
+    "Cryptographically bound Full and Quick password authorization to the native encrypted relay",
+    "Native service-attached unattended Full and Host remote control",
+    "Public multi-tenant OAuth/MFA portal and browser remote-control end-to-end",
+    "Signed native installers, recovery/HA, and independent security review"
+  ],
+  "legacy_mtls_relay_modified": false,
+  "remote_control_authorized_by_managed_api": false,
+  "native_compilation_verified": false,
+  "production_deployment_approved": false
+}

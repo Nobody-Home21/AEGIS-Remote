@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aegis-hub",
+    "crates/aegis-lan",
+    "crates/aegis-common",
+    "crates/aegis-service",
+    "crates/aegis-ui",
+    "crates/aegis-tray",
+    "crates/aegis-web",
+    "crates/aegis-session",
+    "crates/aegis-wire",
+    "crates/aegis-crypto",
+    "crates/aegis-coordinator",
+    "crates/aegis-host-engine",
+    "crates/aegis-session-client",
+    "crates/aegis-browser-session",
+    "crates/aegis-attended",
+    "crates/aegis-relay",
+    "crates/aegis-pairing",
+    "crates/aegis-authorization",
+]
+
+[workspace.package]
+version = "3.6.0"
+edition = "2021"
+license = "LicenseRef-Proprietary"
+
+[profile.release]
+strip = "symbols"
+lto = "fat"
+# Defense in depth only: native optimizations and symbol stripping raise
+# analysis cost but cannot prevent reverse engineering or memory inspection.
+debug = 0
+overflow-checks = true
+codegen-units = 1
+panic = "abort"

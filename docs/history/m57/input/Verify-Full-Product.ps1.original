@@ -1,0 +1,79 @@
+#requires -Version 7.0
+<#
+  Read-only AEGIS M36 full source distribution integrity preflight.
+  Verifies every manifest-listed file and the exact Hub TLS source in THIS tree.
+  Does not bless production use, execute untrusted code or change Cargo.lock.
+#>
+[CmdletBinding()]
+param([string]$Root = $PSScriptRoot)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$project = (Resolve-Path -LiteralPath $Root -ErrorAction Stop).ProviderPath
+$manifestPath = Join-Path $project 'SOURCE_MANIFEST.json'
+if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "SOURCE_MANIFEST.json missing: $project" }
+$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+if ($manifest.application_runtime_language -ne 'Rust' -or $manifest.files.Count -lt 280) {
+    throw 'Source manifest is not the expected complete Rust application distribution.'
+}
+if ($manifest.cargo_lock_included -ne $true -or -not $manifest.files.Contains('Cargo.lock')) {
+    throw 'Pinned engineering Cargo.lock is missing from the source manifest.'
+}
+if (-not $manifest.cargo_lock_reviewed) {
+    Write-Host 'Dependency versions are pinned for engineering. Independent release review is pending.' 
+}
+$rootPrefix = $project + [IO.Path]::DirectorySeparatorChar
+$count = 0
+foreach ($entry in $manifest.files.GetEnumerator()) {
+    $relative = [string]$entry.Key
+    $expected = [string]$entry.Value
+    if ([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)' -or $relative.Contains(':')) {
+        throw "Unsafe manifest path: $relative"
+    }
+    $path = [IO.Path]::GetFullPath((Join-Path $project $relative))
+    if (-not $path.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase)) { throw "Manifest path escapes source tree: $relative" }
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing product source file: $relative" }
+    $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    if ($actual -ne $expected) {
+        throw "Product source changed from distribution: $relative.`nExpected SHA-256: $expected`nActual SHA-256: $actual`nDo not regenerate SOURCE_MANIFEST.json. See M28_HF4_SOURCE_INTEGRITY_GUIDE.md and Repair-Verified-Source.py for a backed-up, exact-byte restoration from the original ZIP."
+    }
+    $count++
+}
+foreach ($required in @('Cargo.toml','Build-Hub.cmd','Build-Full.cmd','Build-Host.cmd','Build-QuickSupport.cmd','Build-Web.cmd',
+    'crates/aegis-hub/Cargo.toml','crates/aegis-hub/src/client.rs','crates/aegis-hub/src/server.rs',
+    'crates/aegis-ui/Cargo.toml','crates/aegis-attended/Cargo.toml','crates/aegis-web/Cargo.toml',
+    'installer/Build-M27-Rust-Hub.ps1','installer/Build-Windows.ps1','installer/Build-Web.ps1')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $project $required) -PathType Leaf)) { throw "Missing product component: $required" }
+}
+$client = Get-Content -LiteralPath (Join-Path $project 'crates/aegis-hub/src/client.rs') -Raw
+$server = Get-Content -LiteralPath (Join-Path $project 'crates/aegis-hub/src/server.rs') -Raw
+$toml = Get-Content -LiteralPath (Join-Path $project 'crates/aegis-hub/Cargo.toml') -Raw
+foreach ($content in @($client,$server)) {
+    if ($content -match 'rustls\s*::\s*crypto\s*::\s*ring\s*::\s*default_provider\s*\(') {
+        throw 'DEPRECATED RING provider is still in the Rust Hub being verified. Check the source directory before compiling.'
+    }
+    if ($content -notmatch 'rustls\s*::\s*crypto\s*::\s*aws_lc_rs\s*::\s*default_provider\s*\(') {
+        throw 'Expected aws-lc-rs Hub provider is missing.'
+    }
+}
+if ($toml -notmatch '"rustls-tls-no-provider"' -or $toml -notmatch '"aws_lc_rs"') {
+    throw 'HF4 Rust TLS dependency features are missing in the selected Cargo.toml.'
+}
+Write-Host "PASS: $count manifest SHA-256 hashes, all application editions and Hub TLS providers verified." -ForegroundColor Green
+Write-Host "AEGIS verified source root: $project" -ForegroundColor Cyan
+$commands = @('cargo.exe','rustc.exe','pwsh.exe','makensis.exe','wasm-bindgen.exe')
+foreach ($item in $commands) {
+    $cmd = Get-Command $item -ErrorAction SilentlyContinue
+    if ($null -eq $cmd) { Write-Host "PREREQUISITE NOT FOUND: $item (required for the relevant native build)" }
+    else { Write-Host "FOUND: $item at $($cmd.Source)" }
+}
+if (Get-Command cargo.exe -ErrorAction SilentlyContinue) {
+    Push-Location $project
+    try {
+        $located = (& cargo.exe locate-project --workspace --message-format plain | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $located -ne (Join-Path $project 'Cargo.toml')) {
+            throw "Cargo workspace source differs from AEGIS source root: $located"
+        }
+        Write-Host "PASS: Cargo workspace matches: $located" -ForegroundColor Green
+    } finally { Pop-Location }
+}
+Write-Warning 'Source integrity is not native compilation, signing, or acceptance. Production release remains NO-GO.'

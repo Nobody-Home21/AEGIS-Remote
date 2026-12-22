@@ -1,0 +1,63 @@
+name: M54 native attended orchestration release blockers (NOT PRODUCTION APPROVAL)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/aegis-hub/**'
+      - 'quality/tests/test_m5*.py'
+      - 'tools/m54_release_gate.py'
+      - 'tools/run-m54-native-gates.sh'
+      - 'tools/Run-M54-Native-Gates.ps1'
+      - 'M54_RELEASE_GATES.json'
+      - '.github/workflows/m54-attended-orchestration.yml'
+permissions:
+  contents: read
+concurrency:
+  group: m54-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-native:
+    name: Linux source + native compiled Rust feature gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python3 -m pip install pytest cryptography
+      - name: Strict source and native Cargo validation
+        run: bash tools/run-m54-native-gates.sh
+      - name: Production gate MUST refuse release
+        shell: bash
+        run: |
+          set +e
+          python3 -B tools/m54_release_gate.py --root . --require-production
+          code=$?
+          test "$code" -eq 3
+  windows-native:
+    name: Windows native Rust HUB + feature gate
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - shell: pwsh
+        run: python -m pip install pytest cryptography
+      - name: Native compilation, unit tests, and strict clippy
+        shell: pwsh
+        run: ./tools/Run-M54-Native-Gates.ps1
+      - name: Production gate MUST refuse release
+        shell: pwsh
+        run: |
+          python -B tools/m54_release_gate.py --root . --require-production
+          if ($LASTEXITCODE -ne 3) { throw "M54 production guard failed: $LASTEXITCODE" }

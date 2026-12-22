@@ -1,0 +1,25 @@
+{
+  "tenant_id": "example-organization",
+  "mode": "self_hosted",
+  "bind": "127.0.0.1:8787",
+  "providers": [
+    {
+      "name": "Primary OIDC",
+      "issuer": "https://identity.example.org/tenant",
+      "audience": "aegis-coordinator",
+      "algorithm": "RS256",
+      "keys": {
+        "REPLACE_WITH_VERIFIED_KID": {
+          "kty": "RSA",
+          "n": "REPLACE_WITH_REAL_JWK_BASE64URL_MODULUS",
+          "e": "AQAB",
+          "alg": "RS256",
+          "use": "sig"
+        }
+      },
+      "required_group": "aegis-technicians"
+    }
+  ],
+  "allowed_relay_hosts": [],
+  "enrolled_devices": []
+}

@@ -1,0 +1,135 @@
+{
+  "G0": {
+    "windows_cargo_test": {
+      "result": "NOT_RUN"
+    },
+    "linux_core_test": {
+      "result": "NOT_RUN"
+    },
+    "wasm_build": {
+      "result": "NOT_RUN"
+    },
+    "rustfmt": {
+      "result": "NOT_RUN"
+    },
+    "clippy": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G1": {
+    "grant_end_to_end": {
+      "result": "NOT_RUN"
+    },
+    "host_revocation": {
+      "result": "NOT_RUN"
+    },
+    "security_review": {
+      "result": "NOT_RUN"
+    },
+    "key_rotation": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G2": {
+    "windows_host_capture": {
+      "result": "NOT_RUN"
+    },
+    "windows_controller_view": {
+      "result": "NOT_RUN"
+    },
+    "input_consent": {
+      "result": "NOT_RUN"
+    },
+    "lock_revocation": {
+      "result": "NOT_RUN"
+    },
+    "negative_cases": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G3": {
+    "browser_wss": {
+      "result": "NOT_RUN"
+    },
+    "browser_decryption": {
+      "result": "NOT_RUN"
+    },
+    "browser_input": {
+      "result": "NOT_RUN"
+    },
+    "browser_revocation": {
+      "result": "NOT_RUN"
+    },
+    "browser_cross_browser": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G4": {
+    "service_prelogin": {
+      "result": "NOT_RUN"
+    },
+    "broker_acl": {
+      "result": "NOT_RUN"
+    },
+    "session_isolation": {
+      "result": "NOT_RUN"
+    },
+    "unattended_policy": {
+      "result": "NOT_RUN"
+    },
+    "secure_desktop_denial": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G5": {
+    "enrollment_proof": {
+      "result": "NOT_RUN"
+    },
+    "persistent_authority": {
+      "result": "NOT_RUN"
+    },
+    "jwks_rotation": {
+      "result": "NOT_RUN"
+    },
+    "tenant_isolation": {
+      "result": "NOT_RUN"
+    },
+    "ha_relay_failover": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G6": {
+    "signed_msi": {
+      "result": "NOT_RUN"
+    },
+    "signed_setup": {
+      "result": "NOT_RUN"
+    },
+    "install_upgrade": {
+      "result": "NOT_RUN"
+    },
+    "repair_uninstall": {
+      "result": "NOT_RUN"
+    },
+    "rollback_reboot": {
+      "result": "NOT_RUN"
+    }
+  },
+  "G7": {
+    "self_hosted": {
+      "result": "NOT_RUN"
+    },
+    "hybrid_relay": {
+      "result": "NOT_RUN"
+    },
+    "cloud_hosted": {
+      "result": "NOT_RUN"
+    },
+    "backup_restore": {
+      "result": "NOT_RUN"
+    },
+    "mode_failover": {
+      "result": "NOT_RUN"
+    }
+  }
+}

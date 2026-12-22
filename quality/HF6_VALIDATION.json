@@ -1,0 +1,36 @@
+{
+  "milestone": "M18",
+  "version": "3.6.0",
+  "hotfix": "HF6",
+  "date_utc": "2026-12-10T01:57:07.183446+00:00",
+  "source_contract_command": "python -m pytest -q quality/tests (run from project root)",
+  "source_contract_passed": 185,
+  "source_contract_failed": 0,
+  "targeted_rust_regression_tests_added": [
+    "aegis-wire::text_match_guard_keeps_valid_input_and_rejects_stale_input",
+    "aegis-common::existing_lock_file_is_not_truncated"
+  ],
+  "windows_reported_clippy_diagnostics_addressed": [
+    "aegis-wire::collapsible_match",
+    "aegis-common::derivable_impls",
+    "aegis-common::suspicious_open_options",
+    "aegis-common::field_reassign_with_default"
+  ],
+  "proactive": "aegis-coordinator session-store lock OpenOptions::truncate(false)",
+  "cargo_run": false,
+  "rustc_available": false,
+  "rustfmt_run": false,
+  "clippy_run": false,
+  "windows_2pc_acceptance": false,
+  "release_gates": {
+    "G0": "NOT_PASSED",
+    "G1": "NOT_PASSED",
+    "G2": "NOT_PASSED",
+    "G3": "NOT_PASSED",
+    "G4": "NOT_PASSED",
+    "G5": "NOT_PASSED",
+    "G6": "NOT_PASSED",
+    "G7": "NOT_PASSED"
+  },
+  "release_classification": "EXPERIMENTAL_SOURCE_HOTFIX_PRODUCTION_NO_GO"
+}

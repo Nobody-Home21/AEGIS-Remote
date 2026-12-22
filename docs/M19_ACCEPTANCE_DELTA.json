@@ -1,0 +1,196 @@
+{
+  "assessment": "M19 engineering improvement, NOT a commercial release",
+  "commercial_capabilities_accepted": 0,
+  "gate_G0": "NOT_VERIFIED",
+  "gates_G1_through_G7": "NO_GO",
+  "items": [
+    {
+      "capability": "Native attended remote desktop",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "REMOTE-001",
+      "m18_baseline_assessment": "LAB_ONLY",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Two real Windows machines: capture/control success with local consent and fail-closed stop/lock/revocation tests."
+    },
+    {
+      "capability": "Integrated customer desktop UI",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "REMOTE-002",
+      "m18_baseline_assessment": "DISABLED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "The installed desktop app initiates a verified attended session from device inventory without lab tooling."
+    },
+    {
+      "capability": "Browser remote control",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "REMOTE-003",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Chrome, Edge and Firefox run authenticated remote display/control via secure media and signaling, including revocation."
+    },
+    {
+      "capability": "Managed unattended Windows host",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "REMOTE-004",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "After reboot/logoff, an enrolled managed host accepts only policy-authorized sessions with audited authorization and no Session-0 UI."
+    },
+    {
+      "capability": "Service-to-user-session broker",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "REMOTE-005",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Named-pipe/IPC authorization, per-user helper lifecycle, secure-desktop refusal, session switching and service recovery pass Windows system tests."
+    },
+    {
+      "capability": "WAN NAT traversal and fallback",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "NETWORK-001",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Real devices connect across different NAT/firewall environments without inbound port forwarding; relay TURN/TLS fallback is measured."
+    },
+    {
+      "capability": "Production relay network",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "NETWORK-002",
+      "m18_baseline_assessment": "LAB_ONLY",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Tenant-authorized, rate-limited, monitored relay fleet handles disconnect/failover; no relay sees session plaintext."
+    },
+    {
+      "capability": "Multi-tenant SaaS control plane",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "TLS integration/race checks PASS; actual Rust/Go integration, production OIDC, durable tenant isolation, tenant penetration tests and infrastructure acceptance NOT_RUN",
+      "id": "SAAS-001",
+      "m18_baseline_assessment": "LAB_ONLY",
+      "m19_progress": "mTLS multi-tenant signaling kernel, tenant-scoped presence and session acknowledgement; native viewer/host integration and durable datastore not implemented",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Production API, tenant-scoped persistence and policy authorization, tenancy penetration tests and automated cross-tenant negative tests."
+    },
+    {
+      "capability": "Durable replay and revocation",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Postgres atomic grant use, rollback/restart/recovery tests, active media/input revocation and HA acceptance NOT_RUN",
+      "id": "SAAS-002",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_progress": "In-memory revoke/expire/replay tests PASS; durable replicated revocation not implemented",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Atomic durable grant-use and revocation persist across crash, restart, replica and region failover; revocation interrupts active sessions."
+    },
+    {
+      "capability": "Device identity enrollment and key lifecycle",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Hardware-protected enrollment, key rotation, revocation and negative tests NOT_RUN",
+      "id": "SEC-001",
+      "m18_baseline_assessment": "PARTIAL_LAB",
+      "m19_progress": "Explicit pin-to-tenant mTLS identities validated by real TLS tests; no production enrollment/rotation/disable",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Device hardware/OS protected private keys, explicit enrollment, rotation, recovery, disable/revoke and independent negative tests."
+    },
+    {
+      "capability": "Cryptographic and protocol security review",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "SEC-002",
+      "m18_baseline_assessment": "NOT_VERIFIED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Independent protocol and implementation review, memory-safety/fuzz evidence, MITM/downgrade/replay/redirection tests and remediation sign-off."
+    },
+    {
+      "capability": "Adaptive video and multiple monitors",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "MEDIA-001",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED_AS_COMMERCIAL_STACK",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Codec-backed adaptive 1+ display live streaming; DPI/HDR/performance, bandwidth and frame pacing tested on supported GPUs."
+    },
+    {
+      "capability": "Technician SSO/MFA and organization RBAC",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Production IdP/SSO/MFA, tenant role mapping, lifecycle and penetration tests NOT_RUN",
+      "id": "IDENTITY-001",
+      "m18_baseline_assessment": "PARTIAL_LAB",
+      "m19_progress": "Certificate-pinned engineering principals, not OIDC, MFA or organization RBAC",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Production OIDC/OAuth flows with MFA policy, roles, tenant scoping, lifecycle, audit and adversarial auth tests."
+    },
+    {
+      "capability": "Billing, seats and licensing",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "SAAS-003",
+      "m18_baseline_assessment": "NOT_EVIDENCED_IN_SOURCE",
+      "m19_status": "NO_GO",
+      "priority": "P1",
+      "required_acceptance": "Purchases/subscription lifecycle, seat limits, entitlement policy, proration/refunds and tenant billing isolation pass integration tests."
+    },
+    {
+      "capability": "HA, disaster recovery and telemetry",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "OPERATIONS-001",
+      "m18_baseline_assessment": "NOT_IMPLEMENTED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "SLOs, replicated durable stores, instrumented relay fleet, backups/restore drills, alarms and operational on-call acceptance."
+    },
+    {
+      "capability": "Reproducible signed builds, updates and rollback",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "RELEASE-001",
+      "m18_baseline_assessment": "NOT_VERIFIED",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Pinned locked deps, trusted signing, MSI/updater rollback, SBOM/provenance, independent Windows install/upgrade/uninstall tests."
+    },
+    {
+      "capability": "Independent G0-G7 evidence",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "RELEASE-002",
+      "m18_baseline_assessment": "NOT_RUN",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "CI build logs and machine/browser/cloud acceptance logs tied to commit/artifact digest and independently approved before release."
+    },
+    {
+      "capability": "Consent, abuse prevention and privacy controls",
+      "commercial_acceptance": "NOT_PASSED",
+      "evidence_required": "Executable system acceptance on actual OS/network/cloud environments",
+      "id": "ABUSE-001",
+      "m18_baseline_assessment": "PARTIAL_LAB",
+      "m19_status": "NO_GO",
+      "priority": "P0",
+      "required_acceptance": "Visible active-session state and immediate local stop, controlled unattended exceptions, rate limits, abuse reports, PII-safe audit and sensitive-data policies."
+    }
+  ],
+  "release_verdict": "NO_GO",
+  "schema": "aegis.m19.commercial.acceptance.delta.v1",
+  "source_baseline": "M18 G0 R5",
+  "total_capabilities": 18
+}

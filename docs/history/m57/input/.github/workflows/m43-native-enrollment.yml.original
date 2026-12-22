@@ -1,0 +1,40 @@
+# The M43 source is unverified until this native pipeline is green.
+name: AEGIS M43 native enrollment gates
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify pinned source and native enrollment contracts
+        run: |
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B -m unittest quality.tests.test_m43_native_managed_contract -q
+      - name: Required native build and tests
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+  windows-native:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Windows-native Hub and link checks
+        shell: pwsh
+        run: |
+          cargo check --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings

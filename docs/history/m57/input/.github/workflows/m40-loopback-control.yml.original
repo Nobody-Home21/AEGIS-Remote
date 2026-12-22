@@ -1,0 +1,22 @@
+name: M40 isolated control-plane HTTPS regression
+on:
+  push:
+    paths:
+      - 'managed_control/**'
+      - '.github/workflows/m40-loopback-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  loopback-api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check -r managed_control/requirements.txt pytest
+      - run: python -B -m pytest -q -p no:cacheprovider managed_control/tests
+      - run: python -B -m quality.full_product_sanity --root .
+      - run: python -B -m quality.m39_release_gate --require-production && exit 1 || test "$?" -eq 3

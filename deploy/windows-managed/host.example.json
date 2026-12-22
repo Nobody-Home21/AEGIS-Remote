@@ -1,0 +1,8 @@
+{
+  "schema": "aegis.managed.host.deployment.v1",
+  "alias": "Host01",
+  "server_url": "https://aegis.securegatewaylabs.com",
+  "enrollment_key": "REPLACE_WITH_TENANT_HOST_ENROLLMENT_KEY",
+  "ca_file": "C:\\Secure\\aegis-client-ca.pem",
+  "ca_sha256": "REPLACE_WITH_VERIFIED_SHA256_OF_CA_PEM"
+}

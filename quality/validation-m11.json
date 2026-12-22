@@ -1,0 +1,40 @@
+{
+  "product": "AEGIS Remote Rust M11 v2.9.0",
+  "created_utc": "2026-12-09T20:48:10.995853+00:00",
+  "classification": "SOURCE_ONLY_EXPERIMENTAL_NOT_PRODUCTION",
+  "actual_rust_compile_status": "NOT_EXECUTED",
+  "actual_rust_tests_status": "NOT_EXECUTED",
+  "rust_toolchain": {
+    "cargo": false,
+    "rustc": false,
+    "wix": false,
+    "dotnet": false
+  },
+  "workspace_version": "2.9.0",
+  "source_contract_tests": {
+    "status": "PASS",
+    "passed": 107,
+    "skipped": 0,
+    "output": "........................................................................ [ 67%]\n...................................                                      [100%]\n107 passed in 0.13s\n",
+    "errors": ""
+  },
+  "lexical_rust_source": {
+    "status": "PASS",
+    "rust_source_files": 20,
+    "problems": [],
+    "limitations": "Lexical delimiter scan; not Rust parsing, typechecking or compilation."
+  },
+  "manifest_formats": "PASS",
+  "windows_windows_cross_machine_test": "NOT_EXECUTED",
+  "real_browser_wss_media_test": "NOT_IMPLEMENTED",
+  "windows_service_tray_msi_test": "NOT_EXECUTED",
+  "multi_idp_production_test": "NOT_EXECUTED",
+  "production_hosting_modes": "NOT_IMPLEMENTED",
+  "real_msi_or_exe_built": false,
+  "synthetic_loopback_rust_unit_tests": "DECLARED_NOT_EXECUTED",
+  "m11_rust_source_components": [
+    "aegis-attended",
+    "aegis-relay",
+    "aegis-browser-session"
+  ]
+}

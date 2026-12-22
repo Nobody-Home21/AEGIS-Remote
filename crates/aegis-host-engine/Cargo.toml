@@ -1,0 +1,14 @@
+[package]
+name = "aegis-host-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+png = "0.18.1"
+aegis-session = { path = "../aegis-session" }
+aegis-wire = { path = "../aegis-wire" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi"] }
+enigo = "0.6.1"

@@ -1,0 +1,39 @@
+{
+  "release": "AEGIS M45 native Quick registration integration",
+  "date_utc": "2026-12-15",
+  "classification": "UNCOMPILED SOURCE CANDIDATE \u2014 NOT DEPLOYABLE",
+  "production_approval": false,
+  "legacy_hf7_relay_modified": false,
+  "native_quick_registration_source": true,
+  "quick_public_admission_enabled_by_default": false,
+  "quick_relay_password_enforced": false,
+  "milestones": {
+    "native_rust_quick_registration": {
+      "status": "SOURCE IMPLEMENTED, COMPILATION UNVERIFIED",
+      "notes": "opt-in guest tenant, P-384 proof, 16-digit ID, 90-second lease, signed close and tombstone"
+    },
+    "native_full_host_enrollment": {
+      "status": "M44 SOURCE PRESERVED, NATIVE ACCEPTANCE UNVERIFIED"
+    },
+    "native_remote_id_password_control": {
+      "status": "BLOCKED",
+      "reason": "Hub relay has no M39-M45 account/policy/PAKE binding; no desktop-control authorization from managed ID"
+    },
+    "quick_password_rotation": {
+      "status": "SOURCE LOCAL ONLY",
+      "reason": "20-symbol random local code, rotated by UI on attended LAN end, but not proof-enforced by relay"
+    },
+    "production_multitenant_web_portal": {
+      "status": "BLOCKED",
+      "reason": "OIDC/MFA account service and tenant/user/group/device UI not implemented in Rust Hub"
+    },
+    "native_build_windows_linux": {
+      "status": "NOT RUN",
+      "reason": "no Cargo/rustc/PowerShell/NSIS in container; external package download unavailable"
+    },
+    "security_acceptance": {
+      "status": "NOT RUN",
+      "reason": "no real signed installer, mTLS compatibility, two-Windows-PC control, WAN/NAT or third-party audit"
+    }
+  }
+}

@@ -1,0 +1,792 @@
+--- a/crates/aegis-hub/src/managed_relay.rs
++++ b/crates/aegis-hub/src/managed_relay.rs
+@@ -2,7 +2,7 @@
+ //! listener. Only in Cargo builds with experimental-managed-relay enabled.
+ //! This bridge does not grant desktop access or replace the host-side
+ //! P-384/ML-KEM handshake, pinned host key, consent and input policy.
+-use crate::{client::{bridge, bridge_deferred_host}, ledger::{private_read, strict_json},
++use crate::{client::bridge, ledger::{private_read, strict_json},
+     managed_client::{load_key, verified_origin, ManagedClientConfig}, model::valid_request_id};
+ use anyhow::{ensure, Context, Result};
+ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+@@ -12,10 +12,12 @@
+ use std::{future::Future, fs::File, io::{Cursor, Read}, net::SocketAddr,
+     path::Path, process::Stdio, sync::Arc, time::Duration};
+ use tokio::net::{TcpListener, TcpStream};
++use tokio::io::AsyncWriteExt;
+ use tokio_rustls::{rustls, TlsConnector};
+ use tokio_rustls::rustls::pki_types::ServerName;
+ use tokio_tungstenite::{client_async, tungstenite::{client::IntoClientRequest,
+-    http::{HeaderValue, StatusCode}}};
++    http::{HeaderValue, StatusCode}, Message}};
++use futures_util::{SinkExt, StreamExt};
+ use url::Url;
+ 
+ /// The signed HTTP Upgrade request is bound to the exact method/path and
+@@ -90,6 +92,10 @@
+ // encrypted desktop stream is healthy, cutting off long-running sessions.
+ const PRESENCE_PERIOD: Duration = Duration::from_secs(25);
+ const PRESENCE_FAILURE_BUDGET: Duration = Duration::from_secs(70);
++// Human-entered pinned identity and one-time code are independent of Hub
++// signaling. The join window is bounded; once the E2EE channel is established,
++// the session has no arbitrary five-minute or other wall-clock cap.
++const MANAGED_PAIRING_WINDOW: Duration = Duration::from_secs(105);
+ 
+ fn require_edition(config_path: &Path, controller: bool) -> Result<()> {
+     let cfg: ManagedClientConfig = strict_json(&private_read(config_path, 8192)?)?;
+@@ -142,20 +148,64 @@
+     }
+ }
+ 
++/// The Hub sends WebSocket PINGs while a human enters the Host key and code.
++/// The controller must answer them *before* the local viewer has connected;
++/// otherwise an apparently healthy session is closed by the Hub's read
++/// watchdog. The listener is local-only and never accepts an E2EE substitute.
++async fn await_local_viewer<S>(
++    socket: tokio_tungstenite::WebSocketStream<S>,
++    listener: &TcpListener,
++) -> Result<(tokio_tungstenite::WebSocketStream<S>, TcpStream)>
++where
++    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
++{
++    let (mut outbound, mut inbound) = socket.split();
++    let deadline = tokio::time::Instant::now() + MANAGED_PAIRING_WINDOW;
++    let local = loop {
++        tokio::select! {
++            accepted = listener.accept() => break accepted?.0,
++            _ = tokio::time::sleep_until(deadline) => {
++                anyhow::bail!("managed foreground viewer did not connect within bounded pairing window");
++            },
++            reply = inbound.next() => match reply {
++                Some(Ok(Message::Ping(data))) => outbound.send(Message::Pong(data)).await?,
++                Some(Ok(Message::Pong(_))) => {},
++                Some(Ok(Message::Close(_))) | None => {
++                    anyhow::bail!("managed relay closed before local viewer connected");
++                },
++                Some(Ok(_)) => anyhow::bail!("unexpected relay payload before local E2EE viewer"),
++                Some(Err(error)) => return Err(error.into()),
++            },
++        }
++    };
++    let joined = outbound.reunite(inbound)
++        .map_err(|_| anyhow::anyhow!("cannot rejoin managed relay WebSocket halves"))?;
++    Ok((joined, local))
++}
++
+ /// A localhost-only encrypted viewer connects to this bridge. The signed
+ /// controller identity must be Full and the current request explicitly granted
+ /// and locally approved. The inner attended engine still checks pairing.
+ pub async fn controller(config_path: &Path, session: &str, address: &str) -> Result<()> {
++    with_verified_presence(config_path, async {
++        controller_under_presence(config_path, session, address).await
++    }).await
++}
++
++/// Only the foreground workflow, which already owns a verified presence
++/// supervisor, may invoke this path. The HUB still checks the signed lease
++/// and exact grant on every relay admission and while forwarding.
++pub async fn controller_under_presence(
++    config_path: &Path, session: &str, address: &str,
++) -> Result<()> {
+     require_edition(config_path, true)?;
+     let bind: SocketAddr = address.parse()?;
+     ensure!(bind.ip().is_loopback() && bind.port() != 0,
+         "managed viewer bridge must bind loopback, never a public interface");
+     let listener = TcpListener::bind(bind).await?;
+-    with_verified_presence(config_path, async {
+-        let socket = connect(config_path, session).await?;
+-        let (local, _) = tokio::time::timeout(Duration::from_secs(40), listener.accept()).await??;
+-        bridge(socket, local).await
+-    }).await
++    let socket = connect(config_path, session).await?;
++    let (socket, local) = await_local_viewer(socket, &listener).await?;
++    bridge(socket, local).await
+ }
+ 
+ /// Explicit, locally pinned LAB executable. The Hub cannot choose a file or
+@@ -164,8 +214,9 @@
+ pub fn validate_attended_viewer(path: &Path, sha256_pin: &str) -> Result<()> {
+     ensure!(path.is_absolute(), "attended viewer path must be absolute");
+     let name = path.file_name().and_then(|part| part.to_str()).unwrap_or("");
+-    ensure!(matches!(name, "aegis-attended-lab" | "aegis-attended-lab.exe"),
+-        "only the local AEGIS attended LAB viewer is permitted");
++    ensure!(matches!(name, "aegis-attended-lab" | "aegis-attended-lab.exe" |
++        "aegis-viewer-lab" | "aegis-viewer-lab.exe"),
++        "only locally pinned AEGIS attended LAB viewers are permitted");
+     let meta = std::fs::symlink_metadata(path)?;
+     ensure!(meta.is_file() && !meta.file_type().is_symlink() &&
+         meta.len() > 0 && meta.len() <= 128 * 1024 * 1024,
+@@ -199,37 +250,93 @@
+ /// A disconnected or failing viewer can never be reported as success.
+ pub async fn controller_verified_viewer(
+     config_path: &Path, session: &str, address: &str,
+-    viewer_path: &Path, viewer_sha256: &str,
++    viewer_path: &Path, viewer_sha256: &str, scope: &str,
++) -> Result<()> {
++    with_verified_presence(config_path, async {
++        controller_verified_viewer_under_presence(config_path, session, address,
++            viewer_path, viewer_sha256, scope).await
++    }).await
++}
++
++/// Foreground managed workflow path under its already-active supervisor.
++/// No duplicate P-384 heartbeats are started while the GUI is active.
++pub async fn controller_verified_viewer_under_presence(
++    config_path: &Path, session: &str, address: &str,
++    viewer_path: &Path, viewer_sha256: &str, scope: &str,
+ ) -> Result<()> {
+     require_edition(config_path, true)?;
++    ensure!(matches!(scope, "view" | "pointer"),
++        "managed GUI handoff requires exact session scope");
+     let bind: SocketAddr = address.parse()?;
+     ensure!(bind.ip().is_loopback() && bind.port() != 0,
+         "managed viewer bridge must bind loopback only");
+     validate_attended_viewer(viewer_path, viewer_sha256)?;
+     let listener = TcpListener::bind(bind).await?;
+-    with_verified_presence(config_path, async {
+-        let socket = connect(config_path, session).await?;
+-        // Check immediately before spawn as well as before submitting the
+-        // signaling request. This does not replace Windows signing/ACLs.
+-        validate_attended_viewer(viewer_path, viewer_sha256)?;
+-        let mut process = tokio::process::Command::new(viewer_path);
+-        process.arg("--client").arg(bind.to_string())
+-            .stdin(Stdio::inherit()).stdout(Stdio::inherit())
+-            .stderr(Stdio::inherit()).kill_on_drop(true);
+-        let mut child = process.spawn()?;
+-        let (local, _) = tokio::select! {
+-            result = tokio::time::timeout(Duration::from_secs(40), listener.accept()) => result??,
+-            status = child.wait() => {
+-                anyhow::bail!("local attended viewer exited before connecting: {}", status?);
++    let socket = connect(config_path, session).await?;
++    // Check immediately before spawn as well as before submitting the
++    // signaling request. This does not replace Windows signing/ACLs.
++    validate_attended_viewer(viewer_path, viewer_sha256)?;
++    let mut process = tokio::process::Command::new(viewer_path);
++    let viewer_name = viewer_path.file_name().and_then(|n| n.to_str()).unwrap_or("");
++    if matches!(viewer_name, "aegis-viewer-lab" | "aegis-viewer-lab.exe") {
++        // Live Rust GUI: continuous authenticated frames and consent-
++        // limited pointer input, but never a silent/automatic connection.
++        process.arg("--managed-bridge").arg(bind.to_string())
++            .arg("--managed-scope").arg(scope);
++    } else {
++        // Retained one-frame CLI compatibility: never sends pointer input.
++        process.arg("--client").arg(bind.to_string());
++    }
++    process.stdin(Stdio::inherit()).stdout(Stdio::inherit())
++        .stderr(Stdio::inherit()).kill_on_drop(true);
++    let mut child = process.spawn()?;
++    let (socket, local) = tokio::select! {
++        result = await_local_viewer(socket, &listener) => result?,
++        status = child.wait() => {
++            anyhow::bail!("local attended viewer exited before connecting: {}", status?);
++        }
++    };
++    let relay_outcome = bridge(socket, local).await;
++    let child_status = tokio::time::timeout(Duration::from_secs(8), child.wait()).await;
++    relay_outcome?;
++    let status = child_status.context("local attended viewer did not terminate after relay close")??;
++    ensure!(status.success(), "local attended viewer did not complete encrypted session");
++    Ok(())
++}
++
++/// Managed-only extension of the legacy deferred Host pattern. The original
++/// `client::bridge_deferred_host` is deliberately unchanged (35 seconds).
++/// The Host's one-shot local permit is consumed only after an actual encrypted
++/// ClientHello arrives from the remote viewer, never merely on WS pairing.
++async fn managed_deferred_host<S>(
++    socket: tokio_tungstenite::WebSocketStream<S>, endpoint: SocketAddr,
++) -> Result<()>
++where
++    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
++{
++    let (mut outbound, mut inbound) = socket.split();
++    let first = tokio::time::timeout(MANAGED_PAIRING_WINDOW, async {
++        loop {
++            match inbound.next().await {
++                Some(Ok(Message::Binary(data))) if !data.is_empty() && data.len() <= 256 * 1024 =>
++                    break Ok(data),
++                Some(Ok(Message::Ping(data))) => outbound.send(Message::Pong(data)).await?,
++                Some(Ok(Message::Pong(_))) => {},
++                Some(Ok(Message::Close(_))) | None =>
++                    anyhow::bail!("viewer disconnected before encrypted ClientHello"),
++                Some(Ok(_)) => anyhow::bail!("unacceptable frame before attended ClientHello"),
++                Some(Err(error)) => return Err(error.into()),
+             }
+-        };
+-        let relay_outcome = bridge(socket, local).await;
+-        let child_status = tokio::time::timeout(Duration::from_secs(8), child.wait()).await;
+-        relay_outcome?;
+-        let status = child_status.context("local attended viewer did not terminate after relay close")??;
+-        ensure!(status.success(), "local attended viewer did not complete encrypted session");
+-        Ok(())
+-    }).await
++        }
++    }).await??;
++    // Local attended code enforces its own short key-confirmation timeout.
++    let mut local = tokio::time::timeout(Duration::from_secs(3),
++        TcpStream::connect(endpoint)).await??;
++    local.set_nodelay(true)?;
++    local.write_all(&first).await?;
++    let joined = outbound.reunite(inbound)
++        .map_err(|_| anyhow::anyhow!("cannot rejoin managed Host WebSocket halves"))?;
++    bridge(joined, local).await
+ }
+ 
+ /// The host must have a separately approved foreground local attended
+@@ -238,15 +345,23 @@
+ /// tunnel to a different host. The bridge waits until the viewer sends its
+ /// first inner protocol record before touching the one-shot local listener.
+ pub async fn host(config_path: &Path, session: &str, local: &str) -> Result<()> {
++    with_verified_presence(config_path, async {
++        host_under_presence(config_path, session, local).await
++    }).await
++}
++
++/// Host branch of the supervised foreground workflow. The local attended
++/// endpoint is still independently consented and loopback-only.
++pub async fn host_under_presence(
++    config_path: &Path, session: &str, local: &str,
++) -> Result<()> {
+     require_edition(config_path, false)?;
+     let endpoint: SocketAddr = local.parse()?;
+     ensure!(endpoint.ip().is_loopback() &&
+         aegis_lan::SESSION_PORTS.contains(&endpoint.port()),
+         "managed host bridge requires local foreground attended endpoint");
+-    with_verified_presence(config_path, async {
+-        let socket = connect(config_path, session).await?;
+-        bridge_deferred_host(socket, endpoint).await
+-    }).await
++    let socket = connect(config_path, session).await?;
++    managed_deferred_host(socket, endpoint).await
+ }
+ 
+ #[cfg(test)]
+@@ -281,6 +396,16 @@
+         assert!(validate_attended_viewer(&path, "invalid").is_err());
+         fs::write(&path, b"tampered").expect("modify test file");
+         assert!(validate_attended_viewer(&path, &pinned).is_err());
++        let gui = root.join(if cfg!(windows) { "aegis-viewer-lab.exe" }
++                            else { "aegis-viewer-lab" });
++        fs::write(&gui, content).expect("write GUI fixture");
++        #[cfg(unix)] {
++            use std::os::unix::fs::PermissionsExt;
++            fs::set_permissions(&gui, fs::Permissions::from_mode(0o700))
++                .expect("secure GUI executable permissions");
++        }
++        assert!(validate_attended_viewer(&gui, &pinned).is_ok());
++        assert!(validate_attended_viewer(&gui, &"0".repeat(64)).is_err());
+         let impostor = root.join("other-app");
+         fs::write(&impostor, content).expect("write impostor");
+         assert!(validate_attended_viewer(&impostor, &pinned).is_err());
+@@ -293,6 +418,51 @@
+         fs::remove_dir_all(root).expect("clean up test fixture");
+     }
+ 
++    #[tokio::test]
++    async fn controller_answers_ws_keepalive_while_user_prepares_gui() {
++        use tokio_tungstenite::{accept_async, client_async};
++        let hub = TcpListener::bind("127.0.0.1:0").await.expect("test Hub listener");
++        let hub_address = hub.local_addr().expect("test Hub address");
++        let mock_hub = tokio::spawn(async move {
++            let (socket, _) = hub.accept().await.expect("test Hub accept");
++            let mut peer = accept_async(socket).await.expect("test WebSocket upgrade");
++            peer.send(Message::Ping(vec![1_u8, 2, 3].into())).await.expect("send PING");
++            let reply = tokio::time::timeout(Duration::from_secs(3), async {
++                loop {
++                    match peer.next().await {
++                        Some(Ok(Message::Pong(data))) if data.as_ref() == &[1_u8, 2, 3] =>
++                            return true,
++                        Some(Ok(_)) => {},
++                        _ => return false,
++                    }
++                }
++            }).await.unwrap_or(false);
++            // Remain connected until the foreground viewer attaches.
++            tokio::time::sleep(Duration::from_millis(250)).await;
++            reply
++        });
++        let local = TcpListener::bind("127.0.0.1:0").await.expect("viewer listener");
++        let local_address = local.local_addr().expect("viewer address");
++        let raw = TcpStream::connect(hub_address).await.expect("dial WebSocket Hub");
++        let (socket, _) = client_async(format!("ws://{hub_address}/relay"), raw)
++            .await.expect("test WebSocket client");
++        let viewer = tokio::spawn(async move {
++            tokio::time::sleep(Duration::from_millis(150)).await;
++            TcpStream::connect(local_address).await.expect("late local GUI connect")
++        });
++        let (_relay, _local) = tokio::time::timeout(Duration::from_secs(5),
++            await_local_viewer(socket, &local)).await.expect("join watchdog")
++            .expect("signed relay remains open while human enters pairing details");
++        assert!(mock_hub.await.expect("Hub task"), "Hub PING went unanswered");
++        let _ = viewer.await.expect("GUI connection task");
++    }
++
++    #[test]
++    fn managed_join_window_is_bounded_and_not_active_session_duration() {
++        assert!(MANAGED_PAIRING_WINDOW >= Duration::from_secs(90));
++        assert!(MANAGED_PAIRING_WINDOW <= Duration::from_secs(120));
++    }
++
+     #[test]
+     fn signed_presence_worker_renews_well_before_server_lease() {
+         assert!(PRESENCE_PERIOD < Duration::from_secs(90));
+--- a/crates/aegis-hub/src/bin/aegis-link.rs
++++ b/crates/aegis-hub/src/bin/aegis-link.rs
+@@ -325,10 +325,10 @@
+             }
+             println!("Host approval received. Local encrypted viewer bridge: {listen}");
+             if let Some((path, pin)) = viewer {
+-                aegis_hub::managed_relay::controller_verified_viewer(
+-                    config, &intent.id, listen, path, pin).await
++                aegis_hub::managed_relay::controller_verified_viewer_under_presence(
++                    config, &intent.id, listen, path, pin, &intent.scope).await
+             } else {
+-                aegis_hub::managed_relay::controller(config, &intent.id, listen).await
++                aegis_hub::managed_relay::controller_under_presence(config, &intent.id, listen).await
+             }
+         } => outcome,
+         }
+@@ -456,7 +456,7 @@
+                     let _ = aegis_hub::managed_client::cancel_attended(config, &intent.id).await;
+                     return Ok(());
+                 },
+-                result = aegis_hub::managed_relay::host(config, &intent.id, forward) => result,
++                result = aegis_hub::managed_relay::host_under_presence(config, &intent.id, forward) => result,
+             };
+             if let Err(error) = aegis_hub::managed_client::cancel_attended(config, &intent.id).await {
+                 eprintln!("Managed request cleanup could not be confirmed: {error}");
+--- a/crates/aegis-attended/src/main.rs
++++ b/crates/aegis-attended/src/main.rs
+@@ -57,6 +57,7 @@
+     private_peer: Option<IpAddr>,
+     live_windows: bool,
+     authorized: bool,
++    managed_scope: Option<Consent>,
+ ) -> io::Result<()> {
+     // Validate *before* opening a socket. The library checks independently.
+     if private_peer.is_none() && !bind.ip().is_loopback() {
+@@ -101,6 +102,10 @@
+             "SYNTHETIC TEST FRAME"
+         }
+     );
++    if let Some(scope) = managed_scope {
++        println!("M56 managed LAB local consent ceiling: {scope:?}. Compare with the separately signed request in the Host poller.");
++        println!("The local scope flag is NOT a signed HUB authorization; mismatched tenant or session context still blocks production release.");
++    }
+     println!("Type APPROVE VIEW or APPROVE CONTROL only after the local user has agreed.");
+     let approval = ask("Local approval: ")?;
+     let consent = match approval.as_str() {
+@@ -113,6 +118,13 @@
+             ));
+         }
+     };
++    // A signed signaling grant of VIEW must never be enlarged into pointer
++    // access by a local attended choice. This CLI scope is a lab ceiling;
++    // the production Host must also verify the signed managed intent itself.
++    if managed_scope == Some(Consent::ViewOnly) && consent == Consent::ViewAndControl {
++        return Err(io::Error::new(io::ErrorKind::PermissionDenied,
++            "managed view-only session cannot approve remote pointer input"));
++    }
+     if !live_windows && consent == Consent::ViewAndControl {
+         return Err(io::Error::new(
+             io::ErrorKind::PermissionDenied,
+@@ -157,7 +169,10 @@
+         technician,
+         pairing_secret: code,
+         consent,
+-        expires: Instant::now() + Duration::from_secs(120),
++        // The managed GUI receives a bounded human-pairing interval only.
++        // Once authenticated and locally approved, live sessions are uncapped.
++        expires: Instant::now() + Duration::from_secs(
++            if managed_scope.is_some() { 180 } else { 120 }),
+     };
+     println!("Local approval recorded. One peer accepted; use STOP + Enter (or Ctrl+C) to revoke.");
+     let stop = StopSignal::default();
+@@ -431,6 +446,15 @@
+ /// M55: a real, explicit localhost port is needed for the managed Host
+ /// bridge. The legacy --host-windows-live random-port mode cannot be used
+ /// with an independently signed -forward address. Never open a LAN listener.
++fn attended_managed_scope(value: &str) -> io::Result<Consent> {
++    match value {
++        "view" => Ok(Consent::ViewOnly),
++        "pointer" => Ok(Consent::ViewAndControl),
++        _ => Err(io::Error::new(io::ErrorKind::InvalidInput,
++            "managed attended scope must be view or pointer")),
++    }
++}
++
+ fn attended_managed_port(value: &str) -> io::Result<u16> {
+     let port = value.parse::<u16>()
+         .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid attended port"))?;
+@@ -450,21 +474,25 @@
+             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "expected IP:PORT"))
+     };
+     let run = match args.as_slice() {
+-        [_, mode] if mode == "--host" => run_host(localhost(0), None, false, false),
++        [_, mode] if mode == "--host" => run_host(localhost(0), None, false, false, None),
+         [_, mode, port] if mode == "--host-port" => port
+             .parse::<u16>()
+             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid port"))
+-            .and_then(|p| run_host(localhost(p), None, false, false)),
+-        [_, mode] if mode == "--host-windows-live" => run_host(localhost(0), None, true, false),
++            .and_then(|p| run_host(localhost(p), None, false, false, None)),
++        [_, mode] if mode == "--host-windows-live" => run_host(localhost(0), None, true, false, None),
+         [_, mode, port] if mode == "--host-windows-live-port" => attended_managed_port(port)
+-            .and_then(|p| run_host(localhost(p), None, true, false)),
++            .and_then(|p| run_host(localhost(p), None, true, false, None)),
++        [_, mode, port, scope] if mode == "--host-windows-managed-port" =>
++            attended_managed_port(port).and_then(|p|
++                attended_managed_scope(scope).and_then(|ceiling|
++                    run_host(localhost(p), None, true, false, Some(ceiling)))),
+         [_, mode, addr, ip] if mode == "--host-windows-private-lab" => {
+             parse_addr(addr).and_then(|a| {
+                 ip.parse::<IpAddr>()
+                     .map_err(|_| {
+                         io::Error::new(io::ErrorKind::InvalidInput, "expected controller IP")
+                     })
+-                    .and_then(|p| run_host(a, Some(p), true, false))
++                    .and_then(|p| run_host(a, Some(p), true, false, None))
+             })
+         }
+         [_, mode, addr, ip] if mode == "--host-synthetic-private-lab" => {
+@@ -473,7 +501,7 @@
+                     .map_err(|_| {
+                         io::Error::new(io::ErrorKind::InvalidInput, "expected controller IP")
+                     })
+-                    .and_then(|p| run_host(a, Some(p), false, false))
++                    .and_then(|p| run_host(a, Some(p), false, false, None))
+             })
+         }
+         [_, mode, addr, ip] if mode == "--host-windows-private-lab-authorized" => parse_addr(addr)
+@@ -482,7 +510,7 @@
+                     .map_err(|_| {
+                         io::Error::new(io::ErrorKind::InvalidInput, "expected controller IP")
+                     })
+-                    .and_then(|p| run_host(a, Some(p), true, true))
++                    .and_then(|p| run_host(a, Some(p), true, true, None))
+             }),
+         [_, mode, addr, ip] if mode == "--host-synthetic-private-lab-authorized" => {
+             parse_addr(addr).and_then(|a| {
+@@ -490,7 +518,7 @@
+                     .map_err(|_| {
+                         io::Error::new(io::ErrorKind::InvalidInput, "expected controller IP")
+                     })
+-                    .and_then(|p| run_host(a, Some(p), false, true))
++                    .and_then(|p| run_host(a, Some(p), false, true, None))
+             })
+         }
+         [_, mode, addr, coordinator, session] if mode == "--client-private-lab-authorized" => {
+@@ -506,7 +534,7 @@
+             parse_addr(addr).and_then(|a| run_client(a, true, None))
+         }
+         _ => {
+-            eprintln!("Usage:\n  aegis-attended-lab --host\n  aegis-attended-lab --host-port 34920\n  aegis-attended-lab --host-windows-live\n  aegis-attended-lab --host-windows-live-port 34920\n  aegis-attended-lab --client 127.0.0.1:PORT\n  aegis-attended-lab --host-windows-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab RFC1918_HOST_IP:PORT\n  aegis-attended-lab --host-windows-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab-authorized RFC1918_HOST_IP:PORT LOOPBACK_COORDINATOR_IP:PORT PENDING_SESSION_UUID");
++            eprintln!("Usage:\n  aegis-attended-lab --host\n  aegis-attended-lab --host-port 34920\n  aegis-attended-lab --host-windows-live\n  aegis-attended-lab --host-windows-live-port 34920\n  aegis-attended-lab --host-windows-managed-port 34920 view|pointer\n  aegis-attended-lab --client 127.0.0.1:PORT\n  aegis-attended-lab --host-windows-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab RFC1918_HOST_IP:PORT\n  aegis-attended-lab --host-windows-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab-authorized RFC1918_HOST_IP:PORT LOOPBACK_COORDINATOR_IP:PORT PENDING_SESSION_UUID");
+             Err(io::Error::new(
+                 io::ErrorKind::InvalidInput,
+                 "invalid arguments",
+@@ -546,7 +574,17 @@
+ 
+ #[cfg(test)]
+ mod m55_local_managed_attended_port_tests {
+-    use super::attended_managed_port;
++    use super::{attended_managed_port, attended_managed_scope};
++    use aegis_session::Consent;
++
++    #[test]
++    fn m56_managed_host_scope_is_an_exact_view_or_pointer_ceiling() {
++        assert_eq!(attended_managed_scope("view").unwrap(), Consent::ViewOnly);
++        assert_eq!(attended_managed_scope("pointer").unwrap(), Consent::ViewAndControl);
++        for invalid in ["control", "VIEW", "quick_password", "unattended", ""] {
++            assert!(attended_managed_scope(invalid).is_err());
++        }
++    }
+ 
+     #[test]
+     fn managed_windows_live_host_accepts_only_local_attended_ports() {
+--- a/crates/aegis-ui/src/bin/viewer_lab.rs
++++ b/crates/aegis-ui/src/bin/viewer_lab.rs
+@@ -9,7 +9,7 @@
+     net::SocketAddr,
+     path::Path,
+     sync::{
+-        atomic::{AtomicBool, Ordering},
++        atomic::{AtomicBool, AtomicU8, Ordering},
+         mpsc::{self, Receiver, SyncSender, TryRecvError},
+         Arc,
+     },
+@@ -20,6 +20,34 @@
+ 
+ const MAX_RENDER_PIXELS: u64 = 3840 * 2160;
+ const MAX_PNG_SIZE: usize = 4 * 1024 * 1024;
++
++// M56: a viewer launched by a locally authenticated, SHA-256-pinned Full
++// workflow is still a foreground LAB application. It never takes credentials
++// or authorization flags from the Hub; the human supplies the Host key/code.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum ManagedLabScope { View, Pointer }
++
++fn parse_managed_launch(args: &[String]) -> Result<Option<(SocketAddr, ManagedLabScope)>, String> {
++    if args.len() == 1 { return Ok(None); }
++    if args.len() != 5 || args[1] != "--managed-bridge" || args[3] != "--managed-scope" {
++        return Err("expected --managed-bridge LOOPBACK_IP:PORT --managed-scope view|pointer".into());
++    }
++    let endpoint = args[2].parse::<SocketAddr>()
++        .map_err(|_| "invalid managed viewer loopback endpoint".to_owned())?;
++    if !endpoint.ip().is_loopback() || endpoint.port() == 0 {
++        return Err("managed viewer cannot connect outside loopback".into());
++    }
++    let scope = match args[4].as_str() {
++        "view" => ManagedLabScope::View,
++        "pointer" => ManagedLabScope::Pointer,
++        _ => return Err("managed viewer requires an exact view or pointer scope".into()),
++    };
++    Ok(Some((endpoint, scope)))
++}
++
++fn managed_pointer_permitted(scope: Option<ManagedLabScope>, consent: Consent) -> bool {
++    scope != Some(ManagedLabScope::View) && consent == Consent::ViewAndControl
++}
+ 
+ /// Explicit laboratory coordinator-issued grant configuration.
+ /// The JWT file is opened only on the worker and is never displayed in UI.
+@@ -121,6 +149,7 @@
+     secret: String,
+     private_lab: bool,
+     grant: Option<GrantConnection>,
++    managed_scope: Option<ManagedLabScope>,
+ }
+ 
+ fn run_worker(
+@@ -135,6 +164,7 @@
+         mut secret,
+         private_lab,
+         grant,
++        managed_scope,
+     } = connection;
+     let context = match &grant {
+         Some(g) => Context {
+@@ -215,12 +245,12 @@
+                     right,
+                     frame_index,
+                 }) => {
+-                    if unable_to_report_rejected_control(
+-                        client
+-                            .click_at_frame(x, y, right, frame_index)
+-                            .unwrap_or(false),
+-                        &tx,
+-                    ) {
++                    // Enforce the local managed view-only ceiling in the
++                    // worker too. A GUI event must not bypass its scope.
++                    let permitted = managed_pointer_permitted(managed_scope, client.mode())
++                        && client.click_at_frame(x, y, right, frame_index)
++                            .unwrap_or(false);
++                    if unable_to_report_rejected_control(permitted, &tx) {
+                         finished = "Viewer stopped processing input status; session closed".into();
+                         break 'session;
+                     }
+@@ -286,6 +316,13 @@
+     dimensions: Option<(u32, u32)>,
+     status: String,
+     stop_requested: bool,
++    managed_bridge: bool,
++    // A launched GUI may connect ONLY to the exact loopback listener selected
++    // by the verified local Full workflow, not an arbitrary localhost port.
++    managed_assigned_endpoint: Option<SocketAddr>,
++    managed_scope: Option<ManagedLabScope>,
++    managed_had_frame: bool,
++    managed_outcome: Option<Arc<AtomicU8>>,
+ }
+ impl LabViewer {
+     fn connect(&mut self) {
+@@ -296,6 +333,11 @@
+                 return;
+             }
+         };
++        if self.managed_bridge && (!addr.ip().is_loopback() || addr.port() == 0 ||
++            self.managed_assigned_endpoint != Some(addr)) {
++            self.status = "Managed viewer accepts only the exact assigned loopback bridge".into();
++            return;
++        }
+         let pin = match hex::decode(self.pin.trim()) {
+             Ok(v) if v.len() == 97 && v.first() == Some(&4) => v,
+             _ => {
+@@ -342,11 +384,13 @@
+         let stop_signal = Arc::new(AtomicBool::new(false));
+         let secret = std::mem::take(&mut self.secret);
+         let private_lab = self.private_lab;
++        let managed_scope = self.managed_scope;
+         self.events = Some(event_rx);
+         self.control = Some(control_tx);
+         self.stop_signal = Some(stop_signal.clone());
+         self.displayed_frame = None;
+         self.stop_requested = false;
++        self.managed_had_frame = false;
+         self.consent = None;
+         self.texture = None;
+         self.dimensions = None;
+@@ -359,6 +403,7 @@
+                     secret,
+                     private_lab,
+                     grant,
++                    managed_scope,
+                 },
+                 control_rx,
+                 event_tx,
+@@ -382,6 +427,7 @@
+                     frame_index,
+                     rgba,
+                 } => {
++                    self.managed_had_frame = true;
+                     let pixels = egui::ColorImage::from_rgba_unmultiplied(
+                         [width as usize, height as usize],
+                         &rgba,
+@@ -402,6 +448,16 @@
+                     self.status = "Input rejected by host policy".into();
+                 }
+                 WorkerEvent::Finished(reason) => {
++                    // The orchestration parent must not report a successful
++                    // viewer handoff after a failed handshake or empty session.
++                    if self.managed_bridge {
++                        let success = self.managed_had_frame && reason == "Session ended";
++                        if let Some(result) = &self.managed_outcome {
++                            result.store(if success { 1 } else { 2 }, Ordering::Release);
++                        }
++                        eprintln!("AEGIS managed attended viewer: {reason}");
++                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
++                    }
+                     self.status = reason;
+                     self.consent = None;
+                     self.control = None;
+@@ -420,13 +476,18 @@
+         self.poll(ui.ctx());
+         ui.ctx().request_repaint_after(Duration::from_millis(100));
+         egui::CentralPanel::default().show(ui,|ui|{
+-            ui.heading("AEGIS Remote | M17 attended viewer (LAB ONLY)");
+-            ui.label("Windows-to-Windows source experiment; no unattended support or production authorization.");
++            ui.heading(if self.managed_bridge {
++                "AEGIS Remote | M56 managed attended viewer (LAB ONLY)"
++            } else { "AEGIS Remote | M17 attended viewer (LAB ONLY)" });
++            ui.label("Foreground encrypted attended lab; no unattended support or production authorization.");
++            if let Some(scope) = self.managed_scope {
++                ui.label(format!("Managed maximum scope: {scope:?}; local Host consent is separately required"));
++            }
+             ui.horizontal(|ui|{
+                 ui.label("Host IP:port");
+-                ui.add_enabled(self.control.is_none(),
++                ui.add_enabled(self.control.is_none() && !self.managed_bridge,
+                     egui::TextEdit::singleline(&mut self.endpoint).desired_width(205.0));
+-                ui.add_enabled_ui(self.control.is_none(),|ui|{
++                ui.add_enabled_ui(self.control.is_none() && !self.managed_bridge,|ui|{
+                     ui.checkbox(&mut self.private_lab,"Isolated private lab");
+                 });
+             });
+@@ -440,7 +501,7 @@
+                 ui.add_enabled(self.control.is_none(),
+                     egui::TextEdit::singleline(&mut self.secret).password(true).desired_width(260.0));
+             });
+-            ui.add_enabled_ui(self.control.is_none(),|ui|{
++            ui.add_enabled_ui(self.control.is_none() && !self.managed_bridge,|ui|{
+                 ui.checkbox(&mut self.require_grant,"Require centrally issued signed grant (M17 lab)");
+                 if self.require_grant {
+                     ui.horizontal(|ui| {
+@@ -483,7 +544,8 @@
+                 let response=ui.add(egui::Image::new((texture.id(),native*scale))
+                     .sense(egui::Sense::click()));
+                 if response.clicked() && !self.stop_requested &&
+-                    self.consent==Some(Consent::ViewAndControl) {
++                    self.consent==Some(Consent::ViewAndControl) &&
++                    managed_pointer_permitted(self.managed_scope, Consent::ViewAndControl) {
+                     if let (Some(pointer),Some((w,h)),Some(tx),Some(frame_index))=(response.interact_pointer_pos(),
+                         self.dimensions,self.control.as_ref(),self.displayed_frame) {
+                         let rel=pointer-response.rect.min;
+@@ -496,7 +558,7 @@
+                 }
+             } else {ui.weak("An authenticated first frame will appear here. No example screenshots are substituted.");}
+             ui.separator();
+-            ui.weak("Remote input requires APPROVE CONTROL on the host AND a matching signed control grant. Stop, desktop lock and expiry end the session; live coordinator revocation remains unimplemented.");
++            ui.weak("Remote input requires explicit Host APPROVE CONTROL and the local managed pointer ceiling. The inner encrypted channel is NOT yet cryptographically bound to the signed managed grant. Never use this experimental lab viewer for production access.");
+         });
+     }
+ }
+@@ -520,17 +582,41 @@
+ }
+ 
+ fn main() -> eframe::Result {
++    let args: Vec<_> = std::env::args().collect();
++    let managed = parse_managed_launch(&args).unwrap_or_else(|error| {
++        eprintln!("AEGIS managed viewer launch refused: {error}");
++        std::process::exit(2);
++    });
++    let managed_launch = managed.is_some();
++    let result = Arc::new(AtomicU8::new(0));
++    let result_for_gui = result.clone();
+     let options = eframe::NativeOptions {
+         viewport: egui::ViewportBuilder::default()
+             .with_inner_size([1050.0, 760.0])
+             .with_min_inner_size([520.0, 430.0]),
+         ..Default::default()
+     };
+-    eframe::run_native(
+-        "AEGIS M17 Attended Lab Viewer",
++    let outcome = eframe::run_native(
++        "AEGIS Attended Lab Viewer",
+         options,
+-        Box::new(|_cc| Ok(Box::new(default_lab_viewer()))),
+-    )
++        Box::new(move |_cc| {
++            let mut viewer = default_lab_viewer();
++            if let Some((endpoint, scope)) = managed {
++                viewer.endpoint = endpoint.to_string();
++                viewer.managed_bridge = true;
++                viewer.managed_assigned_endpoint = Some(endpoint);
++                viewer.managed_scope = Some(scope);
++                viewer.managed_outcome = Some(result_for_gui.clone());
++                viewer.status = "Managed bridge ready; enter the Host pin and one-time secret, then Connect once".into();
++            }
++            Ok(Box::new(viewer))
++        }),
++    );
++    if managed_launch && result.load(Ordering::Acquire) != 1 {
++        eprintln!("AEGIS managed viewer ended without a completed authenticated frame session");
++        std::process::exit(3);
++    }
++    outcome
+ }
+ 
+ #[cfg(test)]
+@@ -563,6 +649,34 @@
+     }
+ 
+     #[test]
++    fn m56_managed_bridge_rejects_non_loopback_and_unscoped_launch() {
++        let cmd = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
++        assert!(parse_managed_launch(&cmd(&["viewer"])).unwrap().is_none());
++        assert_eq!(parse_managed_launch(&cmd(&["viewer", "--managed-bridge",
++            "127.0.0.1:34930", "--managed-scope", "view"])).unwrap().unwrap().1,
++            ManagedLabScope::View);
++        for endpoint in ["0.0.0.0:34930", "192.168.0.30:34930", "127.0.0.1:0"] {
++            assert!(parse_managed_launch(&cmd(&["viewer", "--managed-bridge",
++                endpoint, "--managed-scope", "view"])).is_err());
++        }
++        for invalid in ["control", "unattended", "quick_password", "VIEW"] {
++            assert!(parse_managed_launch(&cmd(&["viewer", "--managed-bridge",
++                "127.0.0.1:34930", "--managed-scope", invalid])).is_err());
++        }
++        assert!(parse_managed_launch(&cmd(&["viewer", "--managed-bridge",
++            "127.0.0.1:34930"])).is_err());
++        assert!(!managed_pointer_permitted(Some(ManagedLabScope::View), Consent::ViewAndControl));
++        let mut viewer = default_lab_viewer();
++        viewer.managed_bridge = true;
++        viewer.managed_assigned_endpoint = Some("127.0.0.1:34930".parse().unwrap());
++        viewer.endpoint = "127.0.0.1:34931".into();
++        viewer.connect();
++        assert!(viewer.control.is_none());
++        assert!(viewer.status.contains("exact assigned loopback bridge"));
++        assert!(managed_pointer_permitted(Some(ManagedLabScope::Pointer), Consent::ViewAndControl));
++        assert!(!managed_pointer_permitted(Some(ManagedLabScope::Pointer), Consent::ViewOnly));
++    }
++    #[test]
+     fn viewer_starts_disconnected_and_preserves_drop_shutdown() {
+         let viewer = default_lab_viewer();
+         assert_eq!(viewer.endpoint, "127.0.0.1:34920");

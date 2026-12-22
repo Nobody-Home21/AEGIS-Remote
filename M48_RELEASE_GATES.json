@@ -1,0 +1,24 @@
+{
+  "product": "AEGIS M48 complete engineering source; interactive OIDC browser authorization-code+PKCE for isolated management portal",
+  "classification": "ENGINEERING-SOURCE-ONLY",
+  "release_status": "NO-GO",
+  "verified_in_environment": {
+    "oidc_code_pkce_loopback_https": "TESTED",
+    "oidc_signed_id_and_access_token_mfa_tenant_role": "TESTED",
+    "browser_cookie_csrf_logout": "TESTED",
+    "existing_m42_m47_lab_protocol": "TESTED-IN-ISOLATED-GROUPS",
+    "native_rust_hub_compilation": "NOT-RUN-COMPILER-UNAVAILABLE",
+    "native_windows_build": "NOT-RUN-WINDOWS-UNAVAILABLE",
+    "real_chromium_ui_navigation": "BLOCKED-BY-MANAGED-BROWSER-POLICY",
+    "signed_installers": "NOT-RUN",
+    "real_two_pc_remote_control": "NOT-RUN"
+  },
+  "blocking": [
+    "Bind managed ID + Full/Quick password proof to the same end-to-end authenticated Rust remote-control relay",
+    "Integrate and compile native Host Full Quick enrollment and media/input authorization on Windows and Linux",
+    "Deploy a public TLS 443 multi-tenant portal with a production OAuth BFF and MFA; loopback service is not production",
+    "Validate lifecycle, Quick password rotation, Full unattended control and emergency stop in real sessions",
+    "Signed native installers, two-PC LAN/WAN/UAC/lock acceptance, tenant isolation, independent security audit and recovery"
+  ],
+  "safe_existing_hub": "LEAVE_UNCHANGED"
+}

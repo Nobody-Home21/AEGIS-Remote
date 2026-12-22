@@ -1,0 +1,263 @@
+# M18 strict compilation. Red until Cargo.lock is reviewed and committed;
+# source-level validation alone must never result in a release artifact.
+# RELEASE NO-GO without native tests, two-machine acceptance and independent security review.
+name: AEGIS M27 Rust-only engineering (pre-production)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  rust-windows-nsis:
+    runs-on: windows-2025
+    permissions: { contents: read }
+    steps:
+      - name: Fetch source
+        uses: actions/checkout@v4
+      - name: Python source sanity environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reject invalid Rust string literal escapes before compilation
+        shell: pwsh
+        run: python -B -m quality.rust_literal_sanity --root .
+      - name: M28 Web egui 0.37 and managed Hub/Full/Host source guard
+        shell: pwsh
+        run: python -B -m quality.rust_m28_integration_preflight --root .
+      - name: Reject Rust test modules preceding regular items (advisory)
+        shell: pwsh
+        run: python -B -m quality.rust_test_module_order --root .
+      - name: Reject quick-action nested conditions before Rust compilation
+        shell: pwsh
+        run: .\installer\Invoke-QuickActionsClippyPreflight.ps1
+      - name: Reject immediate Default field reassignments before Rust compilation
+        shell: pwsh
+        run: python -B -m quality.default_field_init_sanity --root .
+      - name: Reject known Hub rustls and Clippy regressions before native compilation
+        shell: pwsh
+        run: python -B -m quality.rust_hub_clippy_preflight --root .
+      - name: Rust stable MSVC
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: clippy, rustfmt
+      - name: Fail fast on Rust formatting before compilation or Clippy
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Install NSIS 3 compiler (no WiX, no MSI)
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $paths = @(
+            "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+            "$env:ProgramFiles\NSIS\makensis.exe"
+          )
+          $compiler = $paths | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+          if (-not $compiler) { throw 'NSIS compiler missing after installation' }
+          "AEGIS_MAKENSIS=$compiler" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Strict NSIS source compile with disposable placeholders before Rust builds
+        shell: pwsh
+        run: .\installer\Test-NSIS-Compiler.ps1 -MakeNsisPath $env:AEGIS_MAKENSIS
+      - name: Require reviewed Cargo.lock
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Cargo.lock)) {
+            throw 'Cargo.lock missing. Generate, review and commit the lockfile before CI.'
+          }
+      - name: Strict shared aegis-common all-targets Clippy before GUI
+        shell: pwsh
+        run: |
+          cargo clippy --locked -p aegis-common --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Strict attended host and viewer all-targets Clippy before workspace gates
+        shell: pwsh
+        run: |
+          cargo clippy --locked -p aegis-attended --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Rust-only application sources (no Go runtime)
+        shell: pwsh
+        run: |
+          $goFiles = @(Get-ChildItem -LiteralPath crates,deploy -Recurse -File -ErrorAction Stop | Where-Object { $_.Extension -in @('.go','.js','.ts','.c','.cc','.cpp','.cs') })
+          if ($goFiles.Count -gt 0) { $goFiles | Select-Object -ExpandProperty FullName; throw 'Non-Rust runtime source detected.' }
+          if (Test-Path -LiteralPath services) { throw 'Legacy Go service directory reintroduced.' }
+          if (-not (Test-Path -LiteralPath crates/aegis-hub/src/bin/aegis-hub.rs)) { throw 'Rust Hub is missing.' }
+      - name: M27 Rust Hub strict all-targets validation before installers
+        shell: pwsh
+        run: |
+          cargo test --locked -p aegis-hub --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile M25 GUI against pinned egui 0.37 API before workspace gates
+        shell: pwsh
+        run: |
+          cargo check --locked -p aegis-ui --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked -p aegis-ui --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: M25 attended LAN security and decoder tests (Rust)
+        shell: pwsh
+        run: |
+          cargo test --locked -p aegis-lan --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-attended --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-ui --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check all native Rust targets
+        shell: pwsh
+        run: cargo check --keep-going --locked --workspace --exclude aegis-web --all-targets
+      - name: Strict Clippy
+        shell: pwsh
+        run: cargo clippy --keep-going --locked --workspace --exclude aegis-web --all-targets -- -D warnings
+      - name: Native Rust tests
+        shell: pwsh
+        run: cargo test --locked --workspace --exclude aegis-web
+      - name: M18 attended transport lab and relay tests
+        shell: pwsh
+        run: |
+          cargo test --locked -p aegis-attended
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-relay
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-ui --bin aegis-viewer-lab
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: M18 signed authorization and pinned enrollment negative tests
+        shell: pwsh
+        run: |
+          cargo test --locked -p aegis-authorization
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p aegis-coordinator
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: M18 coordinator grant -> encrypted attended host Rust integration
+        shell: pwsh
+        run: cargo test --locked -p aegis-coordinator --test m17_authorized_attended
+      - name: Hybrid encrypted TCP smoke
+        shell: pwsh
+        run: cargo run --locked --release -p aegis-session-client -- --self-test
+      - name: Compile Windows release
+        shell: pwsh
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc --workspace --exclude aegis-web
+      - name: Build independent Full Host and portable QuickSupport distributions
+        shell: pwsh
+        run: |
+          .\installer\Build-Windows.ps1 -Edition All -PackageOnly -Strict -MakeNsisPath $env:AEGIS_MAKENSIS
+      - name: Execute both separate installer lifecycles on disposable hosted runner
+        shell: pwsh
+        run: |
+          .\installer\Test-NSIS-OnWindows.ps1 -Edition Full `
+            -InstallerPath .\dist\M25-Engineering-Editions\Full\AEGISFull-3.6.0-Engineering-Setup.exe `
+            -ConfirmDisposableVm
+          .\installer\Test-NSIS-OnWindows.ps1 -Edition Host `
+            -InstallerPath .\dist\M25-Engineering-Editions\Host\AEGISHost-3.6.0-Engineering-Setup.exe `
+            -ConfirmDisposableVm
+      - name: Verify independent product boundaries and output manifests
+        shell: pwsh
+        run: |
+          foreach ($path in @(
+            'dist/M25-Engineering-Editions/Full/AEGISFull-3.6.0-Engineering-Setup.exe',
+            'dist/M25-Engineering-Editions/Host/AEGISHost-3.6.0-Engineering-Setup.exe',
+            'dist/M25-Engineering-Editions/QuickSupport/AEGISQuickSupport-3.6.0-Portable.zip',
+            'dist/M25-Engineering-Editions/M25-Edition-Build-Evidence.json'
+          )) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing edition output: $path" }
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip=[IO.Compression.ZipFile]::OpenRead((Resolve-Path 'dist/M25-Engineering-Editions/QuickSupport/AEGISQuickSupport-3.6.0-Portable.zip'))
+          try {
+            $entryNames=@($zip.Entries | ForEach-Object { $_.Name })
+            if ($entryNames.Count -ne 1 -or $entryNames[0] -ne 'AEGISQuickSupport-3.6.0.exe') {
+              throw 'QuickSupport archive must contain exactly one portable executable.'
+            }
+          } finally { $zip.Dispose() }
+      - name: Check M25 product edition inventories and release hashes
+        shell: pwsh
+        run: .\installer\Verify-M25-Edition-Isolation.ps1
+      - name: Publish unsigned PRE-PRODUCTION binaries only after full CI success
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEGIS-M25-3.6.0-SEPARATE-EDITIONS-Windows
+          path: |
+            dist/M25-Engineering-Editions/Full/*.exe
+            dist/M25-Engineering-Editions/Host/*.exe
+            dist/M25-Engineering-Editions/QuickSupport/*.exe
+            dist/M25-Engineering-Editions/QuickSupport/*.zip
+            dist/M25-Engineering-Editions/M25-Edition-Build-Evidence.json
+            Cargo.lock
+          if-no-files-found: error
+          retention-days: 14
+  rust-wasm-ui:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Require locked dependencies
+        run: test -f Cargo.lock
+      - name: Rust WASM wire framing
+        run: cargo check --locked -p aegis-wire --target wasm32-unknown-unknown
+      - name: Rust WASM cryptographic session adapter
+        run: cargo check --locked -p aegis-browser-session --target wasm32-unknown-unknown --all-targets
+      - name: Check actual browser WASM targets before Clippy
+        run: cargo check --keep-going --locked --target wasm32-unknown-unknown -p aegis-browser-session -p aegis-web --all-targets
+      - name: Strict WASM Clippy including browser-only code and test targets
+        run: cargo clippy --keep-going --locked --target wasm32-unknown-unknown -p aegis-browser-session -p aegis-web --all-targets -- -D warnings
+      - name: Rust WASM shell (not live remote control)
+        run: cargo build --locked -p aegis-web --target wasm32-unknown-unknown --release
+
+  linux-core-executable-tests:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Require reviewed lockfile
+        run: test -f Cargo.lock
+      - name: Compile Rust core and execute cryptographic authorization tests
+        run: |
+          cargo test --locked -p aegis-authorization -p aegis-crypto -p aegis-wire \
+            -p aegis-pairing -p aegis-session -p aegis-coordinator -p aegis-attended
+      - name: Deny build warnings in native core
+        run: |
+          cargo clippy --keep-going --locked -p aegis-authorization -p aegis-crypto -p aegis-wire \
+            -p aegis-pairing -p aegis-session -p aegis-coordinator -p aegis-attended \
+            --all-targets -- -D warnings
+
+  rust-hub-native-security-tests:
+    name: M27 Rust Hub - mTLS, persistent enrollment, revocation, relay
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Require reviewed dependency lockfile
+        run: test -f Cargo.lock
+      - name: Rust Hub format gate
+        run: cargo fmt --all -- --check
+      - name: Rust Hub strict Clippy (all targets)
+        run: cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+      - name: Execute Rust mTLS and durable-ledger integration tests
+        run: cargo test --locked -p aegis-hub --all-targets -- --nocapture
+      - name: Compile Rust server and connector release binaries
+        run: cargo build --locked --release -p aegis-hub --bin aegis-hub --bin aegis-link
+      - name: Enforce no Go runtime or source in any edition
+        run: |
+          if find . -name '*.go' -o -name 'go.mod' -o -name 'go.sum' | grep -q .; then
+            echo 'Go application sources are prohibited'; exit 1
+          fi
+          python -B -m pytest -q quality/tests/test_m27_rust_hub_migration.py

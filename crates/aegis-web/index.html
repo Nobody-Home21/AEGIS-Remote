@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1321">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AEGIS Web | Engineering Preview</title>
+  <style>
+    :root { color-scheme: dark; font: 15px system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; width: 100%; background: #0b1321; color: #f3f8ff; }
+    body { overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; outline: none; }
+    #boot-error { display: none; position: fixed; inset: 10%; overflow: auto; align-items: center; justify-content: center; z-index: 2;
+      padding: 30px; border-radius: 14px; background: #152133; color: #f3f8ff; }
+    noscript { display: block; padding: 30px; color: #ffd69b; }
+  </style>
+</head>
+<body>
+  <canvas id="aegis_canvas" role="application" aria-label="AEGIS Web engineering interface"></canvas>
+  <div id="boot-error" role="alert"><div><h2>Web preview unavailable</h2><p>Open this page over HTTPS or localhost with WebAssembly and WebGL 2 enabled. No remote connection was opened.</p><p>For attended help on a trusted LAN, open Full on the helper PC and Quick Support on the other PC. Compare the fingerprint by phone before sharing the one-time code.</p></div></div>
+  <noscript>JavaScript and WebAssembly are required to display the AEGIS Web engineering preview.</noscript>
+  <script type="module">
+    import('./pkg/aegis_web.js').then(module => module.default()).catch(() => { document.querySelector('#boot-error').style.display = 'flex'; });
+  </script>
+</body>
+</html>

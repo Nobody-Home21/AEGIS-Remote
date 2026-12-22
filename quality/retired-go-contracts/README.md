@@ -1,0 +1,1 @@
+Historical Go-era source tests. Retired from active test collection by M27 because their paths and runtime expectations reference removed Go services. Replacement Rust Hub tests: `crates/aegis-hub/tests/rust_hub_mtls.rs` and `quality/tests/test_m27_rust_hub_migration.py`. These historical Python files are audit records, not active product code.

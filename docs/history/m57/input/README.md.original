@@ -1,0 +1,434 @@
+# M57 release note — engineering source only
+
+**Production NO-GO.** This package preserves the M56 product and adds a request-specific inner E2EE attended LAB context; the tag is NOT a HUB-signed remote-control grant. Rust-native build, two-Windows-PC acceptance, signed installers and browser/unattended/password flows remain unverified. Never deploy this experimental branch over the installed HUB. Start with `M57_ENGINEERING_VALIDATION.md` and `M57_LAB_OPERATIONS.md` for the current implementation and evidence boundaries.
+
+---
+
+# AEGIS M56 - deep sanity audit and managed live GUI handoff (NO-GO)
+
+Complete cumulative engineering source from the SHA-256-verified M55 archive.
+The experimental managed attended Full bridge can launch the continuous
+`aegis-viewer-lab` graphical viewer with an operator-supplied SHA-256 pin,
+fixed exact loopback endpoint, and local `view`/`pointer` ceiling. The Host
+retains explicit operator-approved foreground consent and independent
+encrypted Host-key and one-time code authentication. The legacy mTLS relay
+and the installed HUB are unchanged. No arbitrary active-session time cap.
+
+**Do not deploy M56 to production.** No Rust native compiler was available
+for this milestone; Windows two-device E2EE, grant-to-E2EE channel binding,
+live grant revocation, and signed installers remain unverified or incomplete.
+Read `M56_DEEP_SANITY_AUDIT.md`, `M56_LAB_OPERATIONS.md`, and
+`M56_RELEASE_GATES.json`; use `tools/run-m56-native-gates.sh` or
+`tools/Run-M56-Native-Gates.ps1` on an actual native-build agent.
+
+---
+
+# AEGIS M55 — attended lab viewer handoff and presence-safe approval (NO-GO)
+
+M55 preserves the cumulative M54 source and adds a localhost-only, locally
+SHA-256-pinned attended viewer launcher; a known Windows foreground Host live
+port; continual signed presence while awaiting human attended approval; a
+strict approval join deadline; and immutable idempotency request-ID checking.
+**No production Rust binary was compiled**, no public HUB was modified, and
+Full/Quick password, unattended and browser media remain unsupported. The
+independent split Python suites passed **795**, skipped **5**; a single legacy
+warning remains. Read `M55_ATTENDED_NATIVE_HANDOFF_GUIDE.md`,
+`M55_ENGINEERING_VALIDATION.md`, and `M55_RELEASE_GATES.json`. Run the real
+native build scripts on a Windows/Linux Rust build host, then complete a
+separate two-machine Windows E2EE acceptance before any deployment.
+
+---
+
+# AEGIS M54 — foreground attended workflows (FULL SOURCE / PRODUCTION NO-GO)
+
+M54 adds feature-gated Rust `aegis-link` workflows for Full-client request/poll/bridge
+and Host individual foreground approval/bridge, preserving the M53 encrypted
+managed relay, stable support IDs, exact access grants, signed presence,
+one-use pairing and existing legacy mTLS. **No auto-approval, unattended
+service control, password-to-media authorization or browser desktop is enabled.**
+The local full Python regression suite passed **777**, skipped **5** and
+reported **1 legacy warning**; native Cargo/Clippy compilation and real two-PC
+Windows encrypted desktop validation remain **not executed**. Do not install
+or replace an existing HUB with this source. Start with
+[`M54_ATTENDED_LAB_GUIDE.md`](M54_ATTENDED_LAB_GUIDE.md),
+`M54_ENGINEERING_VALIDATION.md` and `M54_RELEASE_GATES.json`.
+
+---
+
+# AEGIS M50 — experimental native attended-ID transport (SOURCE ONLY)
+
+**Commercial release NO-GO; legacy installed Hub must remain unchanged.**
+M50 adds a doubly opt-in, source-only Rust managed-ID attended opaque relay with
+one-use durable pairing markers, signed device-key upgrades, exact grants and
+loopback-only Host/controller bridges. It deliberately rejects Quick and Full
+password-mode remote sessions. No native compilation, real desktop pairing or
+production installation was certified here. Read
+[`docs/m50/MANAGED_ATTENDED_TRANSPORT.md`](docs/m50/MANAGED_ATTENDED_TRANSPORT.md),
+`M50_RELEASE_GATES.json` and `tools/m50_release_gate.py` before attempting
+any evaluation. **Do not deploy this code to the existing public Hub.**
+
+---
+
+# AEGIS M49 — native managed-session policy hardening
+
+**Uncompiled engineering source; production release NO-GO.**
+
+This distribution adds default-deny exact device grants, offline grant/revoke
+authority, Quick Support close revocation and durable Quick code replay protection
+to the existing Rust Hub code. See [M49 native policy and upgrade guide](docs/m49/NATIVE_SESSION_AUTHORIZATION.md).
+
+The native desktop relay is not integrated with managed password approvals,
+and public Web Portal and signed Windows native acceptance remain blocked.
+Do not replace a running HF7 Hub with this source package.
+
+---
+
+# AEGIS M48 - interactive loopback OIDC portal source (NOT a production release)
+
+M48 adds tested OAuth2 authorization-code+PKCE sign-in and HttpOnly session support to the existing local HTTPS management portal. See `docs/M48-INTERACTIVE-OIDC-PORTAL.md`. The native Rust remote-control relay remains unchanged; there is no production-ready ID/password desktop control. Native Rust and Windows binaries were not compiled or signed here. **Do not replace a running HF7 Hub.**
+
+---
+
+# M47 integrated engineering continuation — SOURCE ONLY / PRODUCTION NO-GO
+
+M47 adds an OIDC+MFA-verified API authentication mode for the isolated loopback
+management service; tenant RBAC is rechecked on every request, and browser
+access tokens are held in memory only. The Rust Hub source adds immutable
+attended/Full-password/Quick-password signed intent modes, with a target-only
+password-decision acknowledgment that never grants remote desktop access.
+Quick's displayed code now uses the same in-memory code gate as its one-use
+local verifier. See `docs/M47_OIDC_PASSWORD_SIGNALING.md` and
+`M47_RELEASE_GATES.json`. The original desktop relay remains certificate-
+authenticated; a positive signaling decision cannot bypass it.
+
+**This is not a deployable commercial release; native Rust compilation,
+public OIDC login/PKCE, password-bound E2EE remote control and two-PC
+acceptance remain unverified or unimplemented. Do not replace the HF7 Hub.**
+
+---
+
+# M46 continuation - native Rust managed request/consent signaling (source only)
+
+This source package contains M45 plus **M46** native Rust signed managed-session request, status, polling, endpoint consent and cancellation. The new durable records are backed by the managed ledger; expired or retired devices cannot approve requests. See [`docs/M46_NATIVE_SIGNED_CONSENT.md`](docs/M46_NATIVE_SIGNED_CONSENT.md).
+
+**NOT A COMPLETED REMOTE-CONTROL APPLICATION / DO NOT INSTALL OVER YOUR CURRENT HUB.** The native code has not been compiled here. Full/Quick password-to-relay authorization, Windows GUI consent, OIDC/MFA tenant portal and live desktop acceptance remain unfinished. The CI workflow defines but has not executed native compiler checks.
+
+---
+
+## M45 source continuation — native Quick registration (uncompiled; NO-GO)
+
+This complete source tree adds opt-in ephemeral Quick Support registration to the Rust Hub and Windows Quick UI. It does **not** make managed IDs or random passwords authorize remote desktop control. See `docs/M45-PORTABLE-QUICK-NATIVE-ENROLLMENT.md` and `M45_RELEASE_GATES.json`. Running installed HF7 services must remain unchanged until native compilation and security/functional acceptance.
+
+---
+
+# M44 Native Host/Full Auto-Enrollment — SOURCE CANDIDATE / PRODUCTION NO-GO
+
+M44 extends the M43 Rust Hub source with Windows-native managed Host enrollment in the
+LocalService supervisor, managed Full enrollment in the logged-in user's desktop process,
+public ID/presence display, tenant-key protected Windows deployment files, an NSIS
+`/MANAGEDCFG=` Host enrollment switch, and offline managed-device disablement and
+credential revocation. See `docs/M44-MANAGED-NATIVE-WINDOWS.md`.
+
+**The new Rust code is not natively compiled, and the Windows setup is not built or
+acceptance-tested in this environment.** Automatic Quick Support Hub enrollment,
+production OIDC/MFA multi-tenant Web Portal, Full password-bound encrypted relay,
+and Host unattended control through the new IDs remain unimplemented. The Python
+M42 password test is NOT a Rust relay test. Do not replace an installed Hub with
+this source; existing HF7 deployments have no M44 endpoints. Independent security
+and signing reviews are required. **Commercial release remains NO-GO.**
+
+---
+
+# M43 native Rust managed admission — ENGINEERING, NOT DEPLOYABLE YET
+
+**M43 adds opt-in native Rust Host/Full ID enrollment, signed device heartbeats, and separate managed state to the combined Hub TLS listener.** It does **not** implement native GUI auto-enrollment, Quick Support registration, password-bound Rust remote control, OIDC/MFA portal or signed production installers. Rust compilation and physical Windows acceptance were not available here. **Do not replace a running HF7 server.** See [M43 integration and safety guide](docs/M43-NATIVE-MANAGED-ENROLLMENT.md).
+
+---
+
+# M41 engineering continuation — attended connection intents (lab-only)
+
+M41 adds a **real, signed, database-persistent connection request and endpoint approval/denial path** to the M40 loopback HTTPS pilot, with a Web Portal Connect-by-ID view and interactive Host/Full consent agent. No remote pixels, pointer events or access passwords are accepted by the Rust relay; the real Rust Hub and Windows edition sources remain unchanged. **Production NO-GO.** See `docs/M41-LIVE-CONSENT-AND-TRANSPORT.md`.
+
+# M40 engineering continuation — networked control-plane pilot (NOT a production upgrade)
+
+The M40 addition introduces a runnable **loopback-only** TLS 1.3 Python lab API, a persistent tenant/device registry, automatic Host/Full ID enrollment clients, signed presence, ephemeral Quick IDs, a local Web administration screen, and local Full password-verifier storage. The installed Rust Hub on `https://aegis.securegatewaylabs.com:443` remains unchanged and has none of these live v2 routes. **Do not install this source ZIP over an existing AEGIS server**. See [M40 pilot instructions](docs/M40-LIVE-CONTROL-PILOT.md) and run the full Python regressions in a lab before evaluating the work. Commercial release: **NO-GO**.
+
+---
+
+## M39 Product Redesign Foundation (ARCHITECTURE / OFFLINE MODEL ONLY)
+
+The requested TeamViewer-class product requires automatic Full/Host/Quick Support
+registration, tenant-scoped enrollment, ID+password sessions and a real
+multi-tenant Web Portal. **M38 HF7 does not implement these behaviors.**
+See `docs/m39/PRODUCT_CONTRACT.md` for the required design,
+`docs/m39/DEPLOYMENT.md` for the target mass-deployment interface, and
+`docs/m39/READ_ME_FIRST.md` for the tested offline control-plane foundation.
+This source archive preserves the existing M38 runtime; it is NOT a runnable
+M39 Hub upgrade or a released TeamViewer substitute.
+
+## M38 HF7 - Linux executable launch preflight
+
+HF7 fixes fresh-server setup failing with `PermissionError: [Errno 13]` on the staged Linux Hub binary. After verifying all source-kit bytes it normalizes native ELF and shell executable modes **inside private staging only**, rejects a `noexec` mount and executes harmless no-argument Hub/Link preflight checks *before creating any initial keys or installing services*. Use the HF7 standalone installer with an existing verified HF6 compiled Linux kit; rebuilding the Linux binaries is not required solely for this fix. See `docs/M38-HF7-NATIVE-EXEC-PREFLIGHT.md`.
+
+**M38 HF2 build repair:** The strict Windows DPAPI `clippy::unnecessary_mut_passed` errors are fixed. Run `Build-Verified-Isolated.cmd` (PowerShell 7 launcher) or `pwsh.exe -NoProfile -File .\Build-Verified-Isolated.ps1 -Component All`; never use Windows `powershell.exe`. See [`M38_HF2_DPAPI_CLIPPY_AND_PWSH7.md`](M38_HF2_DPAPI_CLIPPY_AND_PWSH7.md).
+
+**M38 code protection / signed delivery:** see [`docs/M38-REVERSE-ENGINEERING-RESISTANCE.md`](docs/M38-REVERSE-ENGINEERING-RESISTANCE.md). Secure-candidate builds require authorized signing, and new Windows identities default to DPAPI user-scoped key storage. This remains an engineering release.
+
+# AEGIS Remote · M36
+
+AEGIS supports attended and owner-preauthorized unattended sessions on Windows x64. In attended mode the person receiving help starts each invitation and chooses a display or a fixed area. Full and Host can allow the helper to click the left or right mouse button on the entire primary display. Quick Support, secondary displays and cropped areas are always view-only.
+
+**This unsigned engineering build is not production approved.** Run an authorized pilot on a trusted network. Multiple machines can enroll in a Hub. Each invitation admits one pairing attempt. Paired M36 sessions have no fixed time cap.
+
+## Start here
+
+Read the [access and revocation guide](docs/M36-ACCESS.md). Use Host for optional unattended access through the private Hub. It requires an unlocked primary display, an enrolled technician and the private device key. Unattended access is off until the owner enables it and is never restored at startup. Use STOP to revoke it.
+
+## Start with the Web Client
+
+The Web Client connects directly to the managed Hub. The technician no longer needs to run Full to use this route. Run M36 Host on the computer receiving help, or use Full for attended sharing. The original Direct LAN and helper-PC companion are separate features.
+
+- For Ubuntu Server or Debian x64, see the [installation and credential guide](deploy/web-linux/README.md). Use the separate Linux archive for a prepared server kit.
+- For a Windows Hub see the [managed setup](docs/M36-HUB.md). The live URL ends in **/web/**. Use the exact public URL in the Hub configuration, the correct CA and a technician client certificate. The Hub serves HTML and CSS from its binary and checks both compiled-in asset hashes before starting.
+- The technician can search, review activity, request view-only or limited click access, compare the fingerprint, pair, zoom, pan, exchange plain-text chat and inspect timing and byte counts. A paused or stopped session cannot regain pointer access. Web access requires fresh approval for each session. There is no keyboard injection, clipboard synchronization or file transfer in the Web Client.
+- The [validation record](docs/M36-VALIDATION.md) describes synthetic tests, resource measurements, limitations and the remaining rollout checks.
+
+## Start with the Windows applications
+
+Download **AEGIS-M36-Windows-x64.zip** and compare its SHA-256 with the separate digest from the trusted release channel. Extract the complete ZIP to a short, local folder that other users cannot modify. Open **Start-AEGIS.exe**. The launcher and the applications do not require PowerShell. The launcher compares all three programs with hashes built into it and checks the selected program again before opening it. These checks detect damaged or mixed files. They cannot identify the publisher of the launcher itself. Stop on any mismatch.
+
+| Who is at this computer? | Select | Then choose |
+| --- | --- | --- |
+| Helper | Give help | Install Full |
+| Person receiving help once | Get help now | Open Quick Support |
+| Person setting up a recurring, attended host | Set up a host | Install Host |
+
+For a first test use Full on one PC and portable Quick Support on another. Use M36 on both. Only installation needs administrator approval. No Hub is required. The launcher offers **Test this PC** before installation. The offline guide is **START-HERE.html**. Look for file version 3.6.0.36 because previous editions have similar names.
+
+For a more extensive optional check, run **Check-This-PC.cmd** in the downloaded package before installing. It uses a standard PowerShell 7.2 or later installation. It verifies the extracted files and the portable client, runs the launcher’s program checks, checks Windows x64, looks for private IPv4 connectivity and an existing managed installation, then runs a local test. It makes no installation or firewall changes. See [the pilot guide](docs/M36-PILOT.md) for an optional report.
+
+Choose **Test this PC** in each client. The app pairs two local test endpoints and exchanges a generated picture, a single patch, two separate changes, a full refresh and a message. It checks pause, approved transfer of generated data, checksum verification and resume in the same session. It never takes a screenshot or moves your mouse during this test. A pass confirms the local connection path. On the sharing computer, choose **Run local capture test** in Quick Support or **Test local screen capture** in Full or Host diagnostics to check the real monitor separately. Only a two-computer trial can verify your network and end-to-end desktop experience.
+
+1. In Full, open Settings → Security. Select **Allow attended sessions on this computer** and save.
+2. On the other PC, close private windows. In Quick Support select one display, preview it and leave **Entire display** selected for the first test. Confirm consent and choose **Start view-only sharing**.
+3. In Full, choose Direct LAN. Enter the temporary ID or the private IPv4 address shown on the other PC, then choose **Find invitation**. No port is needed.
+4. Compare the displayed fingerprints over a trusted call. Stop immediately on any mismatch. Only after they agree should the host press **Show code** and tell the helper the code by phone. It hides after 30 seconds, on loss of focus or when the invitation is claimed. Showing it again does not extend the invitation. Enter it in Full and choose **Connect with host consent**.
+5. Share for as little time as necessary. **STOP sharing**, closing the sharing app or locking the console ends access. A retry requires a new invitation.
+
+For pointer clicks, choose the entire primary display in **Host** or on the sharing side of **Full**. Enable attended access in Security first. Select **Allow pointer clicks for this invitation** and then start sharing. This choice resets after each invitation. Quick Support is view-only and installs no service or startup task. Full and Host use the same Windows service and cannot be installed side by side.
+
+## Find, verify and join
+
+In Full, select **Direct LAN**. Type at least two characters of a saved computer name or group to see up to three local matches. Exact names rank first, followed by prefix and other matches. Favorites break ties. Notes stay out of the search. Selecting a result fills in the address without contacting it. Choose **Find invitation** only after the other person has started sharing. A saved address grants no permissions.
+
+The temporary ID and code accept 16 characters without separators, or four groups of four separated by hyphens or single spaces. The ID contains only numbers. The one-time code excludes I, O, 0 and 1. A format check only checks the length and allowed characters. Compare all five fingerprint groups by voice before entering the code. **Change invitation** clears the current review. A new attempt needs a new invitation.
+
+## Choose a display
+
+- In **Share this computer**, each display shows its number, size and position. Primary is the initial choice when available. Select the desired card. For more than four displays use the list. Verify the image using **Preview display…**. Windows display labels can vary, so check the picture before sharing.
+- In the preview, return to sharing or choose an area instead. There is no transmission or automatic invitation from a preview. Confirm consent after any change. A different display, a refresh or a new preview resets the previous area and pointer permission.
+- **Run local capture test** checks three real frames of the selected display or area. It uses the same incremental encoder and viewer decoder locally and reports pixel dimensions, total PNG size and elapsed time. It opens no listener and writes no pictures. The separate **Test local screen capture** diagnostic checks the whole primary monitor. Close private windows before either check.
+- A changed or disconnected display requires a fresh invitation. Select **Refresh** and check the cards again. A disappeared choice is never silently replaced. The selection is fixed for the session. Only one monitor is shared at a time. The limit per source display is 8,294,400 pixels, width at most 7680 and height at most 4320, including a display from which an area is selected.
+- On the helper PC in Full, **Copy setup instructions** puts generic guidance on the clipboard. It contains no ID, address or code. The helper decides how to send it.
+
+## Share just an area
+
+1. On the sharing side, choose **Area only** and **Preview and choose area…**. Arrange the desktop first. This takes a local still image of the chosen display. The preview itself is never sent to your helper. Cancel or press Escape to discard it.
+2. Drag a rectangle over the content to share. Keep it smaller than the display and at least 32 × 32 physical pixels. Select **Use this area**. Check its dimensions and position. The preview expires after one minute. An unused selection expires after two minutes.
+3. Confirm consent if prompted, then choose **Share selected area**. The area stays in one place. Anything that moves into it, including notifications, becomes visible. It does not follow a window. Area sharing is always view-only. Stop and select again after a display change. A failed area capture never switches to a wider view.
+
+**Connection review.** A LAN lookup leaves 90 seconds to review the fingerprint and pair. Expiry clears the code, confirmation and result locally. This does not extend the host’s two-minute deadline. New discovery journal entries omit temporary IDs and addresses. The shortcut list can still contain addresses the operator has saved. A reachable address is never a substitute for matching fingerprints.
+
+## In a session
+
+- **Pause screen sharing** stops new screen updates and withdraws pointer permission. The helper's viewer clears when the pause reaches it. Already sent images cannot be recalled. Chat stays open and **Resume view only** sends a fresh screen. **Remove pointer access** lets you keep sharing without pausing. Restoring clicks requires a new session within the approved scope. Use STOP to revoke repeat access.
+- **Chat** sends a single line of up to 240 characters over the paired connection. The app keeps the last 48 messages in memory and allows up to eight pending messages per sender. A queued message is not proof of delivery. URLs stay plain text. The app writes no chat transcript. **Copy text** places one incoming message on your own clipboard. It may remain there or in Windows clipboard history after the call. Remember that anything in the shared picture can be seen by the other person. Keep passwords, codes and sensitive information out of chat.
+- In the viewer, choose **Fit** to see the entire screen or **Actual size** to pan. Use **+** and **−** to zoom, drag the picture, scroll or move around with the overview map. Use **Map** to hide the overview. Choose **Pan** to suppress native pointer clicks. Escape exits full screen. While viewing an unchanged screen without pointer rights, requests slow from 135 ms to 210 ms after 10 unchanged replies and to 320 ms after 30. A change restores the active rate. **Save data** targets 350 ms. Wider viewers show the median and 95th percentile of up to 48 recent timings. Updates per second include confirmations when nothing changed. They do not measure video frame rate.
+- In the desktop viewer, **Hide picture** clears the native picture, hides chat and ends the helper browser view. **Show picture** waits for a new update. The session stays connected. In a window, Escape also hides the picture when chat is closed. Only the host can pause screen transmission.
+- The host can select **STOP sharing** at any time. The timer keeps running through a pause. Starting a new session requires new consent.
+
+## Check a live session
+
+Open **Session details** in Full to see request-to-display timing, the route, the image size and transfer counters. The chart covers up to 48 visible samples. Partial updates may contain several regions. The PNG counter includes only encoded image content. The recent rate uses up to five seconds of delivered data. These figures include confirmations of unchanged images and exclude chat, protocol overhead and file handoffs.
+
+- **Refresh picture** requests a full image on the next regular update. Use it if part of the desktop looks incorrect. A pending request and a three-second cooldown prevent repeated refreshes. It cannot resume a paused host, restore click permission or extend the session.
+- **Copy summary** copies elapsed time, route, update counts, PNG totals and recent timing to the local clipboard. The summary omits names, addresses, codes, fingerprints, files, messages and pixels. A local summary remains available after a call for up to five minutes. Choose **Clear** to remove it sooner. Already copied text can remain on the clipboard.
+- Use the [display test card](docs/M36-SCREEN.html) on the sharing PC for a repeatable check. In the complete Windows download the same page is **Verification/Display-check.html**. Its two numbered corners let you spot a partial update. Its outside labels, color bands and target circles help check cropping, scaling and alignment. It works offline and never starts a connection.
+
+## Local browser companion on the helper PC
+
+1. Pair the two M36 desktop apps first. On the sharing PC, enable **Allow browser view on helper PC** for this session only.
+2. In Full, choose **Browser view**. The default browser on the helper PC opens a single-use local link. Keep Full running. The link must be used within 30 seconds. Do not copy it, bookmark it or send it to anyone.
+3. Choose Fit, Actual size, zoom or full screen in the tab. Enable **Pan** for local dragging without clicks. The tab and the desktop have separate navigation modes. An approved pointer session permits left and right clicks only while the image is current. No chat, file or clipboard interface runs in the tab.
+4. **Refresh** in the tab reloads a complete image from Full on the helper PC. For a fresh image from the host use **Session details → Refresh picture** in Full.
+5. **Hide picture** or Escape clears this browser’s picture. Switching tabs can also hide it. Choose **Show picture** to resume while the tab is still authorized. This leaves the native viewer running. To pause what the host sends, use the host’s pause button.
+6. Choose **End browser tab** in Full or withdraw permission on the host to end the tab’s access. Pausing also withdraws approval. A stale or disconnected view clears. An attached tab that stops communicating for 12 seconds loses access. To end the whole call use **STOP sharing** on the host.
+
+This companion uses an IPv4 loopback listener on the helper PC. It cannot join a session by itself or connect from a different device. A browser, extensions or a local user may retain information they see. Use a trusted browser profile. The managed Hub dashboard remains read-only.
+
+## Exchange a small file
+
+1. Ask the host to **Pause screen sharing**. This ends pointer permission for the rest of the call. In either desktop client open **Files** and select **Choose a file to offer…**.
+2. Only the name, size and checksum go first. Review the sender and file details. **Decline** an unexpected offer. **Accept into memory** allows transfer of the contents and a SHA-256 check.
+3. Choose **Save a copy…** with a new name and the original extension before resuming. The app never overwrites or automatically opens a received file. An unsaved file or pending offer is dropped on resume or disconnect. A file already saved or copied cannot be recalled.
+
+Use one file at a time, 1 byte to 2 MiB, in an ordinary folder on a fixed local disk. Choose UTF-8 .txt or .log, or .png. Use one extension and a short name with English letters, digits, spaces, parentheses, hyphens or underscores. PNG checks cover framing and dimensions only. A matching checksum does not establish that content is safe. Review files for sensitive data and use your normal endpoint protection.
+
+## Compatibility and performance
+
+- With M36 at both ends, the session can negotiate browser view and file handoff. M34 exchanged generated frames and chat with M30, M31, M32 and M33 in both host directions on loopback. Browser and file features require M31 or later. Use M36 on the sharing PC for monitor selection and local picture tests. Earlier releases and mixed-version Windows trials remain unverified.
+- Matching clients use incremental PNG updates. Unchanged images need no new PNG. M36 peers can combine up to 12 non-overlapping regions in one update. Older compatible clients receive a single rectangle. The total encoded image limit remains 4 MiB. A large edit, resize or resume can require a full image. The viewer maintains a composed image for recovery.
+- The local setup panel separates synthetic checks from real monitor capture. The Windows package includes file verification, a short service readiness deadline, rollback logic and a pilot guide.
+
+## Included capabilities
+
+- Desktop navigation, compact layouts, dark and light themes, searchable saved computers, favorites and quick actions with Ctrl+K. Device records are local shortcuts. Each connection requires a new identity check.
+- Separate Direct LAN and Managed Hub flows, a live invitation countdown, a visible stop action and cleared stale lookup results when the target changes. Diagnostics contacts an external test endpoint only on request.
+- A single latest-frame slot limits the viewer backlog. The viewer shows actual presentation rate, request-to-display time, image size and fit controls. A held-up or resized image cannot authorize an outdated click.
+- Explicit single-display or area capture. The encoder keeps the pixel grid intact and reduces color depth when necessary to stay below the 4 MiB PNG limit. Very detailed images may appear in grayscale. The viewer accepts up to 8,294,400 pixels within the protocol's dimension limits. There is no video-rate performance guarantee.
+- Managed Hub uses certificate authentication, bounded relay queues, a read-only dashboard, shared ledger snapshots and ordered disconnects. A host sees only its own device. A technician sees enabled hosts in its tenant. Console approval and a one-time code are both required for a managed connection.
+- Short isolated Windows builds, pinned dependencies, NSIS-only setup and verified copying to the output volume. No WiX dependency.
+
+## Build from the complete source
+
+There are no compiled programs in this source directory. The companion Windows package contains unsigned builds cross-compiled with Rust 1.100.1 for x86_64-pc-windows-gnu. They were not compiled with MSVC. The scripts below use the Windows MSVC toolchain and will produce different binaries.
+
+On a Windows x64 build PC, install PowerShell 7.2 or later, Visual Studio Build Tools with the C++ desktop workload and Windows SDK, Rust stable MSVC with rustfmt and Clippy, CMake, NASM and NSIS 3. For Web, install the WASM target and the wasm-bindgen CLI matching Cargo.lock. Python 3.11 or later and pytest run the source regression checks. Use a developer PowerShell with these tools on PATH.
+
+~~~powershell
+rustup target add x86_64-pc-windows-msvc wasm32-unknown-unknown
+rustup component add rustfmt clippy
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+.\Verify-Full-Product.ps1
+.\Build-All-Engineering.cmd
+~~~
+
+For Windows programs alone, run Build-Installer.cmd once. This produces separate installers for Full and Host and a portable Quick Support executable and ZIP. The combined Windows and all-component scripts also assemble the start screen after creating both installers. Building aegis-start in isolation produces a launcher without program hashes, which refuses to launch. The locally built M36-Start kit omits the full archive checks, separate Hub, Web and release evidence. For a single component, use Build-Full.cmd, Build-Host.cmd, Build-QuickSupport.cmd, Build-Hub.cmd or Build-Web.cmd. Build All to generate the Web codec before building its matching Hub. A standalone Hub build without those assets supports native serve only. The three desktop builds share one output directory. Choose the combined Windows build if you need several editions. Archive any previous output before rebuilding.
+
+| Output under dist | Contents |
+| --- | --- |
+| M36-Start | Start-AEGIS.exe, all three editions, an offline guide, the display test card and the manual worksheet |
+| M25-Engineering-Editions | Full, Host, QuickSupport and hash evidence |
+| M27-Rust-Hub-Engineering | Hub and Link |
+| Web | WebAssembly checklist and browser assets |
+
+The historical directory names preserve script compatibility. Cargo.lock is distributed and hashed. It has not been independently reviewed for commercial release. The verified runner copies only files in SOURCE_MANIFEST.json, checks the staged copy, builds under a short temporary path and checks the original tree again. A leftover BUILD_NOT_VALIDATED.txt signals an unsuccessful run. See the reported staging directory for diagnostics.
+
+If your temporary directory is unusually deep, use an existing short, private, non-junction local directory. For example, if D:\Build belongs to your build account, run the following in the same session.
+
+~~~powershell
+$env:AEGIS_BUILD_ROOT = 'D:\Build'
+.\Build-All-Engineering.cmd
+~~~
+
+Use a clean extraction for a verified rebuild. To inspect changes against the original M36 package without writing, run the following from this folder. Preserve your edits separately before using any explicit restore option. A listed Cargo.lock is part of this comparison.
+
+~~~powershell
+python .\Repair-Verified-Source.py --project . --zip D:\Downloads\AEGIS-M36-Windows-x64.zip
+~~~
+
+## Record a Windows trial
+
+Open [the offline worksheet](docs/M36-TRIAL.html) or Verification/Windows-trial.html in the complete download. It records human observations and never starts a connection. Mark untested options Skipped and save the report outside the verified folder. In the full download, choose **Y** after Check-This-PC.cmd to save a local report in your Windows profile. Import each report on the appropriate PC card. Local results remain separate from all manual observations. **Export JSON** saves both, and **Resume trial** previews them before replacing the working copy. Reloading clears unsaved changes. The exported report is unsigned and never grants production approval.
+
+## Verification and scope
+
+Run these in a development checkout. Building the full Rust workspace on Linux requires the normal egui desktop development dependencies.
+
+~~~powershell
+cargo fmt --all -- --check
+cargo test --workspace --locked --all-targets
+cargo clippy --workspace --locked --all-targets -- -D warnings
+python -B -m pytest -q -p no:cacheprovider quality/tests
+cargo run --locked -p aegis-host-engine --release --example frame_cost
+.\quality\Check-M29-BuildTools.ps1
+~~~
+
+The frame_cost example also compares separated 64 × 32 edits in opposite corners with and without grouping. It measures PNG bytes for generated 1080p screens. It excludes capture, transport and decoding. The included integration test enrolls temporary identities, starts a loopback Hub, pairs the inner attended session, verifies three synthetic images byte for byte, checks view-only click refusal, exchanges an approved synthetic file during a pause, resumes and waits for disconnect. It captures no real desktop. Follow [the Windows pilot](docs/M36-PILOT.md) for machine acceptance and [managed setup](docs/M36-HUB.md) for optional enrollment.
+
+The diagnostics service reports remote_ready=false. Its local health result is independent of foreground sharing. The package has not been validated on physical Windows machines. Native installation, display capture, DPI behavior, real pointer delivery, enterprise networking and signing remain open. Logged-out, service-based and secure-desktop control, remote keyboard entry in the GUI, clipboard synchronization, arbitrary file transfer, managed SSO and high availability are not implemented. The local browser companion still needs Full. The standalone index is an offline readiness checklist. The read-only Hub dashboard at the root and the interactive HTML5 Web Client at /web/ are separate.
+
+## Historical documentation
+
+The M35, M34, M33, M32, M31, M30 and M29 pilot and Hub guides and the M28 and older acceptance notes are archived for reference. The [M28 source notes](docs/history/README-M28-HF4.md) preserve the M26 archive notes (superseded) and earlier milestone reports. Old repair scripts, gate evidence and build recipes apply to those earlier versions. Use the M36 instructions above for this tree.
+
+## M36 production endpoint routing addition (2026-12-14)
+
+The Linux production provisioning kit now sets the public Hub origin to
+`https://aegis.securegatewaylabs.com` when that host is supplied, with a direct
+TCP 443 listener (no nonstandard URL port). It remains an isolated pilot kit;
+production acceptance, real Windows client installs and security review are
+outstanding. The offline bootstrap command in the Rust development binary
+retains its 8443 test default; `deploy/web-linux/provision.py` converts the
+exported deployment config to standard HTTPS port 443 before enrollment.
+
+For future Hub address changes, see
+`deploy/endpoint-policy/README.md` and
+`installer/Update-AegisEndpoints.ps1`. Updates are signed, revision-controlled
+and distributed through an authorized configuration-management channel;
+there is **no** automatic live endpoint failover or cloud push in M36.
+
+## M37 security-hardening source candidate (not production verified)
+
+See `docs/M37-PQ-SECURITY-HARDENING.md` for a specific source-level audit,
+mandatory hybrid-only TLS 1.3 on native connections, session API rate limits,
+ML-DSA-87 dual signed endpoint policies, byte-exact dual-signed release manifest,
+private PEM memory cleanup, and the security acceptance gates. This does **not**
+make binaries unrecoverable or hide JavaScript/WASM from client machines.
+The Windows/Ubuntu/Debian builds and true network handshake tests remain open.
+
+## M38 HF3 | Linux x64 server binaries included in the build pipeline
+
+The old Windows `All` command did not create Linux binaries. This source revision adds WSL2-backed **native Linux MUSL** compilation of `aegis-hub` and `aegis-link`, together with the live Web Client codec, and stores the tested archive in `dist/Linux-x64/AEGIS-M38-Linux-x64.tar.gz`. The Linux-only command avoids recompiling Windows editions:
+
+```powershell
+.\Build-Linux.cmd -LinuxDistro Ubuntu
+```
+
+The default `.\Build-Verified-Isolated.cmd` `All` command now includes the Linux kit and fails early if the WSL2 distro/toolchain is missing. See [M38 Linux build instructions](docs/M38-HF3-LINUX-BUILD.md). You must execute the build on a configured Windows + WSL2 or native Linux machine; this source ZIP intentionally **does not** contain prebuilt Linux ELF binaries. All outputs are unsigned engineering artifacts pending publisher signing and live server acceptance.
+
+## M38 HF4 Debian/Ubuntu prerequisite bootstrap
+
+For WSL2 Debian missing `rustup`, run `Setup-Linux.cmd -LinuxDistro Debian` from an extracted, verified source root. For Debian 12, review the upstream installer and opt in with `-AllowUpstreamRustup` if an approved APT Rustup package is unavailable. Then run `Build-Linux.cmd -LinuxDistro Debian`. See `docs/M38-HF4-DEBIAN-SETUP.md` for setup and supply-chain precautions.
+
+## M38 HF5 unified Hub + Web deployment
+
+The compiled Linux kit now includes **`AEGIS-Deploy.sh`**, a single interactive installer for offline issuance, fresh one-pass pilot deployment on encrypted removable issuer storage, existing-export install, and read-only checks. Run `sudo ./AEGIS-Deploy.sh` from the compiled Linux kit root, or copy the standalone HF5 script next to an existing HF4 compiled `.tar.gz` and let the wizard safely extract it. See `DEPLOYMENT.md` in the Linux kit, or `docs/M38-HF5-UNIFIED-DEPLOYMENT.md` in this source. A source ZIP alone cannot install without compiled Linux ELF binaries.
+
+## M38 HF6 new-server Hub and Web deployment
+
+For a NEW Debian/Ubuntu server, build a real Linux x64 kit with the included WSL/Linux build path. Copy the compiled `AEGIS-M38-Linux-x64.tar.gz` and the standalone `AEGIS-M38-HF6-New-Server-Installer.sh` to the Linux VM. Run `sudo bash ./AEGIS-M38-HF6-New-Server-Installer.sh` and select the default **New server** option. The wizard creates and validates the directories and permissions, configures a single `serve-web` process and TCP 443 listener, issues initial certificates in RAM-backed temporary storage, encrypts an offline recovery bundle, and checks the installed service. Move the encrypted CA recovery bundle OFF the server. See `docs/M38-HF6-FRESH-SERVER-DEPLOYMENT.md`. This is an engineering pilot, not a signed production deployment.
+
+## M39 functional audit increment (source only)
+
+See [M39 functionality audit](docs/m39/FUNCTIONALITY_AUDIT.md). The new
+`managed_control/enrollment_agent.py`, `session_policy.py` and `portal_adapter.py`
+are **in-process reference code** with tested tenant/device authorization,
+not live Rust Hub endpoints or Windows agent enrollment. Run the offline
+regression suite and explicit commercial NO-GO gate:
+
+```bash
+python3 -B -m pytest -q managed_control/tests quality/tests/test_m39_release_gate.py
+python3 -B -m quality.m39_release_gate --root . --require-production
+```
+
+The final command is **expected to fail with exit code 3** until all five
+native application/transport/portal/acceptance milestones are implemented,
+compiled, signed and validated. Do not deploy this source as an upgrade.
+
+## M42 development increment (not a production Hub upgrade)
+
+M42 adds an endpoint-sealed Full custom-password authorization **signaling** workflow to the existing isolated M41 Python control laboratory. It includes a signed ephemeral challenge, browser WebCrypto compatibility, local Argon2id verification and audited refusal of replay/expiry/disabled-device attempts. **No Rust relay or Windows edition has been integrated.** See `docs/M42-SEALED-FULL-PASSWORD-PILOT.md`. Do not deploy over an installed AEGIS Hub.
+
+## M51 managed attended relay reliability (engineering source, NO-GO)
+
+M51 introduces automatic P-384-signed device presence renewal for the
+feature-gated `aegis-link managed-attended-relay` controller and Host bridges,
+plus server WebSocket PING/PONG keepalive for healthy idle sessions. This does
+not enable password/unattended desktop, automatic GUI connection flows or
+browser remote control. The legacy certificate-authenticated routes and
+Cargo dependency lockfile remain unchanged. Read
+`M51_MANAGED_RELAY_OPERATIONS.md`, validate the complete `SOURCE_MANIFEST.json`,
+run the native Rust CI checks and maintain the `NO-GO` deployment gate until
+actual encrypted two-Windows-endpoint acceptance has passed. Never replace the
+running public HUB with this experimental source alone.

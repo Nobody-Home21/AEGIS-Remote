@@ -1,0 +1,52 @@
+name: AEGIS M46 native managed session integration gates
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  hub-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Python source contracts and previous password protocol
+        run: |
+          python3 -m pip install pytest cryptography pyyaml
+          python3 -B tools/verify_linux_source.py --root .
+          python3 -B -m pytest -q quality/tests/test_m46_native_managed_signaling.py quality/tests/test_m45_native_quick.py quality/tests/test_m44_native_host_full.py quality/tests/test_m43_native_managed_contract.py managed_control/tests/test_m42_password.py managed_control/tests/test_m42_browser.py
+      - name: Native compiler, unit tests, warnings and optimized binaries
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked -p aegis-hub --all-targets
+          cargo clippy --locked -p aegis-hub --all-targets -- -D warnings
+          cargo build --locked --release -p aegis-hub --bin aegis-hub --bin aegis-link
+          test -x target/release/aegis-hub
+          test -x target/release/aegis-link
+      - name: Security release boundary
+        run: |
+          python3 -B tools/m46_release_gate.py --root .
+  windows-clients:
+    runs-on: windows-2025
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Windows native source and security checks
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          cargo check --locked -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          cargo test --locked -p aegis-hub -p aegis-service -p aegis-ui --all-targets
+          cargo clippy --locked -p aegis-hub -p aegis-service -p aegis-ui --all-targets -- -D warnings
+          cargo build --locked --release -p aegis-ui --bin aegis-remote --bin aegis-host --bin aegis-quicksupport
+          if (-not (Test-Path target/release/aegis-remote.exe)) { throw 'Full binary missing' }
+          if (-not (Test-Path target/release/aegis-host.exe)) { throw 'Host binary missing' }
+          if (-not (Test-Path target/release/aegis-quicksupport.exe)) { throw 'Quick binary missing' }

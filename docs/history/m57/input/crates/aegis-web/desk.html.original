@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AEGIS Remote · Computers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23123c5d'/%3E%3Cpath d='M10 29 20 9 30 29' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/web/desk.css">
+</head>
+<body>
+<svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-brand" viewBox="0 0 40 40"><rect width="40" height="40" fill="#123c5d" rx="11" stroke="none"/><path d="M10 29 20 10 30 29" stroke="white" stroke-width="3.8"/><path d="M17 25h6" stroke="#73e4d4" stroke-width="3.2"/></symbol>
+<symbol id="i-pc" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="13.5" rx="2.3"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9.4 9.4 0 1 1 .3 7M12 7v5l3 2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.4 2.4 4.7-5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 1.8M12 17h.01"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-15-3m-1 7a8.3 8.3 0 0 0 15 3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-view" viewBox="0 0 24 24"><path d="M1.5 12Q12-3.5 22.5 12 12 27.5 1.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-pointer" viewBox="0 0 24 24"><path d="m4 3 16 9-7 1.5L10 21z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2zM8 10h8m-8 4h5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 19v-3m5 3v-7m5 7V9m5 10V5" stroke-width="3"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="m3 3 18 18M6 6q-3 2-5 6 6 9 14 7M10 5q7-1 13 7-1 3-3 4M10 10a3 3 0 0 0 4 4"/></symbol>
+</svg>
+<noscript>Enable JavaScript and WebAssembly in a trusted browser to connect.</noscript>
+<div id="home">
+<header><div class="wrap top">
+<div class="brand"><i data-svg="brand"></i><span>AEGIS <em>Remote</em></span></div>
+<nav aria-label="Workspace"><button id="computers" aria-current="page"><i data-svg="pc"></i>Computers</button><button id="activity"><i data-svg="history"></i>Activity</button></nav>
+<div class="actions"><button id="theme" class="icon" title="Switch theme" aria-label="Switch theme"><i data-svg="moon"></i></button><button id="guide" class="icon" title="Connection guide" aria-label="Connection guide"><i data-svg="help"></i></button>
+<button class="profile" id="account" aria-label="Identity and security"><b id="avatar">…</b><span><strong id="alias">Connecting</strong><small id="tenant">Technician</small></span></button></div>
+</div></header>
+<main class="wrap">
+<div class="intro"><div><h1 id="title">Computers</h1><p id="subtitle">Select a computer to see its available access mode.</p></div>
+<div class="row"><span id="updated"></span><button class="secondary" id="refresh"><i data-svg="refresh"></i>Refresh</button></div></div>
+<div id="notice" hidden role="status"></div>
+<section id="browse" aria-label="Computer directory">
+<div class="card directory">
+<div class="tools"><label class="search"><i data-svg="search"></i><input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Name or support ID" aria-label="Search by name or support ID"><kbd>/</kbd></label>
+<div id="filters" class="group" aria-label="Availability"><button id="all" aria-pressed="true">All</button><button id="online" aria-pressed="false">Online</button><button id="offline" aria-pressed="false">Offline</button></div></div>
+<div class="labels computer"><span>Computer</span><span>Support ID</span><span>Status</span><span></span></div>
+<div id="list" aria-live="polite"><p class="empty">Loading enrolled computers…</p></div>
+<div class="pages"><span id="count"></span><div class="row"><button id="prev" class="icon" aria-label="Previous page" disabled><i data-svg="more"></i></button><span id="page"></span><button id="next" class="icon" aria-label="Next page" disabled><i data-svg="more"></i></button></div></div>
+</div>
+<aside id="details" class="card">
+<div class="art">
+<svg viewBox="0 0 370 142" aria-hidden="true">
+<defs><linearGradient id="frame" x2="1" y2="1"><stop stop-color="#5192b3"/><stop offset=".4" stop-color="#285477"/><stop offset="1" stop-color="#173555"/></linearGradient>
+<linearGradient id="glass" x2=".75" y2="1"><stop stop-color="#104472"/><stop offset=".55" stop-color="#1875ac"/><stop offset="1" stop-color="#93efe3"/></linearGradient>
+<linearGradient id="ribbon" x2=".25" y2="1"><stop stop-color="#8ffaea"/><stop offset=".5" stop-color="#28c1cf"/><stop offset="1" stop-color="#096799"/></linearGradient>
+<clipPath id="display"><rect x="116" y="20" width="138" height="79" rx="5"/></clipPath></defs>
+<g fill="none" stroke="#70aecd" opacity=".5"><ellipse cx="185" cy="120" rx="103" ry="13"/><ellipse cx="185" cy="120" rx="135" ry="19" stroke-dasharray="2 6"/><path d="M0 54h72l13 13h30m137 14h29l12 12h90M0 96h60l17-17h26m163-24h25l21-21h61M64 34h46"/></g>
+<g fill="#50a7c7"><circle cx="72" cy="54" r="3"/><circle cx="293" cy="93" r="3"/><circle cx="64" cy="34" r="2"/><circle cx="312" cy="34" r="2"/></g>
+<ellipse cx="185" cy="122" rx="71" ry="6" fill="#659dbc" opacity=".35"/>
+<path d="M164 102h42l4 16h19v4h-88v-4h19z" fill="url(#frame)"/><rect x="109" y="13" width="152" height="93" rx="10" fill="url(#frame)"/>
+<g clip-path="url(#display)"><rect x="116" y="20" width="138" height="79" fill="url(#glass)"/>
+<path d="M110 69Q141 84 174 40T262 26V110H110Z" fill="url(#ribbon)"/>
+<path d="M110 91C187 100 199 6 264 51V110H110Z" fill="#0e679a"/>
+<path d="M108 83Q153 105 199 63T265 69V116H110Z" fill="url(#ribbon)"/>
+<path d="M115 96Q160 77 187 83T258 54" stroke="#b6ffff" fill="none" opacity=".65"/></g>
+<circle cx="245" cy="94" r="21" fill="#008777" stroke="white" stroke-width="4"/><path d="m236 94 6 6 12-13" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</div>
+<div class="inside"><div class="between"><h2 id="selected">Select a computer</h2><span class="status" id="availability"></span></div><code id="support"></code>
+<div id="accessKind" class="status"></div><fieldset id="mode"><legend>Session access</legend>
+<label><input name="access" type="radio" id="view" checked><i data-svg="view"></i>View only</label>
+<label><input name="access" type="radio" id="pointer"><i data-svg="pointer"></i>View &amp; click</label>
+</fieldset>
+<p id="permission"></p>
+<button id="ask" class="primary" disabled><span id="askText">Request session</span><i data-svg="arrow"></i></button>
+<div class="footnote"><i data-svg="shield"></i><span id="requirement">The host must approve this request.</span></div>
+</div></aside></section>
+<section class="card" id="timeline" hidden><div class="labels event"><span>Computer</span><span>Requested</span><span>Access</span><span>Outcome</span></div><div id="entries"></div></section>
+<footer><button id="security"><i data-svg="shield"></i>Certificate authenticated<i data-svg="more"></i></button><span>AEGIS Web · M36 pilot</span></footer>
+</main></div>
+<dialog id="info" aria-labelledby="infoTitle"><div class="between"><h2 id="infoTitle"></h2><button class="icon" id="closeInfo" aria-label="Close"><i data-svg="close"></i></button></div><div id="explain"></div></dialog>
+<dialog id="join" aria-labelledby="joinTitle"><div class="between"><span class="label" id="step">Step 1 of 2</span><span id="wait" class="status"></span></div>
+<h2 id="joinTitle">Waiting for approval</h2><strong id="target"></strong><p id="joinNote" role="status"></p>
+<form id="pair" hidden autocomplete="off"><code id="pin"></code>
+<label class="tick" id="verifyTick"><input id="match" type="checkbox" required>I compared all five groups with the host by phone.</label>
+<label id="codeLabel" for="code">One-time code</label><input id="code" type="password" disabled required maxlength="19" spellcheck="false" autocapitalize="characters" autocomplete="one-time-code" placeholder="16 characters">
+<button class="primary" id="connect" disabled><i data-svg="lock"></i>Connect securely</button></form>
+<button id="cancel" class="secondary">Cancel request</button></dialog>
+<section id="session" hidden aria-label="Remote session">
+<div class="bar"><div class="row"><i data-svg="brand"></i><strong id="viewName"></strong><span id="scope"></span></div>
+<div class="row"><span id="clock"></span><button id="end" class="danger"><i data-svg="close"></i>End session</button></div></div>
+<div id="work"><div id="stage"><div id="viewport"><canvas width="1" height="1" aria-label="Shared display" id="screen" hidden></canvas></div><div id="veil" role="status"><h2 id="veilTitle"></h2><p id="veilNote"></p><button class="secondary" id="show" hidden>Show picture</button></div></div>
+<aside id="panel" hidden><div class="between"><h2 id="panelTitle">Session chat</h2><button id="closePanel" class="icon" aria-label="Close panel"><i data-svg="close"></i></button></div>
+<div id="metrics" hidden></div>
+<div id="chat"><div id="notes" role="log" aria-live="polite"></div><p>Messages clear when the session ends.</p>
+<form id="sendNote" autocomplete="off"><input id="message" placeholder="Write a message" maxlength="240" aria-label="Message" spellcheck="false"><button class="primary" aria-label="Send message"><i data-svg="arrow"></i></button></form></div></aside></div>
+<div class="dock">
+<div class="row"><button id="stats" aria-label="Connection details"><i data-svg="bars"></i><span id="latency">Timing</span></button><button id="save" aria-pressed="false">Save data</button></div>
+<div class="row"><button id="minus" class="zoom" aria-label="Zoom out">−</button><button id="fit" title="Fit to window">Fit</button><button id="plus" class="zoom" aria-label="Zoom in">+</button><button id="actual" title="Actual pixel size">1:1</button><button id="pan" aria-pressed="true">Pan</button></div>
+<div class="row"><button id="resync" class="icon" title="Refresh picture" aria-label="Refresh picture"><i data-svg="refresh"></i></button><button class="icon" id="hide" title="Hide picture (Esc)" aria-label="Hide picture"><i data-svg="hide"></i></button><button id="talk" aria-label="Session chat"><i data-svg="chat"></i><span id="unread"></span></button><button id="full" class="icon" aria-label="Toggle full screen" title="Full screen"><i data-svg="full"></i></button></div></div>
+<span id="feedback" hidden role="status"></span></section>
+<script type="module" nonce="__NONCE__">
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const svg=name=>{
+ const ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'), u=document.createElementNS(ns,'use');
+ u.setAttribute('href','#i-'+name);s.setAttribute('aria-hidden','true');s.classList.add('glyph');s.append(u);return s;
+};
+for(const item of document.querySelectorAll('[data-svg]'))item.replaceWith(svg(item.dataset.svg));
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)), clock=()=>performance.now();
+const grouped=id=>String(id).match(/.{1,4}/g)?.join(' ')||'';
+const small=matchMedia('(max-width:760px)');
+let closingSession=false,desk,filter='all',page=0,choice,activity=false,loading=false,CryptoSession,current,refreshSeq=0;
+function notice(message=''){$('notice').hidden=!message;$('notice').textContent=message}
+async function api(path,method='GET',data,keepalive=false){
+ const headers={'X-Aegis-Web':'36'};
+ if(data)headers['Content-Type']='application/json';
+ const r=await fetch('/web/api/'+path,{method,body:JSON.stringify(data),headers,cache:'no-store',redirect:'error',credentials:'same-origin',referrerPolicy:'no-referrer',keepalive,signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw new Error('Request rejected',{cause:r.status});
+ return method==='DELETE'?null:r.json();
+}
+function render(reset=false){
+ const query=$('query').value.trim().toLowerCase();
+ const found=(desk?.devices||[]).filter(d=>(filter==='all'||d.online===(filter==='online'))&&
+ (!query||d.alias.toLowerCase().includes(query)||(/^[\d -]+$/.test(query)&&d.support_id.includes(query.replace(/[ -]/g,'')))));
+ const per=small.matches?4:7,pages=Math.max(1,Math.ceil(found.length/per));
+ page=reset?0:Math.min(page,pages-1);
+ const start=page*per,rows=found.slice(start,start+per);
+ choice=rows.find(d=>d.support_id===choice?.support_id)||rows[0];
+ const list=$('list');list.replaceChildren();
+ if(!rows.length)list.append(el('p',desk?(desk.devices.length?'No matches. Try another name or availability.':'No computers are enrolled for this team.'):'Directory unavailable. Select Refresh to retry.','empty'));
+ for(const d of rows){
+  const b=el('button',null,'computer'),name=el('span',null,'pcname');
+  name.append(svg('pc'),el('b',d.alias));if(d.access_id){const k=svg('lock');k.classList.add('prekey');name.append(k)}
+  b.append(name,el('code',grouped(d.support_id)),el('span',d.online?'Online':'Offline','status'+(d.online?' on':'')),svg('more'));
+  b.title=d.alias+(d.access_id?' · Unattended access':'');b.setAttribute('aria-pressed',d===choice);
+  b.onclick=()=>{choice=d;render();const row=$('list').querySelector('[aria-pressed=true]');row.focus({preventScroll:true});if(small.matches)$('details').scrollIntoView({block:'nearest'})};
+  list.append(b);
+ }
+ $('count').textContent=found.length?(start+1)+'–'+(start+rows.length)+' of '+found.length:'0 computers';
+ $('page').textContent=page+1+' / '+pages;$('prev').disabled=page===0;$('next').disabled=page+1>=pages;
+ for(const b of $('filters').children)b.setAttribute('aria-pressed',b.id===filter);
+ $('selected').textContent=choice?.alias||'No selection';
+ $('availability').textContent=choice?(choice.online?'Online':'Offline'):'';
+ $('availability').classList.toggle('on',!!choice?.online);
+ $('support').textContent=choice?'ID  '+grouped(choice.support_id):'Select a computer to continue.';
+ const managed=!!choice?.access_id;
+ $('accessKind').textContent=!choice?.web?'':managed?'Unattended · preauthorized':'Attended · local approval';
+ $('askText').textContent=managed?'Connect unattended':'Request session';
+ $('requirement').textContent=managed?'Your certificate and device key are required.':'The host must approve this request.';
+ $('pointer').disabled=managed&&!choice.unattended_pointer;
+ $('mode').disabled=!choice?.web;$('view').checked=true;scope();
+}
+function scope(){
+ $('ask').disabled=!choice?.web||!!current||closingSession||loading||!CryptoSession;
+ $('permission').textContent=!choice?'Search by name or support ID.':!choice.online?'Ask the host to open AEGIS and connect to this Hub.':!choice.web?'This host needs the M36 desktop client for browser sessions.':
+ choice.access_id?($('pointer').checked?'The owner permits left and right clicks. Clicks start off.':'View the approved primary display and chat without an on-site approver.'):
+ $('pointer').checked?'Request left and right clicks. Typing, clipboard and file transfer stay off.':'See the shared screen and chat. Mouse and keyboard input stay off.';
+}
+function historyList(){
+ const list=$('entries');list.replaceChildren();
+ for(const r of desk?.recent||[]){
+  const row=el('div',null,'event'),result=el('div',null,'row'),label={pending:'Pending',revoked:'Closed',denied:'Declined',expired:'Expired',host_approved_transport_only:'Approved'}[r.phase];
+  result.append(el('b',label||'Ended'));
+  if(['pending','host_approved_transport_only'].includes(r.phase)){
+   const b=el('button','Close','secondary');b.onclick=async()=>{b.disabled=true;try{await api('sessions/'+r.id,'DELETE');await refresh()}catch{notice('Could not confirm closure. Refresh Activity.');b.disabled=false}};
+   result.append(b);
+  }
+  const pc=el('div');pc.append(el('b',desk.devices.find(d=>d.support_id===r.support_id)?.alias||'Computer'),el('code',grouped(r.support_id)));
+  row.append(pc,el('span',new Date(r.created_at).toLocaleString()),el('span',(r.unattended?'Unattended · ':'')+(r.pointer?'View & click':'View only')),result);list.append(row);
+ }
+ if(!list.children.length)list.append(el('p','No Web requests to show.','empty'));
+}
+async function refresh(clear=true){
+ if(current||loading)return;
+ const seq=++refreshSeq;loading=true;$('refresh').disabled=true;scope();if(clear)notice();
+ try{
+  const next=await api('desk');
+  if(!CryptoSession){const mod=await import('./codec.js');await mod.default();CryptoSession=mod.BrowserCrypto}
+  if(seq!==refreshSeq)return;
+  desk=next;desk.devices.sort((a,b)=>Number(b.web)-Number(a.web)||Number(b.online)-Number(a.online)||a.alias.localeCompare(b.alias));
+  $('alias').textContent=desk.alias;$('tenant').textContent=desk.tenant+' · Technician';
+  $('avatar').textContent=desk.alias.split(/[ ._-]+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  $('updated').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ }catch{
+  desk=null;$('updated').textContent='Offline';$('avatar').textContent='—';$('alias').textContent='Disconnected';$('tenant').textContent='Check identity';
+  notice('Unable to load the secure workspace. Check your technician certificate, connection and Web assets, then refresh.');
+ }finally{
+  loading=false;$('refresh').disabled=false;render();historyList();
+ }
+}
+function openTab(isHistory){
+ activity=isHistory;$('browse').hidden=activity;$('timeline').hidden=!activity;
+ $('title').textContent=activity?'Activity':'Computers';document.title='AEGIS Remote · '+$('title').textContent;
+ $('subtitle').textContent=activity?'Your 40 most recent Web requests, in local time. Approval alone does not confirm a connection.':'Select a computer to see its available access mode.';
+ $('computers').removeAttribute('aria-current');$('activity').removeAttribute('aria-current');$(activity?'activity':'computers').setAttribute('aria-current','page');
+ refresh();
+}
+$('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');$('theme').setAttribute('aria-pressed',dark)};
+$('computers').onclick=()=>openTab(false);$('activity').onclick=()=>openTab(true);
+$('refresh').onclick=()=>refresh();$('query').oninput=()=>render(true);
+$('filters').onclick=e=>{if(e.target.tagName==='BUTTON'){filter=e.target.id;render(true)}};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};small.onchange=()=>render(true);
+$('mode').onchange=scope;
+function info(guide){
+ $('infoTitle').textContent=guide?'Connect with consent':'Technician identity';
+ const text=guide?['Unattended access requires a device key issued by the host owner for your exact certificate. Never send this key to the Hub or through chat. For attended help follow these steps.','1. Select an online M36 computer and request only the access you need.','2. Call the host using a trusted number. Have them verify your identity and requested access before approving.','3. Compare all five fingerprint groups. Enter the code they read aloud. Stop if anything differs.','4. Clicks require explicit approval and start disabled. Switch Pan to Click to enable them. Escape hides the picture. A new connection needs fresh approval.']:
+ [desk?desk.alias+' · '+desk.tenant:'No active directory', 'Your certificate key (SHA-256)',desk?.fingerprint||'Unavailable','Use a managed browser profile. Close it when finished. Browser certificates can remain selected across tabs.','This Hub serves the Web app and authenticates both endpoints. Pairing uses a separate session key. Never share a private key or a one-time code in chat.'];
+ $('explain').replaceChildren(...text.map((x,i)=>el(!guide&&i===2?'code':'p',x)));$('info').showModal();
+}
+$('guide').onclick=()=>info(true);$('account').onclick=$('security').onclick=()=>info(false);$('closeInfo').onclick=()=>$('info').close();
+function requireActive(c){if(!c||c!==current)throw new Error('Closed')}
+function assert(ok){if(!ok)throw new Error('Invalid response')}
+const remaining=c=>Math.max(0,Math.ceil(Math.min(c.until-clock(),c.wall-Date.now())/1000));
+function deadline(c,seconds,shorten=false){
+ const n=seconds*1000;
+ c.until=Math.min(shorten?c.until:Infinity,clock()+n);c.wall=Math.min(shorten?c.wall:Infinity,Date.now()+n);
+}
+async function revoke(id,leaving=false){
+ if(!id)return true;
+ try{await api('sessions/'+id,'DELETE',null,leaving);return true}catch{return false}
+}
+async function end(c,message,leaving=false){
+ if(!c||current!==c)return;
+ current=null;closingSession=true;clearInterval(c.timer);clearTimeout(c.toast);c.gen++;c.tap=null;c.pending=[];
+ c.link?.close();c.codec?.disconnect();c.codec?.free();c.codec=null;
+ $('pair').reset();$('code').value='';$('pin').textContent='';$('message').value='';$('notes').replaceChildren();$('metrics').replaceChildren();
+ $('join').close();$('feedback').hidden=true;$('panel').hidden=true;$('session').hidden=true;
+ $('screen').hidden=true;$('screen').width=$('screen').height=1;$('home').hidden=false;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ notice(message);$('ask').disabled=true;
+ const revoked=await revoke(c.id,leaving);closingSession=false;
+ if(!leaving&&!current){if(!revoked)notice(message+' Hub closure unconfirmed. Refresh Activity when connected.');refresh(false)}
+}
+function receipt(c,r){
+ assert((r.access_id||'')===(c.device.access_id||'')&&/^[a-f0-9]{32}$/.test(r.id)&&r.request_id===c.rid&&r.web_client===true&&r.requested_control===c.pointer&&r.technician_key===desk.fingerprint&&r.tenant===desk.tenant&&r.support_id===c.device.support_id&&/^[a-f0-9]{64}$/.test(r.host_key));
+ if(c.id)assert(c.id===r.id&&c.host===r.host_key&&c.created===r.created_at);
+ c.id=r.id;c.host=r.host_key;c.created=r.created_at;
+}
+$('ask').onclick=async()=>{
+ if(!choice?.web||current||closingSession||loading||!CryptoSession)return;
+ const c=current={device:choice,rid:crypto.randomUUID().replaceAll('-',''),pointer:$('pointer').checked,gen:0,pending:[],after:0,epoch:0,full:true,next:1,pan:true,hidden:false,paused:false,zoom:0,stats:{sent:0,received:0,times:[],images:0,patches:0,still:0},idle:0,unread:0};
+ c.managed=!!c.device.access_id;deadline(c,90);scope();notice();$('target').textContent=c.device.alias+' · '+(c.pointer?'View & click':'View only');
+ $('joinTitle').textContent='Waiting for approval';$('step').textContent='Step 1 of 2';$('joinNote').textContent='Ask the host to check your name and access level before approving.';
+ if(c.managed){$('joinTitle').textContent='Checking authorization';$('joinNote').textContent='Verifying the enrolled computer and your approved access level.'}
+ $('pair').hidden=true;$('wait').textContent='90s';$('join').showModal();
+ c.timer=setInterval(()=>{
+  if(current!==c)return;
+  const left=remaining(c);
+  if(!left){end(c,c.live?'Time limit reached. Request a new session to continue.':'Request timed out. Ask the host to try again.');return}
+  if(c.live){
+   const t=Math.floor((clock()-c.started)/1000);$('clock').textContent=(t>=3600?Math.floor(t/3600)+':':'')+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+   if(c.fresh&&!c.hidden&&!c.paused&&clock()-c.fresh>4500)blank(c,'Checking connection','Waiting for a new full picture.');
+  }else $('wait').textContent=left+'s';
+ },250);
+ try{
+  const body={request_id:c.rid,support_id:c.device.support_id,allow_control:c.pointer,access_id:c.device.access_id||''};
+  let r;
+  try{r=await api('sessions','POST',body)}catch(e){requireActive(c);if(e.cause)throw e;r=await api('sessions','POST',body)}
+  receipt(c,r);if(current!==c){await revoke(c.id);return}
+  while(r.phase==='pending'){await wait(1000);requireActive(c);r=await api('sessions/'+c.id);requireActive(c);receipt(c,r)}
+  if(r.phase!=='host_approved_transport_only'){end(c,r.phase==='denied'?'The host declined this request.':'The request closed before pairing.');return}
+  assert(r.approved_control===c.pointer&&CryptoSession.fingerprint(r.attended_public_key)===r.attended_fingerprint);
+  c.pin=r.attended_public_key;deadline(c,30);
+  $('joinTitle').textContent='Verify the host';$('step').textContent='Step 2 of 2';$('joinNote').textContent='Compare this fingerprint over a trusted phone call. Cancel if any character differs.';
+  $('pin').textContent=grouped(r.attended_fingerprint);$('pin').hidden=c.managed;
+  $('match').checked=false;$('match').disabled=c.managed;$('verifyTick').hidden=c.managed;
+  $('codeLabel').textContent=c.managed?'Device access key':'One-time code';
+  $('code').maxLength=c.managed?180:19;$('code').placeholder=c.managed?'Paste your A36 device key':'16 characters';
+  $('code').disabled=!c.managed;$('connect').disabled=true;$('pair').hidden=false;
+  if(c.managed){
+   $('joinTitle').textContent='Unattended access';$('joinNote').textContent='Use the device key provided by the owner. The browser will verify the pinned host identity before connecting.';
+   $('code').focus();
+  }else $('match').focus();
+ }catch(e){end(c,e.cause===429?'Request limit reached. Wait a minute before retrying.':'Request failed or identity changed. Check Activity before retrying.')}
+};
+$('join').oncancel=e=>{e.preventDefault();$('cancel').click()};
+$('cancel').onclick=()=>end(current,'Request cancelled.');
+const normalized=()=>$('code').value.replace(/[- ]/g,'').toUpperCase();
+function canPair(){if(current?.managed){
+ const parts=$('code').value.trim().split('.');
+ return parts.length===4&&parts[0]==='A36'&&parts[1]===current.device.support_id&&parts[2]===current.device.access_id&&/^[a-f0-9]{64}$/.test(parts[3]);
+}return $('match').checked&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/.test(normalized())}
+$('match').onchange=()=>{$('code').disabled=!$('match').checked;if(!$('match').checked)$('code').value='';else $('code').focus();$('code').oninput()};
+$('code').oninput=()=>{$('connect').disabled=!canPair()};
+// Exactly one outstanding command. Relay chunks can split the 20-byte header anywhere.
+function channel(c,ticket){
+ const socket=new WebSocket('wss://'+location.host+'/web/api/sessions/'+c.id+'/stream',['aegis.v36',ticket]);
+ socket.binaryType='arraybuffer';
+ let pending,opened=false,closing=false;
+ const fail=()=>{if(closing)return;closing=true;if(pending){clearTimeout(pending.timer);pending.reject(new Error('Disconnected'));pending=null}socket.close();if(current===c)end(c,'Connection closed. A new session requires fresh approval.')};
+ socket.onerror=socket.onclose=fail;
+ const send=()=>{if(!pending||!opened)return;try{socket.send(pending.bytes);c.stats.sent+=pending.bytes.length}catch{fail()}};
+ socket.onopen=()=>{if(socket.protocol!=='aegis.v36')return fail();opened=true;send()};
+ socket.onmessage=event=>{
+  try{
+   const p=pending;assert(p&&current===c&&event.data instanceof ArrayBuffer);
+   let part=new Uint8Array(event.data);assert(part.length&&part.length<=262144);c.stats.received+=part.length;
+   if(p.used<20){
+    const n=Math.min(20-p.used,part.length);p.buf.set(part.subarray(0,n),p.used);p.used+=n;part=part.subarray(n);
+    if(p.used<20)return;
+    const header=new DataView(p.buf.buffer),len=header.getUint32(16);
+    assert(header.getUint32(0)===0x41475258&&header.getUint16(4)===1&&header.getUint8(7)===0&&len>0&&len<=p.limit);
+    const buf=new Uint8Array(20+len);buf.set(p.buf);p.buf=buf;
+   }
+   assert(p.used+part.length<=p.buf.length);p.buf.set(part,p.used);p.used+=part.length;
+   if(p.used===p.buf.length){clearTimeout(p.timer);pending=null;p.resolve(p.buf)}
+  }catch{fail()}
+ };
+ return {close:fail,ask(bytes,limit){requireActive(c);assert(!pending&&!closing);return new Promise((resolve,reject)=>{pending={bytes,limit,resolve,reject,buf:new Uint8Array(20),used:0,timer:setTimeout(fail,10000)};send()})}};
+}
+async function command(c,obj){
+ requireActive(c);const b=await c.link.ask(c.codec.seal_command(JSON.stringify(obj)),obj.op==='refresh'?7*1024*1024+16:2048);
+ requireActive(c);return JSON.parse(c.codec.open_response(b));
+}
+$('pair').onsubmit=async event=>{
+ event.preventDefault();const c=current;if(!c?.pin||c.codec||!canPair())return;
+ $('connect').disabled=true;$('pair').hidden=true;$('joinTitle').textContent='Opening secure session';$('joinNote').textContent='Verifying the host key and access grant…';
+ try{
+  c.codec=c.managed?CryptoSession.for_preapproved(c.id,desk.fingerprint,c.device.support_id,c.pin,$('code').value.trim(),c.pointer):CryptoSession.for_web(c.id,desk.fingerprint,normalized(),c.pointer);$('code').value='';
+  const {ticket}=await api('sessions/'+c.id+'/ticket','POST');requireActive(c);assert(/^[a-f0-9]{64}$/.test(ticket));
+  c.link=channel(c,ticket);
+  const hello=await c.link.ask(c.codec.client_hello_frame(),8192);requireActive(c);c.codec.finish_server_frame(hello,c.pin);
+  const proof=await c.link.ask(c.codec.client_key_confirmation_frame(),128);requireActive(c);c.codec.verify_server_key_confirmation(proof);
+  const consent=await c.link.ask(c.codec.client_pairing_proof_frame(),1024);requireActive(c);c.codec.open_response(consent);assert(c.codec.authenticated());
+  let state='alive:attended_lab';
+  for(const name of ['screen_v1','tools_v1','regions_v1']){
+   state+=':'+name;const r=await command(c,{op:'ping'});assert(r.op==='status'&&r.state===state);
+  }
+  requireActive(c);start(c);await stream(c);
+ }catch{end(c,c.live?'Connection ended. Review Activity before trying again.':'Pairing failed. Verify the key or code and request a fresh session.')}
+};
+const canvas=$('screen'),ctx=canvas.getContext('2d',{alpha:false}),viewport=$('viewport');
+function toast(c,message){
+ clearTimeout(c.toast);$('feedback').textContent=message;$('feedback').hidden=false;
+ c.toast=setTimeout(()=>{$('feedback').hidden=true},2800);
+}
+function controls(c){
+ const possible=c.pointer&&!c.hidden&&!c.paused&&!canvas.hidden;
+ if(!possible)c.pan=true;
+ $('pan').disabled=!possible;$('pan').textContent=c.pan?'Pan':'Click';
+ $('pan').title=!possible?'Pointer unavailable':c.pan?'Switch to remote clicks':'Switch to pan';
+ $('pan').setAttribute('aria-pressed',c.pan);canvas.classList.toggle('clickable',!c.pan);
+ $('scope').textContent=c.paused?'Host paused':c.hidden?'Picture hidden':!c.pointer?'View only':c.pan?'Clicks off':'Clicks on';
+ $('save').setAttribute('aria-pressed',!!c.save);$('show').hidden=!c.hidden;$('hide').disabled=!!c.hidden;$('resync').disabled=c.hidden||c.paused;
+}
+function blank(c,title,note){
+ c.gen++;c.fresh=0;c.after=0;c.full=true;c.tap=null;c.press=null;c.idle=0;
+ canvas.hidden=true;canvas.width=canvas.height=1;$('veil').hidden=false;$('veilTitle').textContent=title;$('veilNote').textContent=note;controls(c);
+}
+function start(c){
+ c.live=true;c.started=clock();c.until=Infinity;c.wall=Infinity;$('join').close();$('home').hidden=true;$('viewName').textContent=c.device.alias+(c.managed?' · Unattended':'');
+ $('session').hidden=false;$('clock').textContent='00:00';$('clock').title='Time connected';$('unread').textContent='';$('latency').textContent='Timing';
+ blank(c,'Connected','Waiting for the first picture…');if(document.hidden)hidePicture();
+ $('end').focus();
+}
+function resize(){
+ const c=current;if(!c?.live||canvas.hidden)return;
+ c.scale=c.zoom||Math.min(viewport.clientWidth/canvas.width,viewport.clientHeight/canvas.height);
+ canvas.style.width=Math.max(1,Math.floor(canvas.width*c.scale))+'px';canvas.style.height=Math.max(1,Math.floor(canvas.height*c.scale))+'px';
+}
+new ResizeObserver(resize).observe(viewport);
+function zoom(mult){const c=current;c.zoom=mult===0?0:mult===1?1:Math.min(5,Math.max(.2,(c.scale||1)*mult));resize()}
+$('fit').onclick=()=>zoom(0);$('actual').onclick=()=>zoom(1);$('plus').onclick=()=>zoom(1.25);$('minus').onclick=()=>zoom(.8);
+function hidePicture(){
+ const c=current;if(!c?.live)return;c.hidden=true;$('panel').hidden=true;
+ blank(c,'Picture hidden','The host can still end the session. Clicks are off.');
+}
+$('show').onclick=()=>{const c=current;c.hidden=false;blank(c,'Restoring picture','Waiting for a complete frame.')};
+$('hide').onclick=hidePicture;$('resync').onclick=()=>blank(current,'Refreshing picture','Waiting for a complete frame.');
+$('save').onclick=()=>{const c=current;c.save=!c.save;controls(c);toast(c,c.save?'Reduced refresh rate':'Adaptive refresh rate')};
+$('pan').onclick=()=>{const c=current;c.tap=null;c.press=null;c.pan=!c.pan;controls(c);toast(c,c.pan?'Pan only':'Left and right clicks go to the host')};
+$('end').onclick=()=>end(current,'Session ended.');
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{const c=current;try{if(document.fullscreenElement)await document.exitFullscreen();else await $('session').requestFullscreen()}catch{if(c===current)toast(c,'Full screen unavailable')}};
+function panel(stats){
+ const same=!$('panel').hidden&&$('metrics').hidden!==stats;
+ $('panel').hidden=same;$('metrics').hidden=!stats;$('chat').hidden=stats;
+ $('panelTitle').textContent=stats?'Connection':'Session chat';
+ if(!same&&!stats){current.unread=0;$('unread').textContent='';$('notes').scrollTop=$('notes').scrollHeight;$('message').focus()}
+}
+$('stats').onclick=()=>panel(true);$('talk').onclick=()=>panel(false);$('closePanel').onclick=()=>{$('panel').hidden=true};
+function note(c,text,mine=false){
+ const n=el('div',null,mine?'mine':'theirs');n.append(el('b',mine?'You':'Host'),el('span',text));$('notes').append(n);
+ if($('notes').children.length>48)$('notes').firstChild.remove();$('notes').scrollTop=$('notes').scrollHeight;
+ if(!mine&&($('panel').hidden||$('chat').hidden))$('unread').textContent=String(++c.unread);
+}
+$('sendNote').onsubmit=e=>{
+ e.preventDefault();const c=current,t=$('message').value.trim();
+ if(!c?.live||!t)return;
+ if(c.pending.length>=8||c.hidden){toast(c,'Wait for the connection before sending.');return}
+ if(/[\p{Cc}\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/u.test(t)||new TextEncoder().encode(t).length>768){toast(c,'Use a shorter message without control characters.');return}
+ c.pending.push(t);$('message').value='';
+};
+function timing(c,elapsed){
+ const t=c.stats;t.times.push(Math.round(elapsed));if(t.times.length>60)t.times.shift();
+ const times=[...t.times].sort((a,b)=>a-b),percent=p=>times[Math.ceil(times.length*p)-1];
+ $('latency').textContent=percent(.5)+' ms';
+ if($('panel').hidden||$('metrics').hidden)return;
+ const rows=[['Refresh median',percent(.5)+' ms'],['95th percentile',percent(.95)+' ms'],['Received',(t.received/1024).toFixed(1)+' KiB'],['Sent',(t.sent/1024).toFixed(1)+' KiB'],['Full pictures',t.images],['Partial updates',t.patches],['No change',t.still],['Image',canvas.hidden?'Hidden':canvas.width+' × '+canvas.height]];
+ $('metrics').replaceChildren(...rows.map(([k,v])=>{const d=el('div',null,'between');d.append(el('span',k),el('b',v));return d}),
+ el('p','Last 60 refreshes, including decoding. Bytes count WebSocket payloads in this session.'),el('p','TLS 1.3 · Client certificate\nAES-256-GCM · Paired channel'));
+}
+async function draw(c,s,gen){
+ if(s.kind==='paused'){
+  c.paused=true;c.pointer=false;blank(c,'Host paused','Sharing can resume in view-only mode.');return;
+ }
+ assert(s.index>c.after&&(!s.base||s.base===c.after));
+ c.paused=false;
+ if(s.kind==='unchanged'){
+  assert(!c.full&&s.base);c.idle++;c.stats.still++;
+ }else{
+  assert(s.kind==='image'||s.kind==='regions');
+  const parts=s.kind==='regions'?s.parts:[s];
+  assert(s.width>0&&s.height>0&&s.width*s.height<=3840*2160);
+  if(s.base)assert(!c.full&&canvas.width===s.width&&canvas.height===s.height);
+  else assert(s.kind==='image'&&s.rect.join(',')===[0,0,s.width,s.height].join(','));
+  const patches=[];
+  try{
+   for(const part of parts){
+    const [x,y,w,h]=part.rect;
+    const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(part.data_base64):Uint8Array.from(atob(part.data_base64),ch=>ch.charCodeAt(0));
+    const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+    assert(header.getUint32(0)===0x89504e47&&header.getUint32(4)===0x0d0a1a0a&&header.getUint32(8)===13&&header.getUint32(12)===0x49484452&&header.getUint32(16)===w&&header.getUint32(20)===h&&x+w<=s.width&&y+h<=s.height);
+    const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+    patches.push({bitmap,x,y});assert(bitmap.width===w&&bitmap.height===h);
+    if(c!==current||c.gen!==gen)return;
+   }
+   if(!s.base){canvas.width=s.width;canvas.height=s.height;c.stats.images++}else c.stats.patches++;
+   for(const p of patches)ctx.drawImage(p.bitmap,p.x,p.y);
+   c.idle=0;c.tap=null;c.press=null;c.full=false;canvas.hidden=false;$('veil').hidden=true;resize();
+  }finally{for(const p of patches)p.bitmap.close()}
+ }
+ c.after=s.index;c.fresh=clock();controls(c);
+}
+function clickable(c){return c?.live&&c.pointer&&!c.pan&&!c.hidden&&!c.paused&&!c.full&&!canvas.hidden&&!document.hidden&&clock()-c.fresh<850}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+ const c=current;if(!c?.live||!e.isPrimary||![0,2].includes(e.button))return;
+ canvas.setPointerCapture(e.pointerId);
+ c.press={x:e.clientX,y:e.clientY,sx:viewport.scrollLeft,sy:viewport.scrollTop,button:e.button,start:clock(),gen:c.gen};
+};
+canvas.onpointermove=e=>{
+ const c=current,p=c?.press;if(!p||!e.isPrimary)return;
+ if(c.pan){viewport.scrollLeft=p.sx+p.x-e.clientX;viewport.scrollTop=p.sy+p.y-e.clientY}
+ else if(Math.hypot(p.x-e.clientX,p.y-e.clientY)>5)c.press=null;
+};
+canvas.onpointercancel=()=>{if(current)current.press=null};
+canvas.onpointerup=e=>{
+ const c=current,p=c?.press;if(!p||!e.isPrimary)return;c.press=null;
+ if(!clickable(c)||c.tap||c.acting||p.gen!==c.gen||clock()-p.start>600||e.button!==p.button||Math.hypot(p.x-e.clientX,p.y-e.clientY)>5)return;
+ const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width),y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height);
+ if(x>=0&&y>=0&&x<canvas.width&&y<canvas.height)c.tap={x,y,button:p.button?'right':'left',gen:c.gen,time:clock()};
+};
+async function apply(c){
+ const t=c.tap;c.tap=null;
+ if(!t||!clickable(c)||t.gen!==c.gen||clock()-t.time>700)return;
+ c.acting=true;
+ for(const op of [{op:'pointer',x:t.x,y:t.y},{op:'click',button:t.button}]){
+  if(!clickable(c)||t.gen!==c.gen||clock()-t.time>850)break;
+  const r=await command(c,{...op,frame_index:c.after,input_index:c.next++,generation:1});
+  assert(r.op==='status'&&r.state==='input_applied');
+ }
+ c.acting=false;
+}
+const elapsedTooLong=start=>clock()-start>4500;
+async function stream(c){
+ while(current===c){
+  if(!remaining(c))return end(c,'Session expired.');
+  if(c.hidden){
+   const r=await command(c,{op:'ping'});assert(r.op==='status'&&r.state.endsWith(':regions_v1'));
+   await wait(1800);continue;
+  }
+  if(c.tap)await apply(c);
+  requireActive(c);if(c.hidden)continue;
+  const gen=c.gen,before=clock(),out=c.pending.shift()??null;
+  const r=await command(c,{op:'refresh',after:c.full?0:c.after,note:out,tools:{epoch:c.epoch,regions:true,browser:false,parcel:null}});
+  requireActive(c);assert(r.op==='report'&&r.tools?.regions&&!r.tools.parcel&&r.tools.epoch>=c.epoch);
+  if(r.seconds_left!==65535)deadline(c,r.seconds_left,true);c.epoch=r.tools.epoch;c.pointer=c.pointer&&r.pointer;
+  if(out)note(c,out,true);if(r.note)note(c,r.note);
+  if(c.gen!==gen||c.hidden)continue;
+  if(elapsedTooLong(before)){blank(c,'Checking connection','Waiting for a current picture.');continue}
+  await draw(c,r.screen,gen);requireActive(c);
+  const elapsed=clock()-before;timing(c,elapsed);
+  const target=c.paused?750:c.save?460:c.idle>=30?420:c.idle>=10?260:150;
+  await wait(Math.max(16,target-elapsed));
+ }
+}
+document.onvisibilitychange=()=>{if(document.hidden)hidePicture()};
+document.onkeydown=e=>{
+ if(e.key==='Escape'&&current?.live)hidePicture();
+ if(e.key==='/'&&!current&&!activity&&!$('info').open&&document.activeElement!==$('query')){e.preventDefault();$('query').focus()}
+};
+window.addEventListener('pagehide',()=>{if(current)end(current,'Session ended.',true)});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+refresh();
+</script>
+</body>
+</html>

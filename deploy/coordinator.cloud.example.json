@@ -1,0 +1,10 @@
+{
+  "tenant_id": "example-organization",
+  "mode": "cloud_hosted",
+  "bind": "127.0.0.1:8787",
+  "providers": [],
+  "allowed_relay_hosts": [
+    "relay-us.example.org"
+  ],
+  "enrolled_devices": []
+}

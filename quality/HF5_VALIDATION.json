@@ -1,0 +1,17 @@
+{
+  "G0_to_G7_production_release": "NO_GO",
+  "basis": "cumulative HF4 source",
+  "cause": "cargo fmt --all -- --check produced Rustfmt diffs and exit code 1",
+  "formatting_executable_here": false,
+  "hotfix": "HF5",
+  "matched_change_segments": 298,
+  "matched_rust_source_files": 23,
+  "notes": "Use bundled Windows Rustfmt repair script to apply *all* formatting and check it with the installed toolchain. Formatting and Python checks are not compiled Rust tests.",
+  "parsed_rustfmt_diff_headers": 280,
+  "python_test_count": 180,
+  "source_contract_tests": "180/180 passed using python -m pytest -q quality/tests",
+  "user_log_source": "HF3 COMPLETE_SOURCE, first diff block truncated",
+  "version": "3.6.0",
+  "windows_cargo_build_verified": false,
+  "windows_remote_control_verified": false
+}

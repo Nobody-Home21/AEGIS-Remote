@@ -1,0 +1,453 @@
+--- a/crates/aegis-hub/src/bin/aegis-link.rs
++++ b/crates/aegis-hub/src/bin/aegis-link.rs
+@@ -202,6 +202,7 @@
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ struct ManagedIntent {
+     id: String,
++    request_id: String,
+     requester: String,
+     target: String,
+     scope: String,
+@@ -242,18 +243,22 @@
+ #[cfg(feature = "experimental-managed-relay")]
+ fn managed_intent(value: &serde_json::Value) -> Result<ManagedIntent> {
+     let id = managed_text(value, "id")?;
++    let request_id = managed_text(value, "request_id")?;
+     let requester = managed_text(value, "requester_id")?;
+     let target = managed_text(value, "target_id")?;
+     let scope = managed_text(value, "scope")?;
+-    ensure!(valid_request_id(id) && valid_support_id(requester) &&
++    ensure!(valid_request_id(id) && valid_request_id(request_id) &&
++        valid_support_id(requester) &&
+         valid_support_id(target) && requester != target &&
+         matches!(scope, "view" | "pointer") && managed_text(value, "access_mode")? == "attended" &&
+-        value.get("endpoint_password_checked").and_then(serde_json::Value::as_bool) == Some(false),
++        value.get("endpoint_password_checked").and_then(serde_json::Value::as_bool) == Some(false) &&
++        value.get("remote_control_authorized").and_then(serde_json::Value::as_bool) == Some(false),
+         "managed intent has invalid identity, scope or authentication mode");
+     let expires_at = chrono::DateTime::parse_from_rfc3339(managed_text(value, "expires_at")?)?
+         .with_timezone(&chrono::Utc);
+     ensure!(expires_at > chrono::Utc::now(), "managed request already expired");
+-    Ok(ManagedIntent { id: id.to_owned(), requester: requester.to_owned(),
++    Ok(ManagedIntent { id: id.to_owned(), request_id: request_id.to_owned(),
++        requester: requester.to_owned(),
+         target: target.to_owned(), scope: scope.to_owned(), expires_at })
+ }
+ 
+@@ -264,11 +269,14 @@
+ 
+ #[cfg(feature = "experimental-managed-relay")]
+ async fn managed_controller_workflow(config: &Path, support: &str, pointer: bool,
+-                                     listen: &str) -> Result<()> {
++                                     listen: &str, viewer: Option<(&Path, &str)>) -> Result<()> {
+     let me = managed_identity(config, true)?;
+     ensure!(valid_support_id(support) && support != me.device_id,
+         "target must be a separate enrolled Support ID");
+     managed_loopback(listen, false)?;
++    if let Some((path, pin)) = viewer {
++        aegis_hub::managed_relay::validate_attended_viewer(path, pin)?;
++    }
+     // Refresh signed presence before creating a request so the subsequent
+     // relay may attach without depending on any other foreground command.
+     aegis_hub::managed_client::heartbeat(config).await?;
+@@ -281,7 +289,10 @@
+         intent.id, intent.scope);
+     println!("Inner attended viewer must verify the Host key, one-time code, and local consent.");
+ 
+-    let result = tokio::select! {
++    // M55: signed presence now continues through the *approval wait*, not
++    // only after a WebSocket is attached. Ctrl+C still cancels the request.
++    let result = aegis_hub::managed_relay::with_verified_presence(config, async {
++        tokio::select! {
+         biased;
+         _ = tokio::signal::ctrl_c() => Err(anyhow::anyhow!("operator cancelled managed session")),
+         outcome = async {
+@@ -313,9 +324,15 @@
+                 tokio::time::sleep(Duration::from_secs(2)).await;
+             }
+             println!("Host approval received. Local encrypted viewer bridge: {listen}");
+-            aegis_hub::managed_relay::controller(config, &intent.id, listen).await
++            if let Some((path, pin)) = viewer {
++                aegis_hub::managed_relay::controller_verified_viewer(
++                    config, &intent.id, listen, path, pin).await
++            } else {
++                aegis_hub::managed_relay::controller(config, &intent.id, listen).await
++            }
+         } => outcome,
+-    };
++        }
++    }).await;
+     // Cancellation is best-effort; the server additionally detects socket
+     // teardown and marks consumed sessions final. Never claim it succeeded.
+     if let Err(error) = aegis_hub::managed_client::cancel_attended(config, &intent.id).await {
+@@ -325,26 +342,49 @@
+ }
+ 
+ #[cfg(feature = "experimental-managed-relay")]
++async fn managed_foreground_approval(prompt: String) -> Result<String> {
++    // Do not run std::io::stdin().read_line() on the Tokio executor: a slow
++    // human prompt can starve the signed presence watchdog and Ctrl+C.
++    // A plain OS thread is intentionally detached on cancellation so Tokio's
++    // runtime shutdown cannot wait indefinitely for a blocked stdin read.
++    let (sender, receiver) = tokio::sync::oneshot::channel();
++    std::thread::Builder::new().name("aegis-attended-consent".into())
++        .spawn(move || {
++            let _ = sender.send(confirm(&prompt));
++        })?;
++    receiver.await.context("foreground consent reader terminated")?
++}
++
++#[cfg(feature = "experimental-managed-relay")]
+ async fn managed_host_workflow(config: &Path, forward: &str) -> Result<()> {
+     let me = managed_identity(config, false)?;
+     managed_loopback(forward, true)?;
+     aegis_hub::managed_client::heartbeat(config).await?;
+-    let mut last_presence = tokio::time::Instant::now();
+     let mut seen = std::collections::HashMap::<String, tokio::time::Instant>::new();
+     println!("Foreground attended LAB host {}, forwarding ONLY to {forward}.", me.device_id);
+     println!("Keep the independently authenticated Host sharing window open; Ctrl+C ends serving.");
++    // M55: continuous signed renewal, even while an operator is reviewing a
++    // foreground request. A single failed pending-poll must not kill serving.
++    aegis_hub::managed_relay::with_verified_presence(config, async {
++    let mut poll_failures = 0_u8;
+     loop {
+         tokio::select! {
+             biased;
+             _ = tokio::signal::ctrl_c() => return Ok(()),
+             _ = tokio::time::sleep(Duration::from_secs(3)) => {},
+         }
+-        if last_presence.elapsed() >= Duration::from_secs(20) {
+-            aegis_hub::managed_client::heartbeat(config).await?;
+-            last_presence = tokio::time::Instant::now();
+-        }
+         seen.retain(|_, seen_at| seen_at.elapsed() < Duration::from_secs(180));
+-        let response = aegis_hub::managed_client::pending_attended(config).await?;
++        let response = match aegis_hub::managed_client::pending_attended(config).await {
++            Ok(value) => { poll_failures = 0; value }
++            Err(error) => {
++                poll_failures = poll_failures.saturating_add(1);
++                if poll_failures >= 5 {
++                    return Err(error.context("five consecutive signed pending-poll failures"));
++                }
++                eprintln!("Managed request poll failed ({poll_failures}/5); retrying");
++                continue;
++            }
++        };
+         let requests = response.get("requests").and_then(serde_json::Value::as_array)
+             .context("managed pending response lacks requests array")?;
+         ensure!(requests.len() <= 20, "unexpected oversized pending response");
+@@ -367,13 +407,35 @@
+             println!("\nRequest {} from {} scope {} expires {}",
+                 intent.id, intent.requester, intent.scope, intent.expires_at);
+             let expected = format!("APPROVE {}", intent.id);
+-            let answer = confirm(&format!("Type '{expected}' for signaling consent; any other input DENIES: "))?;
++            // This is a JOIN deadline, not an active-session time limit.
++            // On timeout exit the foreground workflow: the detached stdin
++            // reader must not compete with a later request's consent prompt.
++            let remaining = (intent.expires_at - chrono::Utc::now())
++                .to_std().unwrap_or_default();
++            if remaining <= Duration::from_secs(12) {
++                let _ = aegis_hub::managed_client::decide_attended(config, &intent.id, false).await;
++                continue;
++            }
++            let answer = tokio::select! {
++                biased;
++                _ = tokio::time::sleep(remaining - Duration::from_secs(12)) => {
++                    let _ = aegis_hub::managed_client::decide_attended(config, &intent.id, false).await;
++                    anyhow::bail!("approval window elapsed; restart foreground Host before another request");
++                },
++                _ = tokio::signal::ctrl_c() => {
++                    let _ = aegis_hub::managed_client::decide_attended(config, &intent.id, false).await;
++                    return Ok(());
++                }
++                response = managed_foreground_approval(
++                    format!("Type '{expected}' for signaling consent; any other input DENIES: ")) => response?,
++            };
+             let approve = answer == expected;
+             if approve {
+                 // Re-fetch the exact signed request after the human prompt.
+                 // Consent to stale or substituted requests MUST fail closed.
+                 aegis_hub::managed_client::heartbeat(config).await?;
+-                last_presence = tokio::time::Instant::now();
++                ensure!(chrono::Utc::now() + chrono::Duration::seconds(12) < intent.expires_at,
++                    "insufficient attended join time after operator consent");
+                 let current = aegis_hub::managed_client::attended_status(config, &intent.id).await?;
+                 ensure!(same_managed_intent(&intent, &managed_intent(&current)?) &&
+                     current.get("phase").and_then(serde_json::Value::as_str) == Some("pending"),
+@@ -406,6 +468,7 @@
+             // becoming an unattended service or silently auto-approving.
+         }
+     }
++    }).await
+ }
+ 
+ async fn run() -> Result<()> {
+@@ -419,8 +482,16 @@
+             let listen = optional(&args, "-listen", "127.0.0.1:34930");
+             ensure!(confirm("ATTENDED LAB ONLY. Type LAB to request an approved session: ")? == "LAB",
+                 "explicit foreground LAB confirmation required");
++            let viewer_path = args.iter().any(|v| v == "-viewer-exe");
++            let viewer_hash = args.iter().any(|v| v == "-viewer-sha256");
++            ensure!(viewer_path == viewer_hash,
++                "-viewer-exe requires -viewer-sha256 and vice versa");
++            let viewer = if viewer_path {
++                Some((argument(&args, "-viewer-exe")?, argument(&args, "-viewer-sha256")?))
++            } else { None };
+             return managed_controller_workflow(Path::new(&config), &support,
+-                args.iter().any(|v| v == "-pointer"), &listen).await;
++                args.iter().any(|v| v == "-pointer"), &listen,
++                viewer.as_ref().map(|(p, sha)| (Path::new(p), sha.as_str()))).await;
+         }
+         #[cfg(feature = "experimental-managed-relay")]
+         "managed-attended-serve" => {
+@@ -573,6 +644,8 @@
+     fn request() -> serde_json::Value {
+         json!({
+             "id": "0123456789abcdef0123456789abcdef",
++            "request_id": "abcdef0123456789abcdef0123456789",
++            "remote_control_authorized": false,
+             "requester_id": "1111111111111111",
+             "target_id": "2222222222222222",
+             "scope": "view",
+@@ -597,6 +670,9 @@
+         forged["endpoint_password_checked"] = json!(true);
+         assert!(managed_intent(&forged).is_err());
+         forged = baseline.clone();
++        forged["remote_control_authorized"] = json!(true);
++        assert!(managed_intent(&forged).is_err());
++        forged = baseline.clone();
+         forged["scope"] = json!("admin");
+         assert!(managed_intent(&forged).is_err());
+         forged = baseline.clone();
+@@ -617,6 +693,9 @@
+         approved["scope"] = json!("pointer");
+         assert!(!same_managed_intent(&expected, &managed_intent(&approved).unwrap()));
+         approved = baseline.clone();
++        approved["request_id"] = json!("11111111111111111111111111111111");
++        assert!(!same_managed_intent(&expected, &managed_intent(&approved).unwrap()));
++        approved = baseline.clone();
+         approved["target_id"] = json!("3333333333333333");
+         assert!(!same_managed_intent(&expected, &managed_intent(&approved).unwrap()));
+     }
+--- a/crates/aegis-hub/src/managed_relay.rs
++++ b/crates/aegis-hub/src/managed_relay.rs
+@@ -9,8 +9,8 @@
+ use chrono::Utc;
+ use p384::ecdsa::{signature::Signer, Signature};
+ use sha2::{Digest, Sha256};
+-use std::{future::Future, io::Cursor, net::SocketAddr, path::Path,
+-    sync::Arc, time::Duration};
++use std::{future::Future, fs::File, io::{Cursor, Read}, net::SocketAddr,
++    path::Path, process::Stdio, sync::Arc, time::Duration};
+ use tokio::net::{TcpListener, TcpStream};
+ use tokio_rustls::{rustls, TlsConnector};
+ use tokio_rustls::rustls::pki_types::ServerName;
+@@ -121,9 +121,12 @@
+     }
+ }
+ 
+-async fn with_verified_presence<F>(config_path: &Path, activity: F) -> Result<()>
++/// Share a signed-presence watchdog with the request/consent phase as well as
++/// the media phase. A foreground stdin prompt must never starve the lease.
++/// The activity is cancelled if renewal fails beyond the bounded budget.
++pub async fn with_verified_presence<T, F>(config_path: &Path, activity: F) -> Result<T>
+ where
+-    F: Future<Output = Result<()>>,
++    F: Future<Output = Result<T>>,
+ {
+     // Presence is verified BEFORE either end attempts a signed WebSocket
+     // upgrade. Never rely on a separate manual heartbeat shell command.
+@@ -131,7 +134,10 @@
+         crate::managed_client::heartbeat(config_path)).await??;
+     tokio::select! {
+         biased;
+-        result = renew_presence(config_path) => result,
++        result = renew_presence(config_path) => match result {
++            Ok(()) => anyhow::bail!("managed presence supervisor stopped unexpectedly"),
++            Err(error) => Err(error),
++        },
+         result = activity => result,
+     }
+ }
+@@ -149,6 +155,80 @@
+         let socket = connect(config_path, session).await?;
+         let (local, _) = tokio::time::timeout(Duration::from_secs(40), listener.accept()).await??;
+         bridge(socket, local).await
++    }).await
++}
++
++/// Explicit, locally pinned LAB executable. The Hub cannot choose a file or
++/// parameters to execute on the controller. This is a local operator decision;
++/// production binaries will additionally require independent code signing.
++pub fn validate_attended_viewer(path: &Path, sha256_pin: &str) -> Result<()> {
++    ensure!(path.is_absolute(), "attended viewer path must be absolute");
++    let name = path.file_name().and_then(|part| part.to_str()).unwrap_or("");
++    ensure!(matches!(name, "aegis-attended-lab" | "aegis-attended-lab.exe"),
++        "only the local AEGIS attended LAB viewer is permitted");
++    let meta = std::fs::symlink_metadata(path)?;
++    ensure!(meta.is_file() && !meta.file_type().is_symlink() &&
++        meta.len() > 0 && meta.len() <= 128 * 1024 * 1024,
++        "unsafe, empty, or oversized attended LAB binary");
++    #[cfg(unix)]
++    {
++        use std::os::unix::fs::PermissionsExt;
++        ensure!(meta.permissions().mode() & 0o111 != 0 &&
++            meta.permissions().mode() & 0o022 == 0,
++            "local LAB viewer must be executable and not group/world-writable");
++    }
++    ensure!(sha256_pin.len() == 64 && sha256_pin.bytes().all(|c| c.is_ascii_hexdigit()),
++        "explicit 64-hex local viewer SHA-256 pin required");
++    let mut binary = File::open(path)?;
++    let mut digest = Sha256::new();
++    let mut block = [0_u8; 16 * 1024];
++    loop {
++        let len = binary.read(&mut block)?;
++        if len == 0 { break; }
++        digest.update(&block[..len]);
++    }
++    ensure!(hex::encode(digest.finalize()).eq_ignore_ascii_case(sha256_pin),
++        "local LAB viewer SHA-256 differs from operator pin");
++    Ok(())
++}
++
++/// Optional M55 controller-to-viewer handoff. Only a locally chosen, SHA-256
++/// pinned `aegis-attended-lab` binary is launched, with fixed argv and no
++/// shell or remote-supplied executable path. The separate inner host-key and
++/// one-time pairing code prompts still enforce attended E2EE authentication.
++/// A disconnected or failing viewer can never be reported as success.
++pub async fn controller_verified_viewer(
++    config_path: &Path, session: &str, address: &str,
++    viewer_path: &Path, viewer_sha256: &str,
++) -> Result<()> {
++    require_edition(config_path, true)?;
++    let bind: SocketAddr = address.parse()?;
++    ensure!(bind.ip().is_loopback() && bind.port() != 0,
++        "managed viewer bridge must bind loopback only");
++    validate_attended_viewer(viewer_path, viewer_sha256)?;
++    let listener = TcpListener::bind(bind).await?;
++    with_verified_presence(config_path, async {
++        let socket = connect(config_path, session).await?;
++        // Check immediately before spawn as well as before submitting the
++        // signaling request. This does not replace Windows signing/ACLs.
++        validate_attended_viewer(viewer_path, viewer_sha256)?;
++        let mut process = tokio::process::Command::new(viewer_path);
++        process.arg("--client").arg(bind.to_string())
++            .stdin(Stdio::inherit()).stdout(Stdio::inherit())
++            .stderr(Stdio::inherit()).kill_on_drop(true);
++        let mut child = process.spawn()?;
++        let (local, _) = tokio::select! {
++            result = tokio::time::timeout(Duration::from_secs(40), listener.accept()) => result??,
++            status = child.wait() => {
++                anyhow::bail!("local attended viewer exited before connecting: {}", status?);
++            }
++        };
++        let relay_outcome = bridge(socket, local).await;
++        let child_status = tokio::time::timeout(Duration::from_secs(8), child.wait()).await;
++        relay_outcome?;
++        let status = child_status.context("local attended viewer did not terminate after relay close")??;
++        ensure!(status.success(), "local attended viewer did not complete encrypted session");
++        Ok(())
+     }).await
+ }
+ 
+@@ -179,6 +259,41 @@
+     }
+ 
+     #[test]
++    fn viewer_is_explicit_sha256_pinned_and_not_a_symlink_or_arbitrary_program() {
++        use std::fs;
++        use sha2::{Digest, Sha256};
++        let root = std::env::temp_dir().join(format!(
++            "aegis-m55-viewer-{}-{}", std::process::id(),
++            crate::model::fresh_id()));
++        fs::create_dir(&root).expect("temporary test directory");
++        let path = root.join(if cfg!(windows) {"aegis-attended-lab.exe"}
++                             else {"aegis-attended-lab"});
++        let content = b"AEGIS local test binary hash fixture only";
++        fs::write(&path, content).expect("write test fixture");
++        #[cfg(unix)] {
++            use std::os::unix::fs::PermissionsExt;
++            fs::set_permissions(&path, fs::Permissions::from_mode(0o700))
++                .expect("secure executable permissions");
++        }
++        let pinned = hex::encode(Sha256::digest(content));
++        assert!(validate_attended_viewer(&path, &pinned).is_ok());
++        assert!(validate_attended_viewer(&path, &"0".repeat(64)).is_err());
++        assert!(validate_attended_viewer(&path, "invalid").is_err());
++        fs::write(&path, b"tampered").expect("modify test file");
++        assert!(validate_attended_viewer(&path, &pinned).is_err());
++        let impostor = root.join("other-app");
++        fs::write(&impostor, content).expect("write impostor");
++        assert!(validate_attended_viewer(&impostor, &pinned).is_err());
++        #[cfg(unix)] {
++            let linked = root.join("aegis-attended-lab.exe");
++            std::os::unix::fs::symlink(&impostor, &linked).expect("create symlink");
++            assert!(validate_attended_viewer(&linked, &pinned).is_err());
++            fs::remove_file(linked).unwrap();
++        }
++        fs::remove_dir_all(root).expect("clean up test fixture");
++    }
++
++    #[test]
+     fn signed_presence_worker_renews_well_before_server_lease() {
+         assert!(PRESENCE_PERIOD < Duration::from_secs(90));
+         assert!(PRESENCE_FAILURE_BUDGET < Duration::from_secs(90));
+--- a/crates/aegis-attended/src/main.rs
++++ b/crates/aegis-attended/src/main.rs
+@@ -428,6 +428,19 @@
+     println!("No remote input sent by this CLI client. Disconnecting.");
+     client.disconnect()
+ }
++/// M55: a real, explicit localhost port is needed for the managed Host
++/// bridge. The legacy --host-windows-live random-port mode cannot be used
++/// with an independently signed -forward address. Never open a LAN listener.
++fn attended_managed_port(value: &str) -> io::Result<u16> {
++    let port = value.parse::<u16>()
++        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid attended port"))?;
++    if !(34920..=34927).contains(&port) {
++        return Err(io::Error::new(io::ErrorKind::PermissionDenied,
++            "managed attended Host must bind one of the approved local ports 34920-34927"));
++    }
++    Ok(port)
++}
++
+ fn main() {
+     let args: Vec<String> = std::env::args().collect();
+     let localhost = |port: u16| SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port);
+@@ -443,6 +456,8 @@
+             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid port"))
+             .and_then(|p| run_host(localhost(p), None, false, false)),
+         [_, mode] if mode == "--host-windows-live" => run_host(localhost(0), None, true, false),
++        [_, mode, port] if mode == "--host-windows-live-port" => attended_managed_port(port)
++            .and_then(|p| run_host(localhost(p), None, true, false)),
+         [_, mode, addr, ip] if mode == "--host-windows-private-lab" => {
+             parse_addr(addr).and_then(|a| {
+                 ip.parse::<IpAddr>()
+@@ -491,7 +506,7 @@
+             parse_addr(addr).and_then(|a| run_client(a, true, None))
+         }
+         _ => {
+-            eprintln!("Usage:\n  aegis-attended-lab --host\n  aegis-attended-lab --host-port 34920\n  aegis-attended-lab --host-windows-live\n  aegis-attended-lab --client 127.0.0.1:PORT\n  aegis-attended-lab --host-windows-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab RFC1918_HOST_IP:PORT\n  aegis-attended-lab --host-windows-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab-authorized RFC1918_HOST_IP:PORT LOOPBACK_COORDINATOR_IP:PORT PENDING_SESSION_UUID");
++            eprintln!("Usage:\n  aegis-attended-lab --host\n  aegis-attended-lab --host-port 34920\n  aegis-attended-lab --host-windows-live\n  aegis-attended-lab --host-windows-live-port 34920\n  aegis-attended-lab --client 127.0.0.1:PORT\n  aegis-attended-lab --host-windows-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab RFC1918_HOST_IP:PORT\n  aegis-attended-lab --host-windows-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --host-synthetic-private-lab-authorized RFC1918_HOST_IP:PORT RFC1918_CONTROLLER_IP\n  aegis-attended-lab --client-private-lab-authorized RFC1918_HOST_IP:PORT LOOPBACK_COORDINATOR_IP:PORT PENDING_SESSION_UUID");
+             Err(io::Error::new(
+                 io::ErrorKind::InvalidInput,
+                 "invalid arguments",
+@@ -528,3 +543,18 @@
+         assert!(pairing_input_secret("short").is_err());
+     }
+ }
++
++#[cfg(test)]
++mod m55_local_managed_attended_port_tests {
++    use super::attended_managed_port;
++
++    #[test]
++    fn managed_windows_live_host_accepts_only_local_attended_ports() {
++        for port in 34920..=34927 {
++            assert_eq!(attended_managed_port(&port.to_string()).unwrap(), port);
++        }
++        for bad in ["0", "22", "80", "443", "34919", "34928", "65536", "-1", "any"] {
++            assert!(attended_managed_port(bad).is_err(), "invalid port {bad}");
++        }
++    }
++}

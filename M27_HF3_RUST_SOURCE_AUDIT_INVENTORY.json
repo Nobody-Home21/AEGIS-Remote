@@ -1,0 +1,371 @@
+{
+  "milestone": "M27 HF3",
+  "audit_method": "source file enumeration, hash inventory, lexical flags; not semantic proof or native compilation",
+  "rust_source_files": 40,
+  "rust_source_lines": 15901,
+  "inventory": [
+    {
+      "path": "crates/aegis-attended/src/coordinator_api.rs",
+      "line_count": 139,
+      "byte_count": 5113,
+      "sha256": "df07064074679be653315707d0977c02ff27f243567dc6bb9c1ad3ee3ca82fa0",
+      "lexical_flags": {
+        "unwrap(": 2
+      }
+    },
+    {
+      "path": "crates/aegis-attended/src/lib.rs",
+      "line_count": 1652,
+      "byte_count": 59957,
+      "sha256": "0bf56366731f7732d6ec11ca64cc5510d5d7020976109eff50b89f7099e6c073",
+      "lexical_flags": {
+        "unwrap(": 71,
+        "TcpListener::bind": 9
+      }
+    },
+    {
+      "path": "crates/aegis-attended/src/main.rs",
+      "line_count": 512,
+      "byte_count": 20460,
+      "sha256": "2a2225ae8634fef80e36ffdd2a7d6231faf65903c710c55e66bcdbae8561c07b",
+      "lexical_flags": {
+        "expect(": 2,
+        "process::exit(": 1,
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-authorization/src/lib.rs",
+      "line_count": 559,
+      "byte_count": 20806,
+      "sha256": "001c0b13626faf33d7d7a4d3b8dbb6c01b795ad40916d72c19f459195b942374",
+      "lexical_flags": {
+        "unwrap(": 10
+      }
+    },
+    {
+      "path": "crates/aegis-browser-session/src/lib.rs",
+      "line_count": 497,
+      "byte_count": 19934,
+      "sha256": "15ac8bbfc17a79a673ad7af0344269d581325abded96d54b696aa43950ae3b26",
+      "lexical_flags": {
+        "unwrap(": 1
+      }
+    },
+    {
+      "path": "crates/aegis-common/src/host_profile.rs",
+      "line_count": 133,
+      "byte_count": 5020,
+      "sha256": "3187ff0ea9097c83ff0027b3d7ef59647827485f014fa77c11a136943b76cd42",
+      "lexical_flags": {
+        "unwrap(": 6
+      }
+    },
+    {
+      "path": "crates/aegis-common/src/lib.rs",
+      "line_count": 743,
+      "byte_count": 26784,
+      "sha256": "a3a409e7f9f2396fe31a6a56ce476f8efec33d41e36a5c86caa53ced3b84616f",
+      "lexical_flags": {
+        "unwrap(": 35
+      }
+    },
+    {
+      "path": "crates/aegis-common/src/workspace.rs",
+      "line_count": 346,
+      "byte_count": 14415,
+      "sha256": "e9b48a4ee58ddb4d5d4708053fe41179f0648e6851a6e1d2dd4c83bd4b85087b",
+      "lexical_flags": {
+        "unwrap(": 17
+      }
+    },
+    {
+      "path": "crates/aegis-coordinator/src/lib.rs",
+      "line_count": 882,
+      "byte_count": 33945,
+      "sha256": "6fd71241567f6cf1698eb254bb3631e69fc7d4d61a42f32eb9bf4497b0df6d7b",
+      "lexical_flags": {
+        "unwrap(": 5,
+        "expect(": 2
+      }
+    },
+    {
+      "path": "crates/aegis-coordinator/src/main.rs",
+      "line_count": 90,
+      "byte_count": 4318,
+      "sha256": "1bb743a030f3976cc4752f32baf234c0481d61bf25724bf2bef1407f5e427787",
+      "lexical_flags": {
+        "expect(": 8,
+        "process::exit(": 1,
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-coordinator/src/store.rs",
+      "line_count": 448,
+      "byte_count": 17081,
+      "sha256": "4a6991d28a37cb7bb20967d00c9df35092cdc079e512dd164d65f53bb782df7d",
+      "lexical_flags": {
+        "unwrap(": 36
+      }
+    },
+    {
+      "path": "crates/aegis-coordinator/tests/m17_authorized_attended.rs",
+      "line_count": 444,
+      "byte_count": 15748,
+      "sha256": "883f2103203585150f67f6feee3c3c7464cface7df6163b595af2acb09ce81e4",
+      "lexical_flags": {
+        "unwrap(": 40,
+        "TcpListener::bind": 5
+      }
+    },
+    {
+      "path": "crates/aegis-crypto/src/lib.rs",
+      "line_count": 471,
+      "byte_count": 16259,
+      "sha256": "f96e45a5f44b4490043ae4cf3f750ca10b3dd638312d1097327290a82b937f35",
+      "lexical_flags": {
+        "unwrap(": 17
+      }
+    },
+    {
+      "path": "crates/aegis-host-engine/src/lib.rs",
+      "line_count": 448,
+      "byte_count": 15507,
+      "sha256": "5bfd98b67aae7043f2386b0c93add237c6553502c131d38c87445f215382a66c",
+      "lexical_flags": {
+        "unsafe": 1,
+        "unwrap(": 9
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/bin/aegis-hub.rs",
+      "line_count": 72,
+      "byte_count": 3577,
+      "sha256": "b6f4bd6bac2946da91324985ddae1bff1ee46dab40513509df0a27f4904e6c4d",
+      "lexical_flags": {
+        "process::exit(": 1
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/bin/aegis-link.rs",
+      "line_count": 183,
+      "byte_count": 9584,
+      "sha256": "9be6682ae184c568137bd4271722adbb694b2985f6794a99ea3b007cc9a3e2ec",
+      "lexical_flags": {
+        "process::exit(": 1
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/client.rs",
+      "line_count": 261,
+      "byte_count": 11196,
+      "sha256": "e7fdd2a392b1aeaa9d9fc9c3f761c6c4858a9a199f0a7d907f757f00f866de9c",
+      "lexical_flags": {
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/ledger.rs",
+      "line_count": 400,
+      "byte_count": 17115,
+      "sha256": "7b904f235321a81abd13fbf17885b0a24292b75ee2d374560b769f208b4408e5",
+      "lexical_flags": {
+        "unsafe": 1,
+        "expect(": 23
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/lib.rs",
+      "line_count": 14,
+      "byte_count": 489,
+      "sha256": "f85d16c21cd8a8e96d78feb788e562458339aa8b4c8d8b6e0767938f6972f92b",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-hub/src/model.rs",
+      "line_count": 332,
+      "byte_count": 15114,
+      "sha256": "5371376d25928483cc2df33620878943f0e5dba5cf7d857f4f57d7beb0dc96f0",
+      "lexical_flags": {
+        "expect(": 9
+      }
+    },
+    {
+      "path": "crates/aegis-hub/src/pki.rs",
+      "line_count": 362,
+      "byte_count": 16160,
+      "sha256": "cb1269b8707fc94445e2160c036057eba4eefce069dd445cc897264b3fb5ebf2",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-hub/src/server.rs",
+      "line_count": 753,
+      "byte_count": 36825,
+      "sha256": "a7d5aeabf5f54ebe95b744b7537682d8657cd6ac8119acd9a88f14481e783e2e",
+      "lexical_flags": {
+        "expect(": 5,
+        "TcpListener::bind": 1,
+        "TlsAcceptor": 2
+      }
+    },
+    {
+      "path": "crates/aegis-hub/tests/rust_hub_mtls.rs",
+      "line_count": 213,
+      "byte_count": 13111,
+      "sha256": "326e98d5febe8480c19084c53095c49a82478fc7af99a8cffcdd71ab04307263",
+      "lexical_flags": {
+        "expect(": 71,
+        "TcpListener::bind": 4
+      }
+    },
+    {
+      "path": "crates/aegis-hub/tests/rust_only_policy.rs",
+      "line_count": 37,
+      "byte_count": 1656,
+      "sha256": "9123b08454e2276185b3fd25bbda6f09289506ac180d1d0f3e022695c879484f",
+      "lexical_flags": {
+        "expect(": 2
+      }
+    },
+    {
+      "path": "crates/aegis-lan/src/lib.rs",
+      "line_count": 265,
+      "byte_count": 12549,
+      "sha256": "0f27d17e6b5e5490088238cea64aefa9aef3e54ec4d0e250632c751c2b7d6af4",
+      "lexical_flags": {
+        "unwrap(": 9,
+        "expect(": 2,
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-pairing/src/lib.rs",
+      "line_count": 149,
+      "byte_count": 5545,
+      "sha256": "464a6b8acfd9152e51a07c423642155b250c13a2ee76ed38a8de80ef71996739",
+      "lexical_flags": {
+        "unwrap(": 7
+      }
+    },
+    {
+      "path": "crates/aegis-relay/src/lib.rs",
+      "line_count": 201,
+      "byte_count": 7046,
+      "sha256": "d14c4237109fb0f71ee3cfa2949dec65db412dd8a074124b3b1d806fe4c6663e",
+      "lexical_flags": {
+        "unwrap(": 14,
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-service/src/main.rs",
+      "line_count": 377,
+      "byte_count": 14218,
+      "sha256": "2ebf30306aa5688b3f11d71beca1ec454a9c251b6cc5382257036e51f4fe3d10",
+      "lexical_flags": {
+        "process::exit(": 5,
+        "TcpListener::bind": 2
+      }
+    },
+    {
+      "path": "crates/aegis-session-client/src/lib.rs",
+      "line_count": 118,
+      "byte_count": 4309,
+      "sha256": "bde466ef3a876fda31cf15799ae8d0ac97d9f2821eb9d111f775644f3bd0d63b",
+      "lexical_flags": {
+        "unwrap(": 1,
+        "TcpListener::bind": 1
+      }
+    },
+    {
+      "path": "crates/aegis-session-client/src/main.rs",
+      "line_count": 16,
+      "byte_count": 570,
+      "sha256": "be5f8bfddf3fd0fa836ac42916aa6eae878378210e4d2fcd5f35c58ed3646838",
+      "lexical_flags": {
+        "process::exit(": 2
+      }
+    },
+    {
+      "path": "crates/aegis-session/src/lib.rs",
+      "line_count": 419,
+      "byte_count": 13613,
+      "sha256": "8054a16c992715f98fc972a7c70bdf544e6f63c49982d8a16203794a09f77657",
+      "lexical_flags": {
+        "unwrap(": 13
+      }
+    },
+    {
+      "path": "crates/aegis-tray/src/main.rs",
+      "line_count": 205,
+      "byte_count": 6658,
+      "sha256": "7fef3c7ef7b36fa49535e9056cd9027c5e0c8df89f83a3c9b50c08ef8fc261a2",
+      "lexical_flags": {
+        "unsafe": 2,
+        "expect(": 1
+      }
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/desktop.rs",
+      "line_count": 7,
+      "byte_count": 186,
+      "sha256": "068a686856b7b53a29042f0d45b8cfb0fed3fdc972534282f3a93740de15bed7",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/host.rs",
+      "line_count": 7,
+      "byte_count": 183,
+      "sha256": "566d1de87fe955633f7b5ead0b1c724751a1bc2e32fef236e120856136b0e362",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/quick.rs",
+      "line_count": 7,
+      "byte_count": 191,
+      "sha256": "23659110654bbd3c5b7196597b87bfcb7ecceb62891c55f1036e4a613433afc8",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-ui/src/bin/viewer_lab.rs",
+      "line_count": 584,
+      "byte_count": 23201,
+      "sha256": "a719a4d0777d206593bfe35c8d33c06383c571d493d51247a97f98b2de01569f",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-ui/src/lan_ui.rs",
+      "line_count": 279,
+      "byte_count": 13967,
+      "sha256": "3d88d532ac1a09db41c7613b47e5819efcbd5d3ef9f5cd5fb510b4728d5eb2e7",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-ui/src/lib.rs",
+      "line_count": 2767,
+      "byte_count": 143823,
+      "sha256": "3f1dfb3915d827b65396d65eac255680bac646ff8be72bd13259e3e3b9bbc353",
+      "lexical_flags": {
+        "expect(": 1
+      }
+    },
+    {
+      "path": "crates/aegis-web/src/lib.rs",
+      "line_count": 113,
+      "byte_count": 6437,
+      "sha256": "7a9f9abbc2de32f6c35db2bae0af206b2cc2a275b47de7a2c13931ba89e67ab4",
+      "lexical_flags": {}
+    },
+    {
+      "path": "crates/aegis-wire/src/lib.rs",
+      "line_count": 396,
+      "byte_count": 12594,
+      "sha256": "b1361e45b90fdd84094a32c8c1f2746e07c6457d9b750b64fe2c12c539a0759e",
+      "lexical_flags": {
+        "unwrap(": 9,
+        "expect(": 2
+      }
+    }
+  ]
+}
