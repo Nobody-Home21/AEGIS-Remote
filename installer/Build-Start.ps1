@@ -41,7 +41,7 @@ try {
     if ($LASTEXITCODE -ne 0) {throw 'Start screen compilation failed.'}
     $app = Join-Path $stage 'Start-AEGIS.exe'
     [IO.File]::Copy((Join-Path $env:CARGO_TARGET_DIR "$target/release/aegis-start.exe"),$app,$false)
-    if ((Get-Item -LiteralPath $app).VersionInfo.FileVersion -ne '3.6.0.66') {throw 'Unexpected start screen version.'}
+    if ((Get-Item -LiteralPath $app).VersionInfo.FileVersion -ne '3.6.0.67') {throw 'Unexpected start screen version.'}
     $check = Start-Process -FilePath $app -ArgumentList '--verify-only' -PassThru
     if (-not $check.WaitForExit(30000)) {
         if (-not $check.HasExited) { $check.Kill() }
@@ -56,7 +56,7 @@ try {
     }
     $guides = Join-Path $stage 'docs'
     [void][IO.Directory]::CreateDirectory($guides)
-    foreach ($guide in @('M66-TEAM.md','M66-ACCESS.md','M66-HUB.md')) {
+    foreach ($guide in @('M67-TEAM.md','M67-ACCESS.md','M67-HUB.md')) {
         Copy-Item -LiteralPath (Join-Path (Join-Path $root 'docs') $guide) -Destination (Join-Path $guides $guide) -ErrorAction Stop
     }
     $verification = Join-Path $stage 'Verification'
@@ -74,4 +74,4 @@ try {
     $env:RUSTFLAGS = $originalRustFlags
     foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name,$old[$name],'Process') }
 }
-Write-Host 'The M66 start screen and all three programs were verified.'
+Write-Host 'The M67 start screen and all three programs were verified.'

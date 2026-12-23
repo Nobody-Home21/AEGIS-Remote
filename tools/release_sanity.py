@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed M66 quality audit: source, Rust Hub, native Rust, WASM, release gates.
+"""Fail-closed M67 quality audit: source, Rust Hub, native Rust, WASM, release gates.
 
 A source-contract PASS is *never* production or two-machine acceptance.
 Invoked by CI and available locally on Windows with Python 3.11+.
@@ -97,7 +97,7 @@ def validate_static_boundaries() -> list[str]:
     build=(ROOT / 'installer/Build-Web.ps1').read_text()
     if 'wasm32-unknown-unknown' not in build or 'clippy' not in build or '-D warnings' not in build:
         issues.append('WASM build is missing strict browser compilation gate')
-    workflow=(ROOT / '.github/workflows/m66.yml').read_text()
+    workflow=(ROOT / '.github/workflows/m67.yml').read_text()
     if 'cargo check --keep-going --locked --target wasm32-unknown-unknown' not in workflow:
         issues.append('CI has no explicit target-specific browser compilation step')
     nsi=(ROOT / 'installer/AEGIS-Engineering-Setup.nsi').read_text()
@@ -139,7 +139,7 @@ def go_version_secure(version: str) -> bool:
 
 
 def main() -> int:
-    parser=argparse.ArgumentParser(description='AEGIS M66 read-only build and security sanity checks; NEVER approves production')
+    parser=argparse.ArgumentParser(description='AEGIS M67 read-only build and security sanity checks; NEVER approves production')
     parser.add_argument('--mode',choices=['source','full'],default='source',help='full requires native Rust, wasm target and reviewed Cargo.lock')
     parser.add_argument('--output',default='',help='Output directory for audit JSON, Markdown and per-step logs')
     args=parser.parse_args()
@@ -169,7 +169,7 @@ def main() -> int:
     record('Source security and edition invariants','PASS' if not issues else 'FAIL', 'invariants verified' if not issues else '; '.join(issues))
     manifest_issues=check_manifest()
     record('Manifest SHA-256','PASS' if not manifest_issues else 'FAIL', 'all recorded files match' if not manifest_issues else '; '.join(manifest_issues))
-    command('M66 source inventory',[sys.executable,'-B','tools/verify_m66.py'],timeout=120)
+    command('M67 source inventory',[sys.executable,'-B','tools/verify_m67.py'],timeout=120)
     command('Python source regression tests',[sys.executable,'-B','-m','pytest','-p','no:cacheprovider','-q','quality/tests'],timeout=600)
     # The production runtime is Rust-only from M27. Go is not a prerequisite.
     product_go = sorted(str(p.relative_to(ROOT)) for suffix in ('*.go','go.mod','go.sum') for p in ROOT.rglob(suffix))
@@ -227,7 +227,7 @@ def main() -> int:
     )
     release['gates']['G0']['status']=g0
     (out/'verification.json').write_text(json.dumps(release,indent=2,sort_keys=True)+'\n',encoding='utf-8')
-    lines=[f'# AEGIS M66 audit — {args.mode}', '',
+    lines=[f'# AEGIS M67 audit — {args.mode}', '',
            '**Commercial release: NO-GO.**', '',
            f'Checks: {passed} PASS; {failed} FAIL; {notrun} not run or not verified.', '',
            '| Gate | Status | Requirement |','|---|---|---|']

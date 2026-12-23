@@ -188,7 +188,7 @@ impl AegisApp {
                         let result=if matches!(self.transport_test.result,Some(Ok(_))){"PASS"}else{"FAIL"};
                         let service=if self.edition==Edition::QuickSupport{"Not required"}else{self.service_text()};
                         let route=if self.transport_test.route==Some(true){"found"}else{"not found"};
-                        ui.ctx().copy_text(format!("AEGIS M66 / {mode} / Local pairing and transfer {result} / Private route {route} / Diagnostics {service} / Real screen and two-PC connection unverified"));
+                        ui.ctx().copy_text(format!("AEGIS M67 / {mode} / Local pairing and transfer {result} / Private route {route} / Diagnostics {service} / Real screen and two-PC connection unverified"));
                         self.transport_test.copied=true;
                     }
                 });

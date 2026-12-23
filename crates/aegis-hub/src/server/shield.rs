@@ -2,6 +2,7 @@
 //! Protect new admissions only. Stop, logout, consent and existing streams stay usable.
 use super::*;
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 const MIN: Duration = Duration::from_secs(60);
 const BAN: Duration = Duration::from_secs(600);
 const FAILURES: usize = 5;
@@ -59,6 +60,11 @@ impl Peer {
     }
 }
 pub(super) struct Shield {
+    pub(super) database: crate::geo::Database,
+    // In-memory counters only. No IP or path is emitted in public diagnostics.
+    blocked: AtomicU64,
+    observed: AtomicU64,
+    invalid: AtomicU64,
     peers: Arc<Mutex<HashMap<IpAddr, Peer>>>,
     ledger: Arc<Ledger>,
 }
@@ -95,9 +101,16 @@ impl Shield {
             })?;
         }
         Ok(Self {
+            database: Default::default(),
+            blocked: Default::default(),
+            observed: Default::default(),
+            invalid: Default::default(),
             peers: Arc::new(Mutex::new(peers)),
             ledger,
         })
+    }
+    pub(super) fn counts(&self) -> Value {
+        json!({"blocked":self.blocked.load(Ordering::Relaxed),"observed":self.observed.load(Ordering::Relaxed),"invalid":self.invalid.load(Ordering::Relaxed)})
     }
     pub(super) async fn policy(&self, ip: IpAddr) -> Value {
         let retry = self
@@ -226,7 +239,47 @@ pub(super) async fn inspect(
 ) -> ApiResult<Response> {
     let ip = ip.to_canonical();
     let path = req.uri().path();
-    let auth = matches!(path, "/team/login" | "/team/bind" | "/team/manage");
+    // This middleware covers the console, desktop APIs, static assets, and
+    // websocket handshakes. Only shutdown operations and local probes are exempt.
+    let safety = (req.method() == "POST" && matches!(path, "/team/logout" | "/v1/team/unlink"))
+        || (req.method() == "DELETE"
+            && (path.starts_with("/web/api/sessions/") || path.starts_with("/v1/sessions/")))
+        || (ip.is_loopback()
+            && req.method() == "GET"
+            && matches!(path, "/healthz" | "/livez" | "/readyz"));
+    if !safety {
+        let snapshot = state
+            .ledger
+            .snapshot()
+            .map_err(|_| ApiError::unavailable())?;
+        if let Some(p) = &snapshot.geo {
+            if !p.permitted(state.database.lookup(ip)) {
+                if p.enforce {
+                    state.blocked.fetch_add(1, Ordering::Relaxed);
+                    return Ok((
+                        StatusCode::FORBIDDEN,
+                        [
+                            ("cache-control", "no-store"),
+                            ("x-content-type-options", "nosniff"),
+                            ("strict-transport-security", "max-age=31536000"),
+                            (
+                                "content-security-policy",
+                                "default-src 'none'; frame-ancestors 'none'",
+                            ),
+                            ("connection", "close"),
+                        ],
+                        "Access denied by this Hub’s network policy. Contact the administrator.",
+                    )
+                        .into_response());
+                }
+                state.observed.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+    let auth = matches!(
+        path,
+        "/team/login" | "/team/bind" | "/team/manage" | "/team/geo"
+    );
     let start = matches!(path, "/web/api/sessions" | "/v1/sessions");
     let protected = auth || start;
     if protected {
@@ -235,6 +288,7 @@ pub(super) async fn inspect(
         }
     }
     if malformed(&req) {
+        state.invalid.fetch_add(1, Ordering::Relaxed);
         let blocked = if protected {
             state.check(ip, false, true, false).await?
         } else {

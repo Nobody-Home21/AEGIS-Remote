@@ -45,7 +45,7 @@ try {
     if (-not (Test-Path -LiteralPath $uninstallReg)) { throw 'Add/Remove Programs uninstall registration missing.' }
     $registered = Get-ItemProperty -LiteralPath $uninstallReg
     $mainPath = Join-Path $installDir $mainBinary
-    if ($registered.DisplayVersion -ne '3.6.0.66' -or
+    if ($registered.DisplayVersion -ne '3.6.0.67' -or
         (Get-Item -LiteralPath $mainPath).VersionInfo.FileVersion -ne $registered.DisplayVersion -or
         $registered.DisplayIcon -ne ('"' + $mainPath + '",0')) { throw 'Installed display version or icon mismatch.' }
     $record.install = 'PASS'

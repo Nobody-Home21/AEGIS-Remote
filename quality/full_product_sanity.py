@@ -1,4 +1,4 @@
-"""M66 full-distribution source manifest and stale-crypto audit.
+"""M67 full-distribution source manifest and stale-crypto audit.
 
 Advisory inspection only; *not* native compilation, Clippy, security
 certification, signing, or a guarantee that remote-control features work.
@@ -64,12 +64,12 @@ def check(root: Path) -> list[str]:
     except (UnicodeError, OSError, ValueError) as exc:
         return [f'invalid source manifest: {exc}']
     files = data.get('files')
-    if (not isinstance(files,dict) or data.get('milestone')!='M66'
+    if (not isinstance(files,dict) or data.get('milestone')!='M67'
         or data.get('application_runtime_language')!='Rust workspace, Python Assist reference, browser JavaScript'
         or data.get('cargo_lock_included') is not True or data.get('commercial_approval') is not False
-        or files.get('Cargo.lock')!='a80ea865e7b57f787058751ae78943ca369c20c93e58631a93af0f0068dc0d43' or hashlib.sha256('\n'.join(sorted(files)).encode()).hexdigest()!='003c18f9254c1b2aebf79225d5ee87129989228d5e25ac6b510299d4b9f58e88'):
-        return ['unexpected or incomplete M66 full-product source manifest']
-    for name in REQUIRED+['assist/hub.py','assist/web/app.mjs','assist/web/admin.mjs','tools/verify_m66.py']:
+        or files.get('Cargo.lock')!='a80ea865e7b57f787058751ae78943ca369c20c93e58631a93af0f0068dc0d43' or hashlib.sha256('\n'.join(sorted(files)).encode()).hexdigest()!='0134462d9dbaf3020fa9a1b37ef6f5db45c5c44d0e8c38f9cdd16b930768578f'):
+        return ['unexpected or incomplete M67 full-product source manifest']
+    for name in REQUIRED+['assist/hub.py','assist/web/app.mjs','assist/web/admin.mjs','tools/verify_m67.py']:
         if name not in files:
             errors.append(f'unlisted product component: {name}')
     for name, expected in sorted(files.items()):
@@ -109,7 +109,7 @@ def main() -> int:
     if errors:
         return 1
     count = len(json.loads((root / 'SOURCE_MANIFEST.json').read_text())['files'])
-    print(f'PASS: complete AEGIS M66 distribution with {count} verified SHA-256 entries. Hub TLS provider checked. Native Windows tests still required.')
+    print(f'PASS: complete AEGIS M67 distribution with {count} verified SHA-256 entries. Hub TLS provider checked. Native Windows tests still required.')
     return 0
 
 

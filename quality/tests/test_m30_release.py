@@ -15,11 +15,11 @@ def test_metadata_checks_survive_windows_and_unix_line_endings():
     pattern = re.search(r"Matches\(\$source, '([^']+)'\)", script).group(1)
     for newline in ("\r\n", "\n"):
         assert len(re.findall(pattern, nsi.replace("\n", newline))) == 8
-    assert '"FileVersion" "3.6.0.66"' in nsi
-    assert "FileVersion -ne '3.6.0.66'" in script
-    assert "FILEVERSION 3,6,0,66" in read("crates/aegis-ui/build.rs")
-    assert "AEGIS ${PRODUCT_EDITION} M66 remote support - engineering build" in nsi
-    assert "AEGIS $edition M66 remote support - engineering build" in script
+    assert '"FileVersion" "3.6.0.67"' in nsi
+    assert "FileVersion -ne '3.6.0.67'" in script
+    assert "FILEVERSION 3,6,0,67" in read("crates/aegis-ui/build.rs")
+    assert "AEGIS ${PRODUCT_EDITION} M67 remote support - engineering build" in nsi
+    assert "AEGIS $edition M67 remote support - engineering build" in script
 
 
 def test_service_probe_precedes_shortcuts_and_failure_rolls_back():

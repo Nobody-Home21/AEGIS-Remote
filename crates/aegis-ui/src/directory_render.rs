@@ -7,8 +7,21 @@ use std::collections::HashMap;
 #[test]
 fn desktop_directory_layout() {
     for (w, h, page, dark) in [
+        (1280, 760, "full", false),
+        (932, 625, "remote", false),
+        (1050, 720, "host", false),
+        (640, 520, "host-small", false),
+        (760, 730, "quick", false),
+        (480, 440, "quick-small", false),
+        (640, 520, "minimum", false),
+        (980, 680, "settings", false),
+        (640, 520, "settings-small", false),
+        (936, 625, "saved", false),
         (1120, 690, "computers", false),
         (932, 625, "compact", false),
+        (932, 625, "dpi-125", false),
+        (932, 625, "dpi-150", false),
+        (932, 625, "dpi-200", false),
         (680, 550, "narrow", false),
         (1100, 710, "night", true),
         (1100, 710, "home", false),
@@ -20,9 +33,25 @@ fn desktop_directory_layout() {
         app.message.clear();
         app.show_computers();
         app.directory.hub = true;
-        if page == "home" {
+        if matches!(page, "home" | "remote") || page.starts_with("settings") {
             app.view = View::Remote;
         }
+        if page.starts_with("host") {
+            app.edition = Edition::Host;
+            app.view = View::Remote;
+        }
+        if page.starts_with("quick") {
+            app.edition = Edition::QuickSupport;
+            app.view = View::Remote;
+        }
+        if page.starts_with("settings") {
+            app.show_settings = true;
+            app.settings_section = super::SettingsSection::Security;
+        }
+        if page == "saved" {
+            app.directory.saved = true;
+        }
+
         if page != "empty" {
             let d = &mut app.directory;
             d.tenant = "Harbor".into();
@@ -51,16 +80,25 @@ fn desktop_directory_layout() {
             }
             d.own.clone_from(&d.rows[5].id);
         }
+        let scale = match page {
+            "dpi-125" => 1.25,
+            "dpi-150" => 1.5,
+            "dpi-200" => 2.0,
+            _ => 1.0,
+        };
         let ctx = egui::Context::default();
         let mut atlas = HashMap::<TextureId, ColorImage>::new();
-        for i in 0..4 {
-            let mut out = ctx.run_ui(
-                egui::RawInput {
-                    screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(w as f32, h as f32))),
-                    ..Default::default()
-                },
-                |ui| app.render(ui),
-            );
+        for i in 0..24 {
+            let mut input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(w as f32, h as f32))),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(scale);
+            let mut out = ctx.run_ui(input, |ui| app.render(ui));
             for (id, t) in out
                 .textures_delta
                 .set
@@ -80,9 +118,21 @@ fn desktop_directory_layout() {
                     atlas.insert(id, (*src).clone());
                 }
             }
-            if i == 3 {
+            // Allow the real settings window to finish fading in before sampling pixels.
+            if i == 23 {
+                assert_eq!(out.pixels_per_point, scale);
+                let w = (w as f32 * scale).round() as u32;
+                let h = (h as f32 * scale).round() as u32;
                 let prim = ctx.tessellate(out.shapes, out.pixels_per_point);
                 assert!(!prim.is_empty());
+                for part in &prim {
+                    if let egui::epaint::Primitive::Mesh(mesh) = &part.primitive {
+                        assert!(mesh
+                            .vertices
+                            .iter()
+                            .all(|v| v.pos.is_finite() && v.uv.is_finite()));
+                    }
+                }
                 if let Some(dir) = std::env::var_os("AEGIS_UI_PREVIEW") {
                     let mut image = image::RgbImage::new(w, h);
                     for p in prim {
@@ -104,9 +154,15 @@ fn desktop_directory_layout() {
                             if area.abs() < 0.00001 {
                                 continue;
                             }
-                            for y in rect.min.y as u32..(rect.max.y.ceil() as u32).min(h) {
-                                for x in rect.min.x as u32..(rect.max.x.ceil() as u32).min(w) {
-                                    let d = pos2(x as f32 + 0.5, y as f32 + 0.5) - a.pos;
+                            for y in (rect.min.y * scale) as u32
+                                ..((rect.max.y * scale).ceil() as u32).min(h)
+                            {
+                                for x in (rect.min.x * scale) as u32
+                                    ..((rect.max.x * scale).ceil() as u32).min(w)
+                                {
+                                    let d =
+                                        pos2((x as f32 + 0.5) / scale, (y as f32 + 0.5) / scale)
+                                            - a.pos;
                                     let l = cross(d, v) / area;
                                     let r = cross(u, d) / area;
                                     let t = 1. - l - r;
@@ -133,13 +189,23 @@ fn desktop_directory_layout() {
                             }
                         }
                     }
+                    // Detect a partial background like the old unpainted bottom half.
+                    for y in [h / 4, h / 2, h * 3 / 4, h - 8] {
+                        let dark_pixels = (0..w)
+                            .filter(|x| image.get_pixel(*x, y).0.iter().all(|v| *v < 10))
+                            .count();
+                        assert!(
+                            dark_pixels < w as usize / 3,
+                            "{page} has a blank band at {y}"
+                        );
+                    }
                     image
                         .save(std::path::Path::new(&dir).join(format!("{page}.png")))
                         .unwrap();
                 }
             }
         }
-        if page != "home" && page != "empty" {
+        if app.view == View::Devices && !app.directory.saved && page != "empty" {
             assert_eq!(app.directory.selected, app.directory.rows[0].id);
             assert!(app.view == View::Devices);
         }
@@ -188,11 +254,80 @@ fn toolbar_opens_directory_and_switches_between_contacts_and_hub() {
         }
         paint(app, Vec::new());
     };
+    for (i, name) in ["Studio North", "Reception", "Offline"]
+        .into_iter()
+        .enumerate()
+    {
+        app.directory.rows.push(Computer {
+            name: name.into(),
+            id: format!("732018504206137{i}"),
+            edition: "Host".into(),
+            ready: i < 2,
+            online: i < 2,
+            busy: false,
+            personal: false,
+            otp: true,
+        });
+    }
     click(&mut app, 690., 30.);
     assert!(app.view == View::Devices && !app.directory.saved);
+    assert_eq!(app.directory.selected, "7320185042061370");
+    click(&mut app, 350., 378.);
+    assert_eq!(app.directory.selected, "7320185042061371");
+    click(&mut app, 355., 202.);
+    paint(&mut app, vec![Event::Text("OFFLINE".to_owned())]);
+    assert_eq!(app.directory.selected, "7320185042061372");
+    click(&mut app, 415., 247.);
+    assert!(app.directory.ready_only && app.directory.selected.is_empty());
+    click(&mut app, 440., 98.);
+    assert!(!app.directory.ready_only && app.directory.query.is_empty());
     click(&mut app, 578., 98.);
     assert!(app.directory.saved);
     click(&mut app, 443., 98.);
     assert!(!app.directory.saved && app.view == View::Devices);
+    assert!(!app.has_live_session());
+}
+
+#[test]
+fn directory_keeps_selection_by_id_across_refresh_and_removal() {
+    let mut app = AegisApp::new(Edition::QuickSupport, false);
+    app.edition = Edition::Desktop;
+    app.show_computers();
+    app.message.clear();
+    let ctx = egui::Context::default();
+    let frame = |app: &mut AegisApp| {
+        ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(1080., 700.))),
+                ..Default::default()
+            },
+            |ui| app.render(ui),
+        )
+        .textures_delta
+        .clear();
+    };
+    for i in 0..2500 {
+        app.directory.rows.push(Computer {
+            name: format!("Site {i}"),
+            id: format!("123456780123{i:04}"),
+            edition: "Full".into(),
+            personal: false,
+            otp: true,
+            ready: i % 2 == 0,
+            online: true,
+            busy: i % 3 == 0,
+        });
+    }
+    app.directory.query = "1234-5678 0123-0134".into();
+    frame(&mut app);
+    assert_eq!(app.directory.selected, "1234567801230134");
+    app.directory.query.clear();
+    app.directory.rows.reverse();
+    frame(&mut app);
+    assert_eq!(app.directory.selected, "1234567801230134");
+    app.directory.rows.clear();
+    app.directory.issue = "Connection lost".into();
+    frame(&mut app);
+    assert!(app.directory.selected.is_empty());
     assert!(!app.has_live_session());
 }

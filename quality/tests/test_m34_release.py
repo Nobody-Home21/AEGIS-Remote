@@ -52,7 +52,7 @@ def test_trial_observations_have_unique_keys_and_no_automatic_release():
     keys = re.findall(r'^\["([a-z]+)","', html, flags=re.M)
     assert len(keys) == len(set(keys)) == 27
     assert {"regions", "saved", "corners", "summary", "older", "duration", "grant", "revoke"} <= set(keys)
-    assert 'release:"3.6.0.66"' in html and "production_approved:false" in html
+    assert 'release:"3.6.0.67"' in html and "production_approved:false" in html
     assert '["Untested","Pass","Fail","Skipped"]' in html
 
 

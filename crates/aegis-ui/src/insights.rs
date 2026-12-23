@@ -118,7 +118,7 @@ impl Summary {
             || "No visible samples".into(),
             |(median, p95)| format!("Median {median} ms  /  P95 {p95} ms"),
         );
-        format!("AEGIS M66 • {}\nElapsed {}\nScreen updates {}  /  Full {}  /  Partial {}  /  Unchanged {}\nGrouped updates {}  /  Individual regions {}\nPNG image data {} bytes\nRecent request to display (up to 48 visible updates)  {}",route(self.via_hub),clock(self.elapsed),c.total(),c.full,c.partial,c.unchanged,c.grouped,c.patches,c.bytes,timing)
+        format!("AEGIS M67 • {}\nElapsed {}\nScreen updates {}  /  Full {}  /  Partial {}  /  Unchanged {}\nGrouped updates {}  /  Individual regions {}\nPNG image data {} bytes\nRecent request to display (up to 48 visible updates)  {}",route(self.via_hub),clock(self.elapsed),c.total(),c.full,c.partial,c.unchanged,c.grouped,c.patches,c.bytes,timing)
     }
     pub(crate) fn banner(self, ui: &mut Ui, p: Palette) -> bool {
         let mut remove = false;

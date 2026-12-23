@@ -78,7 +78,7 @@
 <div class="footnote"><i data-svg="shield"></i><span id="requirement">The host must approve this request.</span></div>
 </div></aside></section>
 <section class="card" id="timeline" hidden><div class="labels event"><span>Computer</span><span>Requested</span><span>Access</span><span>Outcome</span></div><div id="entries"></div></section>
-<footer><button id="security"><i data-svg="shield"></i>Authenticated session<i data-svg="more"></i></button><span>AEGIS Web · M66 evaluation</span></footer>
+<footer><button id="security"><i data-svg="shield"></i>Authenticated session<i data-svg="more"></i></button><span>AEGIS Web · M67 evaluation</span></footer>
 </main></div>
 <dialog id="info" aria-labelledby="infoTitle"><div class="between"><h2 id="infoTitle"></h2><button class="icon" id="closeInfo" aria-label="Close"><i data-svg="close"></i></button></div><div id="explain"></div></dialog>
 <dialog id="join" aria-labelledby="joinTitle"><div class="between"><span class="label" id="step">Step 1 of 2</span><span id="wait" class="status"></span></div>
@@ -429,10 +429,11 @@ $('pan').onclick=()=>{const c=current;discard(c);c.pan=!c.pan;if(!c.pan)canvas.f
 $('end').onclick=()=>end(current,'Session ended.');
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{const c=current;try{if(document.fullscreenElement)await document.exitFullscreen();else await $('session').requestFullscreen()}catch{if(c===current)toast(c,'Full screen unavailable')}};
-// M66. One explicit offer at a time, over the same authenticated refresh stream.
-const maxFile=5000000000,smallFile=16*1024*1024,maxText=20000000,block=131072,chunk=32768;
+// M67. One explicit offer at a time, over the same authenticated refresh stream.
+const maxFile=5000000000,smallFile=16*1024*1024,maxText=20000000,block=131072,fastBlock=786432,chunk=32768;
 const sizeLabel=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.ceil(n/1024)+' KiB';
 function base64Block(data){
+ if(typeof data.toBase64==='function')return data.toBase64();
  let value='';
  for(let at=0;at<data.length;at+=8192)value+=String.fromCharCode(...data.subarray(at,at+8192));
  return btoa(value);
@@ -484,7 +485,15 @@ function statusFile(c,msg){
  if(c!==current)return;
  const f=c.file;
  $('fileState').textContent=msg||'';
- $('fileName').textContent=f?(f.clipboard?'Clipboard text':f.name)+' · '+sizeLabel(f.length):'';
+ $('fileName').textContent=f?(f.clipboard?'Clipboard text':f.name)+' · '+(f.done?sizeLabel(f.done)+' / ':'')+sizeLabel(f.length):'';
+ if(f&&f.done&&f.done<f.length){
+  if(!f.startTime)f.startTime=clock();
+  const secs=(clock()-f.startTime)/1000;
+  if(secs>1){
+   const speed=f.done/secs,eta=Math.ceil((f.length-f.done)/speed);
+   $('fileState').textContent=msg+' · '+sizeLabel(speed)+'/s · '+(eta>=60?Math.ceil(eta/60)+' min':eta+' s')+' left';
+  }
+ }
  $('acceptFile').textContent=f?.long?'Accept and save…':'Accept';
  $('fileProgress').hidden=!f;
  $('fileProgress').value=f?f.done/f.length:0;
@@ -514,7 +523,7 @@ async function offer(c,file){
  const token=c.reading={};statusFile(c,'Checking file…');
  try{
   if(file.size>smallFile){
-   if(!c.large)return statusFile(c,'Upgrade the host to M66 for files above 16 MiB.');
+   if(!c.large)return statusFile(c,'Upgrade the host to M67 for files above 16 MiB.');
    const sha256=await fileHash(c,file,token);
    if(c!==current||c.reading!==token||c.file||c.hidden||!c.exchange)return;
    if(!sha256)return statusFile(c,'The contents do not match this file type.');
@@ -579,12 +588,12 @@ $('saveFile').onclick=()=>{
 async function exchangeRequest(c){
  const t={epoch:c.epoch,regions:true,browser:false,parcel:null};
  if(!c.exchange)return t;
- t.exchange=true;
+ t.exchange=true;t.large=true;
  if(c.outClip){t.clipboard=c.outClip;c.outClip=null;return t}
  if(c.control){t.parcel=c.control;c.control=null;return t}
  const f=c.file;
  if(f?.phase==='sending'){
-  const offset=f.done,end=Math.min(f.length,offset+(f.long?block:chunk));
+  const offset=f.done,end=Math.min(f.length,offset+(f.long?(c.fast?fastBlock:block):chunk));
   try{
    const data=f.source?new Uint8Array(await f.source.slice(offset,end).arrayBuffer()):f.bytes.subarray(offset,end);
    if(c!==current||f!==c.file||c.hidden)return t;
@@ -599,7 +608,7 @@ async function exchangeRequest(c){
 async function receiveExchange(c,t){
  const enabled=!!t.exchange&&!c.managed;
  if(c.exchange&&(!enabled||c.epoch!==t.epoch)){clearExchange(c);statusFile(c,'Access changed. Start a new transfer.')}
- c.large=enabled&&!!t.large;c.exchange=enabled;$('toolsButton').hidden=!enabled;
+ c.fast=enabled&&t.fast_blocks===true;c.large=enabled&&!!t.large;c.exchange=enabled;$('toolsButton').hidden=!enabled;
  if(!enabled){assert(!t.parcel&&!t.clipboard);return}
  if(t.clipboard){
   assert(clipValid(t.clipboard));showClip(c,t.clipboard);
@@ -631,9 +640,8 @@ async function receiveExchange(c,t){
  if(p.kind==='received'&&f.phase==='confirming')return clearFile(c,'Delivered. The host verified the checksum.');
  if(p.kind==='block'&&f.long&&f.phase==='receiving'&&f.done===p.offset){
   try{
-   const raw=atob(p.data),bytes=new Uint8Array(raw.length);
-   if(bytes.length!==Math.min(block,f.length-f.done))throw Error();
-   for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+   const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(p.data):Uint8Array.from(atob(p.data),ch=>ch.charCodeAt(0));
+   if(bytes.length!==Math.min(c.fast?fastBlock:block,f.length-f.done))throw Error();
    if(f.clipboard)f.bytes.set(bytes,f.done);
    else{if(!f.check.push(bytes))throw Error();await f.writer.write(bytes)}
    if(c!==current||f!==c.file)return;
@@ -686,7 +694,7 @@ $('clipSend').onclick=async()=>{
  if(!clipValid(t)){$('clipState').textContent='Use nonempty plain text up to 20 MB.';return}
  const bytes=new TextEncoder().encode(t);
  if(bytes.length>4096){
-  if(!c.large){$('clipState').textContent='Upgrade the host to M66 for text above 4 KiB.';return}
+  if(!c.large){$('clipState').textContent='Upgrade the host to M67 for text above 4 KiB.';return}
   if(c.file||c.control||c.reading){$('clipState').textContent='Finish the current transfer first.';return}
   const token=c.reading={};let sha256;
   try{sha256=await hashBytes(bytes)}catch{c.reading=null;return}

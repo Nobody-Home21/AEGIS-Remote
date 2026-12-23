@@ -1,0 +1,162 @@
+name: AEGIS M67 attended evaluation
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: pwsh
+        run: ./Verify-Full-Product.ps1
+      - run: python -B tools/verify_m67.py
+      - name: Check negative production decision
+        run: python -B -c "import subprocess,sys; sys.exit(0 if subprocess.call([sys.executable,'-B','tools/verify_m67.py','--require-production'])==3 else 1)"
+      - run: "python -m pip install --only-binary=:all: -r assist/requirements.txt"
+      - run: python -B assist/application.py test
+      - name: Verify Chromium pairing and administration
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -B assist/tests/chromium_gui.py
+          python -B assist/tests/desktop_gui.py
+          python -B assist/tests/feature_gui.py
+      - name: Linux UI and kit
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 xvfb xauth ffmpeg gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav x11-xserver-utils fonts-dejavu-core
+          WEBKIT_DISABLE_DMABUF_RENDERER=1 ALSOFT_DRIVERS=null GST_AUDIO_SINK=fakesink xvfb-run -a -s "-screen 0 1440x1000x24" python -B assist/tests/webkit_gui.py
+          WEBKIT_DISABLE_DMABUF_RENDERER=1 ALSOFT_DRIVERS=null GST_AUDIO_SINK=fakesink xvfb-run -a -s "-screen 0 1440x1000x24" python -B assist/tests/webkit_gui.py --mtls --media
+          python -B tools/pack-m67-linux.py "$RUNNER_TEMP/kit.tar.gz"
+          tar xzf "$RUNNER_TEMP/kit.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/AEGIS-M67-Linux-x64/aegis" test
+      - name: Windows per-user unsigned evaluation setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS setup failed' }
+          python -m pip install --only-binary=:all: pyinstaller
+          if ($LASTEXITCODE -ne 0) { throw 'PyInstaller setup failed' }
+          ./installer/Build-Assist.ps1
+      - name: Retain unsigned Assist Windows test build
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AEGIS-M67-Assist-Windows-x64-unsigned-evaluation
+          path: dist/assist-*/*.exe
+          if-no-files-found: error
+          retention-days: 7
+      - run: python -B tools/verify_m67.py
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+          targets: wasm32-unknown-unknown
+      - name: Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config cmake perl libssl-dev libx11-dev libxtst-dev libxkbcommon-dev libwayland-dev libxcb-shape0-dev libxcb-xfixes0-dev libgtk-3-dev libasound2-dev
+      - name: Check both WASM targets
+        run: |
+          cargo check --keep-going --locked --target wasm32-unknown-unknown -p aegis-web -p aegis-browser-session --all-targets
+          cargo clippy --locked --target wasm32-unknown-unknown -p aegis-web -p aegis-browser-session --all-targets -- -D warnings
+      - run: python -B tools/build-m67.py --all
+      - name: Render the Windows desktop layouts and drive directory controls
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:AEGIS_UI_PREVIEW = Join-Path $env:RUNNER_TEMP 'desktop-renders'
+          New-Item -ItemType Directory -Path $env:AEGIS_UI_PREVIEW -Force | Out-Null
+          cargo test --locked -p aegis-ui --lib directory_render
+      - name: Exercise native enrollment and concurrent redemption
+        run: python -B tools/tests/invitation.py target/release
+      - name: Chromium on the native listener
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          AEGIS_TEST_RUST_HUB="$PWD/target/release/aegis-hub" python -B assist/tests/chromium_gui.py
+
+      - name: Test the account Hub, company isolation and storage recovery
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -eu
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          kit="$RUNNER_TEMP/ae-test-kit"
+          mkdir -p "$kit/Hub" "$kit/Web"
+          wasm-bindgen --target web --no-typescript --out-name codec --out-dir "$kit/Web" target/wasm32-unknown-unknown/release/aegis_browser_session.wasm
+          export AEGIS_CODEC_JS_SHA256=$(sha256sum "$kit/Web/codec.js" | cut -c1-64)
+          export AEGIS_CODEC_WASM_SHA256=$(sha256sum "$kit/Web/codec_bg.wasm" | cut -c1-64)
+          cargo build --locked --release -p aegis-hub --features attended-assist --bin aegis-hub --bin aegis-link
+          cargo build --locked -p aegis-hub --example team_fixture
+          cp target/release/aegis-{hub,link} "$kit/Hub"
+          cp deploy/team-linux/{setup.sh,setup.py,aegis-team.service} "$kit/"
+          chmod +x "$kit/setup.sh"
+          (cd "$kit" && sha256sum Hub/* Web/* setup* aegis-team.service >SHA256SUMS.txt)
+          export AEGIS_CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; pw=sync_playwright().start(); print(pw.chromium.executable_path); pw.stop()')
+          export AEGIS_TEAM_TEST_RELAY="$PWD/target/debug/examples/team_fixture"
+          python -B tools/tests/team_setup.py "$kit"
+          python -B tools/tests/team_accounts.py "$kit"
+          python -B tools/tests/m67_accounts.py "$kit"
+          AEGIS_TEST_GEO_SCALE=1 python -B tools/tests/m67_geo.py "$kit"
+          cargo build --locked -p aegis-attended -p aegis-hub --examples
+          AEGIS_TEST_LARGE=1 python -B tools/tests/m67_exchange.py "$kit"
+          python -B tools/tests/m67_capacity.py "$kit"
+          cargo build --locked --release -p aegis-hub --example exchange_relay
+          cargo build --locked --release -p aegis-attended --example exchange_fixture
+          AEGIS_TEST_FIVE_GB=1 python -Bu tools/tests/m67_exchange.py "$kit"
+          python -B tools/tests/m67_persistence.py "$kit"
+          AEGIS_FULL_CLOCK=1 python -B tools/tests/m67_shield.py "$kit"
+
+  regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      AEGIS_BROWSER_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install isolated portal test dependencies
+        run: |
+          python -m pip install -r managed_control/requirements.txt pytest pexpect pyyaml playwright
+          python -m playwright install --with-deps chromium
+          python -c 'from playwright.sync_api import sync_playwright; pw=sync_playwright().start(); print("AEGIS_CHROMIUM="+pw.chromium.executable_path); pw.stop()' >> "$GITHUB_ENV"
+      - name: Test managed portal and source contracts
+        run: |
+          python -B -m pytest -p no:cacheprovider -q -rs quality/tests managed_control/tests
+          python -B tools/verify_m67.py

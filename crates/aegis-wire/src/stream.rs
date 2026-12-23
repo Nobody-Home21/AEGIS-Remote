@@ -2,6 +2,9 @@
 pub const FILE_BYTES: u64 = 5_000_000_000;
 pub const TEXT_BYTES: usize = 20_000_000;
 pub const BLOCK_BYTES: usize = 128 * 1024;
+// 768 KiB becomes one MiB in Base64, leaving room for the picture and
+// bounded message metadata inside the existing encrypted response limit.
+pub const FAST_BLOCK_BYTES: usize = 768 * 1024;
 
 pub fn plain(text: &str) -> bool {
     text.chars().all(|c| {

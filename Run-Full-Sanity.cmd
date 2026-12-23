@@ -5,11 +5,11 @@ if errorlevel 1 (
   echo ERROR: Failed to open AEGIS source directory.
   exit /b 1
 )
-echo AEGIS M66 - Full native Rust + WASM + Hub sanity validation
+echo AEGIS M67 - Full native Rust + WASM + Hub sanity validation
 if exist "Cargo.lock" (
   echo Cargo.lock: present - human dependency review still required.
 ) else (
-  echo STOP: Extract a fresh M66 package to restore Cargo.lock.
+  echo STOP: Extract a fresh M67 package to restore Cargo.lock.
   echo Run-UI-Quality.cmd can generate an UNREVIEWED development lock only.
   exit /b 2
 )

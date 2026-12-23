@@ -997,7 +997,9 @@ fn serve_one_with_private_scope<C: CaptureBackend, I: InputBackend, G: DesktopGu
                 receive_command_limited(
                     &mut monitored,
                     &mut keys,
-                    if stop.live.chat.exchange() {
+                    if stop.live.chat.exchange() && stop.live.chat.files().fast() {
+                        aegis_wire::stream::FAST_BLOCK_BYTES.div_ceil(3) * 4 + 4096
+                    } else if stop.live.chat.exchange() {
                         192 * 1024
                     } else {
                         48 * 1024

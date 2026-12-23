@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-0RfsgANlM8mUQIONAukmNq9lbSXlZ7bLdkrMPq9Sadc='; base-uri 'none'; form-action 'none'">
-<title>AEGIS Remote M66 · Windows trial</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-5JO5OQ3gL9m5mT2EIEnHITytBmU/NTSG0mIn4CL2dOY='; base-uri 'none'; form-action 'none'">
+<title>AEGIS Remote M67 · Windows trial</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f5fa;color:#152e46;font:15px/1.5 "Segoe UI",system-ui,sans-serif}header{background:#102941;color:white;border-bottom:3px solid #3ed7bd}main,header div{max-width:1050px;padding:22px 28px;margin:auto}header div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b{font-size:18px}header span{color:#c2d9e7;font-size:14px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.04em}h2{font-size:19px}p,small{color:#49617b}p{max-width:84ch}small{display:block;font-size:14px}section,.summary{border:1px solid #d3e0eb;border-radius:15px;background:white;margin:18px 0;padding:20px 22px}.summary{position:sticky;top:5px;z-index:1;box-shadow:0 4px 24px #122b4210}.bar,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between}#state{font-size:18px;color:#0c706a}#state[data-bad=true]{color:#ac303a}progress{height:9px;width:100%;accent-color:#06756a}button,select{font:inherit;cursor:pointer;border:1px solid #bfcfde;background:#f6f9fc;color:#19334c;border-radius:8px;padding:8px 11px}button:first-child{background:#006863;border-color:#006863;color:white}button:hover{box-shadow:inset 0 0 0 1px currentColor}button:focus-visible,select:focus-visible{outline:3px solid #d88b13;outline-offset:2px}label{border-top:1px solid #deE7ee;padding:14px 0;display:grid;grid-template-columns:1fr 158px;align-items:center;gap:18px}label:last-child{padding-bottom:0}strong{display:block;font-weight:600}select[data-result=Pass]{background:#ddf5ef;color:#00594f}select[data-result=Fail]{background:#ffebef;color:#982333}select[data-result=Skipped]{background:#fff2d9;color:#865500}output{font-size:14px}#note{color:#825014;margin-top:8px}footer{padding-bottom:8px;font-size:13px;color:#456079}noscript{color:#922934}
 @media(max-width:730px){.summary{position:static}main,header div{padding:16px}section,.summary{padding:14px}label{grid-template-columns:1fr;gap:10px}select{width:100%}.buttons{gap:5px}button{padding:7px;font-size:14px}}
@@ -29,7 +29,7 @@ dialog .buttons{margin-top:18px}dialog p{white-space:pre-line}
 @media(max-width:730px){#work{grid-template-columns:1fr}.pc{padding:12px}#filters button{font-size:13px}label{scroll-margin-block-start:10px}}
 @media print{#filters,#empty,#how,#result,dialog{display:none!important}#work{grid-template-columns:repeat(2,minmax(0,1fr))}.pc{padding:5px}#steps section[hidden]{display:block!important}#steps label[hidden]{display:grid!important}#steps small{font-size:10pt}#steps section{margin:8px 0}}
 </style></head><body>
-<header><div><b>AEGIS Remote</b><span>Windows x64 &nbsp; / &nbsp; M66 &nbsp; / &nbsp; 3.6.0.66</span></div></header>
+<header><div><b>AEGIS Remote</b><span>Windows x64 &nbsp; / &nbsp; M67 &nbsp; / &nbsp; 3.6.0.67</span></div></header>
 <main><h1>Two-computer trial</h1>
 <p>Use two authorized test PCs on a trusted network. Use Full on the helper PC and Quick Support on the sharing PC first. Use the pilot guide for the detailed steps. Mark each result only after observing it.</p>
 <p><b>Export JSON</b> to save, then use <b>Resume trial</b> to continue on a later visit. Closing or reloading clears unsaved progress. This worksheet runs offline and never starts a connection.</p>
@@ -54,7 +54,7 @@ dialog .buttons{margin-top:18px}dialog p{white-space:pre-line}
 <input hidden id="fileInput" type="file" accept=".json,application/json">
 <dialog id="fileReview" aria-labelledby="question" aria-describedby="message"><h2 id="question">Review report</h2><p id="message"></p>
 <div class="buttons"><button id="apply">Resume</button><button id="cancel" autofocus>Cancel</button></div></dialog>
-<footer>AEGIS Remote M66 · Unsigned engineering build · Manual observations and optional local reports are separate. Files are read locally. Imports are unsigned and do not establish release approval or computer identity.</footer>
+<footer>AEGIS Remote M67 · Unsigned engineering build · Manual observations and optional local reports are separate. Files are read locally. Imports are unsigned and do not establish release approval or computer identity.</footer>
 </main>
 <script>
 "use strict";
@@ -80,7 +80,7 @@ const tests=[
 ["04   Connection and picture checks",[
 ["saved","Find a saved computer","Search by name or group. Confirm the selected address needs an explicit lookup and changing the invitation clears the previous review."],
 ["corners","Use the display card","Open Display-check.html on the sharing PC. Share the inner frame and run the corner test. Both markers should agree. No outside label should appear."],
-["regions","Check grouped updates and refresh","Use two M66 PCs. Watch grouped updates in Session details. Refresh the picture and look for a new full image. Verify both browser markers."],
+["regions","Check grouped updates and refresh","Use two M67 PCs. Watch grouped updates in Session details. Refresh the picture and look for a new full image. Verify both browser markers."],
 ["summary","Check the support summary","Inspect the copied summary for timing and transfer totals only. Clear the last session. Repeat to check expiry."],
 ["older","Verify compatibility if needed","Test single-region updates and chat with an earlier client on an isolated test network. Record Skipped when unavailable."]]],
 ["05   Recovery and removal",[
@@ -193,7 +193,7 @@ function update(changed){
  $("note").dataset.dirty=String(dirty);
  $("note").textContent=dirty?"Unsaved changes. Export JSON before closing or reloading.":"Skipped checks remain unverified. Save your report outside the extracted package.";
  applyFilter(changed);renderMachines();
- return {schema:"aegis.manual.trial.v2",release:"3.6.0.66",type:"manual observations",exported_utc:new Date().toISOString(),production_approved:false,state,counts,entries,machines:{...machines}};
+ return {schema:"aegis.manual.trial.v2",release:"3.6.0.67",type:"manual observations",exported_utc:new Date().toISOString(),production_approved:false,state,counts,entries,machines:{...machines}};
 }
 function cancelReset(){
  if(resetTimer && $("result").dataset.tone==="warn")note("");
@@ -220,7 +220,7 @@ function checkTime(s){
 }
 function readMachine(r){
  fields(r,["schema","release","checked_utc","package","machine","private_ipv4","managed_installation","local_transport","real_screen","two_pc","production_approved"]);
- requireValid(r.schema==="aegis.windows.pilot.check.v1" && r.release==="M66" && r.production_approved===false &&
+ requireValid(r.schema==="aegis.windows.pilot.check.v1" && r.release==="M67" && r.production_approved===false &&
   r.real_screen==="MANUAL" && r.two_pc==="MANUAL");
  checkTime(r.checked_utc);
  requireValid(["PASS","FAIL"].includes(r.package) && ["PASS","FAIL","NOT_RUN"].includes(r.machine) &&
@@ -241,7 +241,7 @@ function readTrial(data){
  const keys=["schema","release","type","exported_utc","production_approved","state","counts","entries"];
  if(v2)keys.push("machines");
  fields(data,keys);
- requireValid(data.release==="3.6.0.66" && data.type==="manual observations" && data.production_approved===false);
+ requireValid(data.release==="3.6.0.67" && data.type==="manual observations" && data.production_approved===false);
  checkTime(data.exported_utc);
  requireValid(Array.isArray(data.entries)&&data.entries.length===controls.length);
  const byId=new Map();
@@ -296,7 +296,7 @@ $("fileInput").onchange=async()=>{
   }
   note("");
  }catch{
-  note(role==="trial"?"Cannot resume this file. Select a complete, unmodified M66 trial export. Your current work is unchanged.":"Cannot read this file. Select an M66 JSON report saved by Check-This-PC. Your current work is unchanged.","bad");
+  note(role==="trial"?"Cannot resume this file. Select a complete, unmodified M67 trial export. Your current work is unchanged.":"Cannot read this file. Select an M67 JSON report saved by Check-This-PC. Your current work is unchanged.","bad");
  }finally{input.value="";reading=false}
 };
 $("clear").onclick=()=>{
@@ -308,7 +308,7 @@ $("print").onclick=()=>{cancelReset();update();window.print()};
 $("export").onclick=()=>{
  cancelReset();const data=update(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download="AEGIS-M66-Trial-"+data.exported_utc.replace(/[^0-9]/g,"")+".json";
+ a.download="AEGIS-M67-Trial-"+data.exported_utc.replace(/[^0-9]/g,"")+".json";
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  dirty=false;update();note("Download requested. Confirm the file was saved before closing.");
 };

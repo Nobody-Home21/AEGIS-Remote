@@ -89,7 +89,7 @@ fn verify(root: &Path, program: usize, pin: &str) -> Result<Checked, &'static st
         h.update(&buf[..n]);
     }
     if read != size || !hex::encode(h.finalize()).eq_ignore_ascii_case(pin) {
-        return Err("File mismatch. Use a fresh copy of the entire M66 package.");
+        return Err("File mismatch. Use a fresh copy of the entire M67 package.");
     }
     Ok(Checked {
         _file: file,

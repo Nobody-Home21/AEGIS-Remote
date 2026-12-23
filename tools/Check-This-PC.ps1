@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $dir = [IO.Path]::TrimEndingDirectorySeparator((Resolve-Path -LiteralPath $Root).ProviderPath)
 $record = [ordered]@{
     schema = 'aegis.windows.pilot.check.v1'
-    release = 'M66'
+    release = 'M67'
     checked_utc = [DateTime]::UtcNow.ToString('o')
     package = 'NOT_RUN'
     machine = 'NOT_RUN'
@@ -58,23 +58,23 @@ function Test-PrivateAddress([net.IPAddress]$Address) {
 }
 
 try {
-    Write-Host 'AEGIS Remote M66  /  Local checks' -ForegroundColor Cyan
+    Write-Host 'AEGIS Remote M67  /  Local checks' -ForegroundColor Cyan
     Write-Host 'Checking the extracted package before running any application.'
     $record.package = 'FAIL'
     & (Join-Path $dir 'Verify-Package.ps1') -Root $dir
     & (Join-Path $dir 'Source/installer/Verify-M25-Edition-Isolation.ps1') -EditionRoot (Join-Path $dir 'Windows')
     $exe = Join-Path $dir 'Windows/QuickSupport/AEGISQuickSupport-3.6.0.exe'
     $build = Get-Content -LiteralPath (Join-Path $dir 'Verification/Build.json') -Raw | ConvertFrom-Json
-    if ($build.distribution -ne 'AEGIS M66 engineering') { throw 'Unexpected release identity.' }
+    if ($build.distribution -ne 'AEGIS M67 engineering') { throw 'Unexpected release identity.' }
     $record.package = 'PASS'
     if (-not $VerifyOnly) {
         $record.machine = 'FAIL'
         if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') {
             throw 'Use a Windows x64 test PC. For archive checks only, use -VerifyOnly.'
         }
-        if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne '3.6.0.66') {throw 'Unexpected portable file version.'}
+        if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne '3.6.0.67') {throw 'Unexpected portable file version.'}
         $start = Join-Path $dir 'Start-AEGIS.exe'
-        if ((Get-Item -LiteralPath $start).VersionInfo.FileVersion -ne '3.6.0.66') {throw 'Unexpected start screen version.'}
+        if ((Get-Item -LiteralPath $start).VersionInfo.FileVersion -ne '3.6.0.67') {throw 'Unexpected start screen version.'}
         $hashCheck = Start-Process -FilePath $start -ArgumentList '--verify-only' -PassThru
         if (-not $hashCheck.WaitForExit(30000)) {
             if (-not $hashCheck.HasExited) { $hashCheck.Kill() }
@@ -120,7 +120,7 @@ try {
             if ($choice -match '^(y|yes)$') {
                 $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
                 $nonce = [Guid]::NewGuid().ToString('N').Substring(0,8)
-                $report = Resolve-AegisCheckReport (Join-Path $homePath "AEGIS-M66-Check-$stamp-$nonce.json")
+                $report = Resolve-AegisCheckReport (Join-Path $homePath "AEGIS-M67-Check-$stamp-$nonce.json")
             }
         } else { Write-Warning 'Profile folder unavailable. To save results, use -ReportPath in PowerShell.' }
     }

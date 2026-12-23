@@ -30,7 +30,7 @@ Unicode true
     !error "AEGIS Full and Host are mutually exclusive installer editions."
   !endif
 !endif
-Name "${PRODUCT_NAME} 3.6.0 M66 Engineering"
+Name "${PRODUCT_NAME} 3.6.0 M67 Engineering"
 OutFile "${OUTPUT_EXE}"
 InstallDir "$PROGRAMFILES64\AEGIS\${PRODUCT_EDITION}"
 RequestExecutionLevel admin
@@ -44,13 +44,13 @@ CRCCheck force
 ; the SAME language ID as the MUI_LANGUAGE English resource (1033).
 ; An unqualified VIAddVersionKey can create a distinct 0000-English block,
 ; resulting in warning 9100 even when LegalCopyright appears elsewhere.
-VIProductVersion "3.6.0.66"
-VIFileVersion "3.6.0.66"
+VIProductVersion "3.6.0.67"
+VIFileVersion "3.6.0.67"
 VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT_NAME} Engineering"
-VIAddVersionKey /LANG=1033 "ProductVersion" "3.6.0.66"
-VIAddVersionKey /LANG=1033 "FileDescription" "AEGIS ${PRODUCT_EDITION} M66 remote support - engineering build"
+VIAddVersionKey /LANG=1033 "ProductVersion" "3.6.0.67"
+VIAddVersionKey /LANG=1033 "FileDescription" "AEGIS ${PRODUCT_EDITION} M67 remote support - engineering build"
 VIAddVersionKey /LANG=1033 "CompanyName" "The Palace Tech"
-VIAddVersionKey /LANG=1033 "FileVersion" "3.6.0.66"
+VIAddVersionKey /LANG=1033 "FileVersion" "3.6.0.67"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) 2026 The Palace Tech. All rights reserved."
 VIAddVersionKey /LANG=1033 "InternalName" "AEGIS${PRODUCT_EDITION}EngineeringSetup"
 VIAddVersionKey /LANG=1033 "OriginalFilename" "AEGIS${PRODUCT_EDITION}-3.6.0-Engineering-Setup.exe"
@@ -315,8 +315,8 @@ readinessOk:
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\${MAIN_EXE}"
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\Uninstall ${PRODUCT_NAME}.lnk" "$INSTDIR\Uninstall-AEGIS.exe"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "AEGISRemoteTray" '$\"$INSTDIR\aegis-tray.exe$\"'
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayName" "${PRODUCT_NAME} 3.6.0 M66 Engineering"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayVersion" "3.6.0.66"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayName" "${PRODUCT_NAME} 3.6.0 M67 Engineering"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayVersion" "3.6.0.67"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayIcon" '"$INSTDIR\${MAIN_EXE}",0'
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "Publisher" "The Palace Tech"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "UninstallString" '$\"$INSTDIR\Uninstall-AEGIS.exe$\"'

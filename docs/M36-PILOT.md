@@ -1,6 +1,6 @@
-# M66 Windows pilot
+# M67 Windows pilot
 
-First review [Set up remote access](../docs/M66-ACCESS.md) for the native invitation and personal-password workflows. The following checks exercise attended sharing.
+First review [Set up remote access](../docs/M67-ACCESS.md) for the native invitation and personal-password workflows. The following checks exercise attended sharing.
 
 Use two authorized test PCs or disposable VMs with interactive console sessions. Take a clean snapshot first. Use an ordinary Windows account for sharing and elevate only the installer. The service runs as LocalService. Do not test on production endpoints or across an untrusted network. Do not bypass endpoint security to run unsigned files.
 
@@ -11,7 +11,7 @@ In the full Windows download, open **Verification/Windows-trial.html** in a brow
 1. Compare the SHA-256 of the downloaded ZIP with the digest supplied separately. Extract it to a short local path private to your account. Open **Start-AEGIS.exe** as a standard user. All three hashes should pass. This checks the payloads only. Use **Test this PC** for an optional loopback test. No PowerShell is needed for these actions. In the complete download you can also run **Check-This-PC.cmd** from a normal account before installation. It needs PowerShell 7.2 or later under Program Files. Read any network or previous installation warnings. The default test starts the bundled portable client only for a synthetic loopback check. Stop if verification fails. Never disable execution policy or endpoint controls to continue.
 2. On A, choose **Give help → Install Full**. On B, choose **Get help now → Open Quick Support**. For a later Host trial, select **Set up a host → Install Host** on a clean PC. An eligible PC can start an invitation automatically. Confirm there is no viewer before pairing. Stop sharing to change the source. Use Settings → Security in Full to control automatic access. Confirm that the diagnostics service and screen-sharing status are shown separately.
 3. Use physical consoles or hypervisor consoles. The interactive capture guard refuses RDP, locked desktops and secure desktops. A suitable graphics driver with OpenGL support is required for the desktop UI.
-4. Use M66 on both PCs. The installers and desktop applications show file version 3.6.0.66. Run **Test this PC** on each computer. Expect an encrypted round trip with synthetic pixels, no permission prompt for an invitation and no remote access. Close private windows. On B, choose **Run local capture test** in Quick Support or **Test local screen capture** in Full or Host diagnostics to check the monitor separately.
+4. Use M67 on both PCs. The installers and desktop applications show file version 3.6.0.67. Run **Test this PC** on each computer. Expect an encrypted round trip with synthetic pixels, no permission prompt for an invitation and no remote access. Close private windows. On B, choose **Run local capture test** in Quick Support or **Test local screen capture** in Full or Host diagnostics to check the monitor separately.
 5. For the repeatable local check below, run PowerShell 7 from the extracted package root on the portable PC. The same flag works on installed aegis-remote.exe and aegis-host.exe. It needs no elevation. A successful test exits with code 0. Code 5 means the local test failed.
 
 ~~~powershell
@@ -24,9 +24,9 @@ Write-Host 'Local transport passed'
 
 ## Optional check report
 
-Double-click **Check-This-PC.cmd** on each computer in the complete download. Answer **Y** at the end to save a uniquely named AEGIS-M66-Check JSON file in your Windows profile folder. Press Enter to skip saving. Use **Load PC report** on the corresponding card in the worksheet. Check the time and result before confirming. The reports omit device identifiers, so you must identify the correct PC. A matching check time cannot be assigned to both PCs.
+Double-click **Check-This-PC.cmd** on each computer in the complete download. Answer **Y** at the end to save a uniquely named AEGIS-M67-Check JSON file in your Windows profile folder. Press Enter to skip saving. Use **Load PC report** on the corresponding card in the worksheet. Check the time and result before confirming. The reports omit device identifiers, so you must identify the correct PC. A matching check time cannot be assigned to both PCs.
 
-A failed local check stays visible until corrected or removed. Verification alone only checks files. Neither operation marks a live test as passed. Keep the two reports and the combined export outside the verified folder. Choose **Export JSON** again after changes and confirm the download succeeded. Imports accept M66 reports up to 64 KiB. Files are unsigned. Use only your own test records. An import replaces current results only after confirmation.
+A failed local check stays visible until corrected or removed. Verification alone only checks files. Neither operation marks a live test as passed. Keep the two reports and the combined export outside the verified folder. Choose **Export JSON** again after changes and confirm the download succeeded. Imports accept M67 reports up to 64 KiB. Files are unsigned. Use only your own test records. An import replaces current results only after confirmation.
 
 The optional PowerShell check writes no report by default. From the extracted package root in PowerShell 7.2 or later, choose a new file outside that folder to record results. A previous report is never replaced. Use an ordinary folder without links.
 
@@ -38,22 +38,22 @@ Get-Content -LiteralPath $report
 
 For package integrity alone run `.\Check-This-PC.ps1 -VerifyOnly`. It checks both the external and the zipped Quick Support executables against each other. A verification-only report leaves machine and local transport checks at NOT_RUN. A private address is a hint, not proof that the other PC is reachable. The JSON omits usernames, adapter names, IP addresses, screen contents, keys and pairing codes. Real screen and two-PC trials always need separate evidence.
 
-## Guided Windows checks for M66
+## Guided Windows checks for M67
 
-On the sharing computer, open **Verification/Display-check.html** in a local browser. Use **Full screen** if appropriate. Keep other windows private. This page is a test pattern and cannot observe the other PC. Use the [manual worksheet](../Verification/Windows-trial.html) in the packaged edition. For the source ZIP open M66-SCREEN.html and M66-TRIAL.html in the docs folder.
+On the sharing computer, open **Verification/Display-check.html** in a local browser. Use **Full screen** if appropriate. Keep other windows private. This page is a test pattern and cannot observe the other PC. Use the [manual worksheet](../Verification/Windows-trial.html) in the packaged edition. For the source ZIP open M67-SCREEN.html and M67-TRIAL.html in the docs folder.
 
 | Trial | Expected result |
 | --- | --- |
 | Save two test PCs in Full. On Direct LAN, try an exact name, a group and a partial private address. Try an unrelated note. | Up to three matching devices appear. Notes are excluded. Selecting one fills the address only. No connection begins without an explicit action. |
 | Use a temporary ID grouped in fours with spaces. Choose Change invitation during verification. | The old host, code and approval clear. Compare the new fingerprint over a trusted call. Confirm that a badly formatted code cannot start an attempt. |
 | Share just inside the teal frame. Start the corner test with a local click on the sharing PC. | Both markers agree in number and shape. No orange outside label enters the selected area. If the window moves, stop and repeat with a fresh invitation. |
-| Keep other pixels still. On the helper, open Session details. Then request Refresh picture. | M66 shows Multiple regions. The grouped count should rise for separated edits, with unchanged updates between them. Refresh increments Full images without re-pairing. Try the same on a compact window. Other animation or dense changes can cause a single-image fallback. |
+| Keep other pixels still. On the helper, open Session details. Then request Refresh picture. | M67 shows Multiple regions. The grouped count should rise for separated edits, with unchanged updates between them. Refresh increments Full images without re-pairing. Try the same on a compact window. Other animation or dense changes can cause a single-image fallback. |
 | Give separate, explicit browser approval and open the browser tab from Full. | Verify both corners and the Refresh action. Zoom and pan. The tab must clear on pause or withdrawal. Closing the tab must leave Full connected. |
 | Run a separate invitation with approved pointer clicks on the entire primary display in Host or Full. Use a test PC only. | Click each crosshair with corner animation stopped. The page identifies the target, button and offset in browser pixels. A press held across a picture change must not click. Confirm view-only never accepts a click. |
 | Copy the live summary, end the session, check Last session and choose Clear. | Confirm only route, times and image counts appear. No endpoint labels, addresses, fingerprint, code, filenames, text or images should appear. Repeat without clearing to confirm the summary disappears after five minutes. |
 | Repeat using an older client on an isolated test network. | M30 through M33 should keep single-region delivery. Check the first frame, pause behavior and recovery. No new permissions should appear. |
 
-## M66 checks on Windows
+## M67 checks on Windows
 
 These are acceptance steps for two test operators. The automated build used synthetic desktops on Linux. Keep the first trial on a trusted network without a Hub. Test the Hub separately after the direct trial.
 
@@ -88,7 +88,7 @@ Record the Windows version, display scale, graphics driver, endpoint policy and 
 | Hide the browser picture with the button and Escape. Switch tabs. Stay hidden for more than 12 seconds. | A hidden canvas is blank. Show restores a recent image only while approved. After expiry use Full to request another tab. The native connection continues. |
 | Close a session during chat and again during a file handoff. | No late packet restores chat or pending file state. The next call starts clean. |
 
-## M66 session checks
+## M67 session checks
 
 Use harmless sample data and a test browser profile. Repeat with the optional Hub on a separate trial. Keep one operator at each console. Restart the pairing flow whenever a new permission is needed.
 
@@ -101,7 +101,7 @@ Use harmless sample data and a test browser profile. Repeat with the optional Hu
 | Try **Files** before pausing, then pause and offer a small UTF-8 log | No data moves before acceptance. Verify the offered name and size. Decline, retry, choose **Accept into memory** and then **Save a copy…**. Compare Get-FileHash results on both PCs. |
 | Exchange a text file and PNG in opposite directions at different times | Each copy requires separate consent. Try an existing output name, a changed extension, an empty file, an oversized file and a linked folder. No existing file should change. |
 | Resume while an offer or picker is open, then immediately pause again | No prior offer, stale selection or unsaved buffer should be available. Clear a completed transfer before trying another. Confirm the host must grant browser access again. |
-| Pair M66 with M30, M31, M32 and M33 in each direction on an isolated subnet | Expect images and chat. Browser and file features need M31 or later on both ends. Test area selection on M66. |
+| Pair M67 with M30, M31, M32 and M33 in each direction on an isolated subnet | Expect images and chat. Browser and file features need M31 or later on both ends. Test area selection on M67. |
 
 If the browser fails to open, verify that permission is still enabled, close any old tab from Full and reopen with a fresh link on the helper PC. A tab must attach within 30 seconds. Background throttling or a 12-second loss of contact can expire access. Use the native viewer if local browser policy blocks loopback. Never forward the link. The Web folder and the Hub dashboard cannot start a browser session.
 
@@ -155,7 +155,7 @@ The scripts record local transport separately from the installation or portable 
 
 ## Independent Web Client acceptance
 
-The earlier Browser view checks exercise the desktop companion. For the Hub-hosted Web Client use the matching M66 server, the technician certificate in a managed browser and a Windows M66 Host or Full invitation. Record evidence on authorized test systems with synthetic content. Keep private IDs, certificates and one-time codes out of reports.
+The earlier Browser view checks exercise the desktop companion. For the Hub-hosted Web Client use the matching M67 server, the technician certificate in a managed browser and a Windows M67 Host or Full invitation. Record evidence on authorized test systems with synthetic content. Keep private IDs, certificates and one-time codes out of reports.
 
 | Action | Required result |
 | --- | --- |

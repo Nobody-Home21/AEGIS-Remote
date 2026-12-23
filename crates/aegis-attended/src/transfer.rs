@@ -43,6 +43,7 @@ struct Item {
 }
 #[derive(Default)]
 struct Slot {
+    fast: bool,
     text: Option<Zeroizing<String>>,
     sealed: bool,
     open: bool,
@@ -224,6 +225,22 @@ fn valid_content(name: &str, b: &[u8]) -> bool {
 #[derive(Default)]
 pub struct Transfers(Mutex<Slot>);
 impl Transfers {
+    pub(super) fn negotiate_fast(&self, requested: bool) -> std::io::Result<()> {
+        let mut slot = self
+            .0
+            .lock()
+            .map_err(|_| std::io::Error::other("transfer unavailable"))?;
+        if slot.fast != requested && slot.item.is_some() {
+            return Err(std::io::Error::other(
+                "transfer block mode changed mid-session",
+            ));
+        }
+        slot.fast = requested && slot.open && !slot.sealed;
+        Ok(())
+    }
+    pub(super) fn fast(&self) -> bool {
+        self.0.lock().is_ok_and(|s| s.open && !s.sealed && s.fast)
+    }
     pub(super) fn set_open(&self, open: bool) {
         if let Ok(mut s) = self.0.lock() {
             if !s.sealed && s.open != open {

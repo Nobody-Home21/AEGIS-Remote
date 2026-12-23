@@ -36,7 +36,7 @@ nav,.actions{flex-wrap:wrap}.heading h1{overflow-wrap:anywhere}.heading>div{min-
 @media(min-width:761px){.row.user{grid-template-columns:minmax(0,1.3fr) 1fr 1fr minmax(265px,1.55fr)}}
 @media(max-width:1050px){header .wrap{gap:10px;flex-wrap:wrap;padding:13px 0}nav{order:3;width:100%}}
 @media(max-width:760px){nav{gap:3px}nav button,nav a{font-size:13px;padding:8px 7px}.actions{gap:4px}.row.user .actions{grid-column:1/-1}#tabs svg{display:none}#tenant{letter-spacing:1px}.row.user .actions button{padding:7px}}
-/* M66 desktop and compact console */
+/* M67 desktop and compact console */
 @font-face{font-family:Inter;src:url(/team-400.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/team-700.woff) format("woff");font-weight:600 900;font-display:swap}
 :root{font-family:Inter,"Segoe UI",sans-serif;--brand:#2857c8;--sub:#576884;--line:#dbe3f1;--ink:#182849;color:var(--ink);background:#f3f6fc}
@@ -141,3 +141,20 @@ nav button:hover,nav a:hover,#profile:hover,#logout:hover{background:#ffffff15;c
 #protection.limited{background:#fff1d9;color:#744703}
 #defenses button{width:100%}
 @media(max-width:450px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}#tabs a{border:1px solid #405783}}
+#geoDialog{width:min(650px,96vw);max-height:94dvh;overflow:auto;padding:24px 28px}
+.geoHeader,.geoGrid,.geoPreview{display:flex;gap:14px;justify-content:space-between;align-items:end}
+.geoHeader{align-items:center;margin-bottom:10px}
+.geoHeader small,#geoTotal{color:var(--brand);font-weight:700;letter-spacing:.04em}
+#geoInfo,#geoCounts,#geoForm>small{font-size:13px;color:var(--sub)}
+.geoGrid label,.geoPreview label{flex:1;min-width:0}
+#geoForm label{margin-top:10px}
+#geoForm input,#geoForm select{margin-top:3px;padding:8px 10px}
+#geoList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border:1px solid var(--line);padding:7px;max-height:144px;overflow:auto;border-radius:10px;margin:8px 0}
+#geoList label{display:flex;align-items:center;gap:8px;margin:0;padding:7px 8px;cursor:pointer;font-weight:500;border-radius:6px}
+#geoList label:has(input:checked){color:#095e59;background:#e2f4f1}
+#geoList label:hover{background:#eff5f9}
+#geoList input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--brand)}
+#geoList small{margin-left:auto}
+#geoResult{margin-top:10px;border-radius:9px;background:#eff5fa;padding:10px 12px;color:#164569;font-size:14px}
+#geoForm .buttons{margin-top:14px}
+@media(max-width:560px){#geoDialog{padding:18px}.geoGrid,#geoList{display:block}.geoPreview{gap:6px}.geoPreview button{padding-inline:10px}#geoForm .buttons button{width:100%}}

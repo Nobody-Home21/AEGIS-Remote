@@ -120,7 +120,7 @@ def test_unimplemented_features_are_readonly_not_fake_toggles():
     assert 'enable unattended' not in UI.lower()
 
 def test_egui_037_verified_controls_and_rendered_m22_marker():
-    assert 'M66   ·   Preview' in UI
+    assert 'M67   ·   Preview' in UI
     for api in ('ui.columns(2, |columns|', 'ui.horizontal_top(|ui|',
                 'egui::Frame::new()', 'egui::ScrollArea::vertical()',
                 'ctx.set_style_of(theme, style)', 'ui.set_style(active_style)'):

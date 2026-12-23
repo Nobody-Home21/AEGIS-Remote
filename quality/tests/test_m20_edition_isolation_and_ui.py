@@ -136,8 +136,8 @@ def test_quick_support_zip_must_contain_one_executable():
 def test_all_version_strings_english_1033_and_engineering_label():
     assert len(re.findall(r'(?m)^VIAddVersionKey /LANG=1033 ', N)) == 8
     assert 'LegalCopyright' in N
-    assert 'M66 remote support - engineering build' in N and 'Full and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit.' in N
-    assert 'VIProductVersion "3.6.0.66"' in N
+    assert 'M67 remote support - engineering build' in N and 'Full and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit.' in N
+    assert 'VIProductVersion "3.6.0.67"' in N
     assert tomllib.loads((R/'Cargo.toml').read_text())['workspace']['package']['version'] == '3.6.0'
 
 

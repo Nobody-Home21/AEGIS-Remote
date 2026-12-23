@@ -81,7 +81,7 @@ def test_cached_ip_fallback_requires_operator_fingerprint_check_not_untrusted_di
     assert 'host.address, host.support_id' not in refresh
 
 
-def test_m66_foreground_invitation_starts_view_only_with_explicit_opt_out():
+def test_m67_foreground_invitation_starts_view_only_with_explicit_opt_out():
     assert 'allow_attended_lan: true' in COMMON and 'auto_share: true' in COMMON
     assert 'personal_on_launch: true' in COMMON and 'personal_via_hub: false' in COMMON
     assert 'personal_control: false' in COMMON and 'pub allow_id_requests: bool' in COMMON

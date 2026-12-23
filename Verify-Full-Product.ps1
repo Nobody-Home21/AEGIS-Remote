@@ -1,26 +1,26 @@
 #requires -Version 7.0
-# Read-only distribution check for AEGIS M66. Does not install, sign or build.
+# Read-only distribution check for AEGIS M67. Does not install, sign or build.
 [CmdletBinding()]
 param([Parameter(Position=0)][string]$Root = $PSScriptRoot)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path -LiteralPath $Root -ErrorAction Stop).ProviderPath
-$child = Join-Path $project 'AEGIS-M66'
+$child = Join-Path $project 'AEGIS-M67'
 if (-not [IO.File]::Exists((Join-Path $project 'SOURCE_MANIFEST.json')) -and
     [IO.File]::Exists((Join-Path $child 'SOURCE_MANIFEST.json'))) { $project = $child }
 $manifestPath = Join-Path $project 'SOURCE_MANIFEST.json'
-if (-not [IO.File]::Exists($manifestPath)) { throw "No SOURCE_MANIFEST.json in $project. Select the extracted AEGIS-M66 folder." }
+if (-not [IO.File]::Exists($manifestPath)) { throw "No SOURCE_MANIFEST.json in $project. Select the extracted AEGIS-M67 folder." }
 if ([IO.File]::GetAttributes($manifestPath) -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked source manifest refused.' }
 $raw = [IO.File]::ReadAllBytes($manifestPath)
 $manifest = [Text.Encoding]::UTF8.GetString($raw) | ConvertFrom-Json -AsHashtable
-if ($manifest.milestone -cne 'M66' -or
+if ($manifest.milestone -cne 'M67' -or
     $manifest.application_runtime_language -cne 'Rust workspace, Python Assist reference, browser JavaScript' -or
-    $manifest.files -isnot [System.Collections.IDictionary] -or $manifest.files.Count -ne 914 -or
-    $manifest.application_runtime_rust_files -ne 99 -or $manifest.commercial_approval -isnot [bool] -or
+    $manifest.files -isnot [System.Collections.IDictionary] -or $manifest.files.Count -ne 919 -or
+    $manifest.application_runtime_rust_files -ne 100 -or $manifest.commercial_approval -isnot [bool] -or
     $manifest.commercial_approval -or $manifest.cargo_lock_included -isnot [bool] -or
     -not $manifest.cargo_lock_included -or
     $manifest.files['Cargo.lock'] -cne 'a80ea865e7b57f787058751ae78943ca369c20c93e58631a93af0f0068dc0d43') {
-    throw 'Expected the complete M66 Rust, Python Assist and browser JavaScript distribution with its pinned Cargo.lock.'
+    throw 'Expected the complete M67 Rust, Python Assist and browser JavaScript distribution with its pinned Cargo.lock.'
 }
 [string[]]$inventory = @($manifest.files.Keys)
 [Array]::Sort($inventory, [StringComparer]::Ordinal)
@@ -28,7 +28,7 @@ $sha = [Security.Cryptography.SHA256]::Create()
 try {
     $pathDigest = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($inventory -join "`n")))).Replace('-', '')
 } finally { $sha.Dispose() }
-if ($pathDigest -ne '003c18f9254c1b2aebf79225d5ee87129989228d5e25ac6b510299d4b9f58e88') { throw 'The M66 file list does not match this distribution.' }
+if ($pathDigest -ne '0134462d9dbaf3020fa9a1b37ef6f5db45c5c44d0e8c38f9cdd16b930768578f') { throw 'The M67 file list does not match this distribution.' }
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $count = 0
 $rustFiles = 0
@@ -58,7 +58,7 @@ foreach ($entry in $manifest.files.GetEnumerator()) {
 }
 if ($rustFiles -ne $manifest.application_runtime_rust_files) { throw 'Rust workspace inventory differs.' }
 foreach ($required in @('Cargo.lock','Verify-Full-Product.ps1','assist/hub.py','assist/web/app.mjs','assist/web/index.html','assist/web/admin.html','assist/web/admin.mjs','assist/web/admin.css',
-    'tools/verify_m66.py','M66_RELEASE_GATES.json','Cargo.toml','Build-Hub.cmd','Build-Full.cmd','Build-Host.cmd','Build-QuickSupport.cmd','Build-Web.cmd',
+    'tools/verify_m67.py','M67_RELEASE_GATES.json','Cargo.toml','Build-Hub.cmd','Build-Full.cmd','Build-Host.cmd','Build-QuickSupport.cmd','Build-Web.cmd',
     'crates/aegis-hub/Cargo.toml','crates/aegis-hub/src/client.rs','crates/aegis-hub/src/server.rs',
     'crates/aegis-ui/Cargo.toml','crates/aegis-attended/Cargo.toml','crates/aegis-web/Cargo.toml',
     'installer/Build-M27-Rust-Hub.ps1','installer/Build-Windows.ps1','installer/Build-Web.ps1')) {

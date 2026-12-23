@@ -47,6 +47,28 @@ fn main() {
     let chat = stop.conversation();
     let long = std::env::var_os("AEGIS_TEST_LARGE").is_some();
     let handle = std::thread::spawn(move || {
+        if let Some(dir) = std::env::var_os("AEGIS_TEST_MAX_DIR") {
+            let path = std::path::PathBuf::from(dir).join("received.pdf");
+            let mut accepted = false;
+            let now = Instant::now();
+            while now.elapsed() < Duration::from_secs(2400) {
+                std::thread::sleep(Duration::from_millis(30));
+                let files = chat.files();
+                if let Some(v) = files.status().progress {
+                    if v.phase == Phase::Offered && !accepted {
+                        assert_eq!(v.length as u64, 5_000_000_000);
+                        assert_eq!(v.name, "capacity.pdf");
+                        files.accept_to(v.id, &path).unwrap();
+                        accepted = true;
+                    }
+                } else if accepted {
+                    assert_eq!(std::fs::metadata(&path).unwrap().len(), 5_000_000_000);
+                    println!("CAPACITY_OK");
+                    return;
+                }
+            }
+            panic!("capacity handoff timed out");
+        }
         if long {
             let root = std::env::temp_dir().join(format!("aegis-fixture-{}", std::process::id()));
             std::fs::create_dir(&root).unwrap();

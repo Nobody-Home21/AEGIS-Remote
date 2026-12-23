@@ -1,6 +1,6 @@
-# AEGIS Remote M66 · Access guide
+# AEGIS Remote M67 · Access guide
 
-For a personal password in **Full → Settings → Advanced**, or to join a Hub with an invitation, use [Set up remote access](../docs/M66-ACCESS.md). The following instructions cover the managed and one-time invitation modes. The included installers are unsigned pilot builds.
+For a personal password in **Full → Settings → Advanced**, or to join a Hub with an invitation, use [Set up remote access](../docs/M67-ACCESS.md). The following instructions cover the managed and one-time invitation modes. The included installers are unsigned pilot builds.
 
 ## Choose the access mode
 

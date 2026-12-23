@@ -128,6 +128,16 @@ async fn run() -> Result<()> {
             let config = pki::load_server(&path_argument(&args, "-config")?)?;
             server::serve_assist(config).await?;
         }
+        "geo-install"=>{
+            let cfg=pki::load_server(&path_argument(&args,"-config")?)?;
+            let v6=if args.iter().any(|a|a=="-ipv6"){Some(path_argument(&args,"-ipv6")?)}else{None};
+            aegis_hub::geo::install(&cfg.state_file,&argument(&args,"-tenant")?,&argument(&args,"-user")?,&path_argument(&args,"-ipv4")?,v6.as_deref())?;
+        }
+        "geo-monitor"=>{
+            let cfg=pki::load_server(&path_argument(&args,"-config")?)?;
+            aegis_hub::geo::monitor(&cfg.state_file)?;
+            println!("Country policy switched to monitoring. Other firewall controls remain active.");
+        }
         "serve-team"=>{let cfg=pki::load_server(&path_argument(&args,"-config")?)?;server::serve_team(cfg,&path_argument(&args,"-assets")?).await?;}
         "team-reset-admin"=>{let cfg=pki::load_server(&path_argument(&args,"-config")?)?;aegis_hub::team::reset_admin(&cfg,&argument(&args,"-tenant")?,&argument(&args,"-user")?,&aegis_hub::team::password_input()?)?;println!("Administrator password reset. Linked devices require sign-in.");}
         "team-create"=>{let cfg=pki::load_server(&path_argument(&args,"-config")?)?;aegis_hub::team::create_tenant(&cfg,&argument(&args,"-tenant")?,&argument(&args,"-user")?,&aegis_hub::team::password_input()?)?; println!("Tenant created");}

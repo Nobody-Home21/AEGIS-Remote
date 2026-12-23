@@ -112,7 +112,7 @@ def test_lab_docs_define_negative_security_acceptance():
 
 
 def test_header_identifies_updated_source_and_old_rust_api_stays_absent():
-    assert 'M66   ·   Preview' in UI
+    assert 'M67   ·   Preview' in UI
     assert 'ctx.style()' not in UI and 'ctx.set_style(' not in UI
     assert 'ctx.set_style_of(theme, style)' in UI
     assert 'ui.columns(2, |columns|' in UI

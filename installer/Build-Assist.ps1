@@ -27,7 +27,7 @@ try {
     $app=Join-Path $stage 'AEGIS-Assist.exe'
     Invoke-CheckedProcess $app @('--help')
     Invoke-CheckedProcess $MakeNsis @('/WX','/V3',"/DSTAGE=$stage",(Join-Path $PSScriptRoot 'Assist.nsi'))
-    $setup = Join-Path $stage 'AEGIS-Assist-M66-Setup.exe'
+    $setup = Join-Path $stage 'AEGIS-Assist-M67-Setup.exe'
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer was not produced.' }
     Get-FileHash -LiteralPath $setup,$app -Algorithm SHA256
     Write-Host "Unsigned evaluation binaries in $stage"

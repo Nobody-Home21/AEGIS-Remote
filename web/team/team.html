@@ -78,7 +78,23 @@
 <dl><dt>Request firewall</dt><dd id="filterState"></dd>
 <dt>Sign-in protection</dt><dd id="limitPolicy"></dd>
 <dt>Connection limits</dt><dd id="startPolicy"></dd>
+<dt>Country access</dt><dd id="geoSummary"></dd><dd><button id="geoOpen" hidden class="outline">Manage country access</button></dd>
 <dt>Existing sessions</dt><dd>You can still disconnect or sign out during a temporary block. People using the same network address share its limit.</dd></dl>
 <button id="closeGuard" class="primary">Done</button></dialog>
+<dialog id="geoDialog" aria-labelledby="geoTitle">
+<form id="geoForm">
+<div class="geoHeader"><div><small>SECURITY &nbsp; / &nbsp; ALL COMPANIES</small><h2 id="geoTitle">Country access</h2></div><button type="button" class="outline" id="geoCancel">Close</button></div>
+<div id="geoInfo"></div><div id="geoCounts"></div>
+<div class="geoGrid">
+<label>Policy<select id="geoRule"><option value="allow">Allow only selected countries</option><option value="deny">Block selected countries</option></select></label>
+<label>Action<select id="geoAction"><option value="monitor">Monitor only</option><option value="enforce">Enforce on new requests</option></select></label></div>
+<label>Find a country <span id="geoTotal"></span><input type="search" id="geoSearch" placeholder="Name or two-letter code" autocomplete="off"></label>
+<div id="geoList" role="group" aria-label="Countries in this database"></div>
+<small>Enforcement blocks unmapped addresses, including private networks and missing IPv6 ranges. Established streams stay open.</small>
+<div class="geoPreview"><label>Test an IP address<input id="geoIp" type="text" maxlength="45" placeholder="Your current address" autocomplete="off"></label><button type="button" class="outline" id="geoTry">Preview rule</button></div>
+<div id="geoResult" role="status"></div>
+<label>Confirm with your account password<input id="geoPassword" type="password" autocomplete="current-password" required maxlength="256"></label>
+<div class="buttons flex"><button id="geoSave" class="primary" disabled>Apply to all companies</button></div>
+</form></dialog>
 <dialog id="dialog"><form id="action"><h2 id="dialogtitle"></h2><div id="content"></div><p class="error" id="problem" role="alert"></p><div class="buttons flex"><button type="button" id="cancel" class="outline">Cancel</button><button id="save" class="primary">Save</button></div></form></dialog>
 </body></html>

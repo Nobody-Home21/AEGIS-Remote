@@ -82,7 +82,7 @@ def test_existing_shells_scm_and_tray_remain_present():
     assert 'Remote sessions disabled' in ui or 'Unattended access off' in ui
     assert 'Connect with host consent' in ui
     assert 'lan_fingerprint_confirmed' in ui
-    assert 'M66   ·   Preview' in ui
+    assert 'M67   ·   Preview' in ui
     assert 'remote_ready: false' in src('crates/aegis-common/src/lib.rs')
 
 def test_nsis_current_installer_is_fail_closed_and_source_only():

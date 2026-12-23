@@ -186,7 +186,7 @@ def upgrade(config):
         stage=Path(tmp)
         copy_runtime(stage)
         private(stage/"setup.py",Path(__file__).read_bytes(),mode=0o500)
-        backup=Path(tempfile.mkdtemp(prefix="aegis-before-m66-",dir=APP.parent))
+        backup=Path(tempfile.mkdtemp(prefix="aegis-before-m67-",dir=APP.parent))
         print("Keep this private snapshot for offline recovery",backup,flush=True)
         run("systemctl","stop",UNIT.name)
         moved=[]
@@ -229,7 +229,7 @@ def upgrade(config):
                         os.replace(backup/name,APP/name)
                     print("Readiness failed. Previous runtime restored. State was unchanged.",file=sys.stderr)
                 else:
-                    print("Readiness failed after a ledger change. M66 retained. Check service logs and preserve the private snapshot.",file=sys.stderr)
+                    print("Readiness failed after a ledger change. M67 retained. Check service logs and preserve the private snapshot.",file=sys.stderr)
             finally:
                 run("systemctl","start",UNIT.name)
             raise

@@ -841,7 +841,7 @@ impl AegisApp {
             ui.label(visual::heading(ui, self.shell_title(), 20.).color(p.ink));
             if wide {
                 ui.label(
-                    egui::RichText::new("M66   ·   Preview")
+                    egui::RichText::new("M67   ·   Preview")
                         .size(12.0)
                         .color(p.muted),
                 );
@@ -943,7 +943,7 @@ impl AegisApp {
             if wide {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new("AEGIS   /   3.6.0   ·   M66")
+                        egui::RichText::new("AEGIS   /   3.6.0   ·   M67")
                             .size(12.)
                             .color(p.muted),
                     );
@@ -3072,7 +3072,7 @@ impl AegisApp {
         // No tokens, passwords, session secrets, saved-device addresses or
         // screen content may be copied by a Host diagnostic operation.
         format!(
-            "AEGIS Host Engineering M66\nComputer: {}\nLocal display label: {}\nSite label: {}\nService: {}\nService version: {}\nLoopback health: 127.0.0.1:{}\nHub identity: {}\nUnattended access: {}\nAttended access enabled: {}\n",
+            "AEGIS Host Engineering M67\nComputer: {}\nLocal display label: {}\nSite label: {}\nService: {}\nService version: {}\nLoopback health: 127.0.0.1:{}\nHub identity: {}\nUnattended access: {}\nAttended access enabled: {}\n",
             Self::host_computer_name(), self.host_name(), self.host_profile.site_label,
             status, version, aegis_common::HEALTH_PORT, self.hub_status(), if self.unattended_enabled(){"ENABLED FOR CURRENT DESKTOP"}else{"DISABLED"}, self.settings.allow_attended_lan
         )
@@ -4215,6 +4215,8 @@ pub fn launch(edition: Edition) -> eframe::Result {
                     host,
                     if std::env::args_os().any(|a| a == "--settings") {
                         Notice::Settings
+                    } else if !host && std::env::args_os().any(|a| a == "--computers") {
+                        Notice::Computers
                     } else {
                         Notice::Open
                     },
@@ -4271,6 +4273,13 @@ pub fn launch(edition: Edition) -> eframe::Result {
             let app = {
                 let mut app = app;
                 app.resident.viewer = viewer;
+                if !viewer
+                    && !settings
+                    && edition == Edition::Desktop
+                    && std::env::args_os().any(|a| a == "--computers")
+                {
+                    app.show_computers();
+                }
                 app.directory.hub = account_ui::path(false).is_some_and(|p| p.is_file())
                     || app
                         .hub_console

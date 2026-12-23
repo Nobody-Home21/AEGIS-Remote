@@ -139,7 +139,7 @@ def stage(kit, work):
             print("PASS upgrade preflight, failed-readiness runtime rollback and state preservation")
             setup.install(a)
             assert (app/"Hub/aegis-hub").read_bytes()==(kit/"Hub/aegis-hub").read_bytes()
-            assert next(work.glob("aegis-before-m66-*/team.json")).read_bytes()==data.read_bytes()
+            assert next(work.glob("aegis-before-m67-*/team.json")).read_bytes()==data.read_bytes()
             a.upgrade=False
             with socket.socket() as probe_socket:
                 probe_socket.bind(("127.0.0.1",0))

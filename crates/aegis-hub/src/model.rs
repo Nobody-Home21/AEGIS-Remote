@@ -686,6 +686,8 @@ pub struct State {
     /// No connection, cookie, consent or password is restored from this map.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) ip_bans: BTreeMap<String, i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) geo: Option<crate::geo::Policy>,
     pub sessions: BTreeMap<String, Session>,
     pub requests: BTreeMap<String, String>,
     pub audit: Vec<AuditEvent>,
@@ -706,6 +708,7 @@ impl Default for State {
             invitations: BTreeMap::new(),
             team: Default::default(),
             ip_bans: BTreeMap::new(),
+            geo: None,
             sessions: BTreeMap::new(),
             requests: BTreeMap::new(),
             audit: Vec::new(),
@@ -738,6 +741,9 @@ impl State {
             self.ip_bans.len() <= MAX_PEERS,
             "IP block capacity exceeded"
         );
+        if let Some(p) = &self.geo {
+            p.validate()?;
+        }
         for (ip, until) in &self.ip_bans {
             ensure!(
                 ip.parse::<std::net::IpAddr>()

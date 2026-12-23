@@ -18,6 +18,9 @@ pub struct Tools {
     pub exchange: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub large: bool,
+    // Report only after an authenticated peer has asked for larger blocks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fast_blocks: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clipboard: Option<String>,
 }
@@ -98,7 +101,7 @@ impl Parcel {
                 Self::Block { offset, data, .. } => {
                     *offset < crate::stream::FILE_BYTES
                         && !data.is_empty()
-                        && data.len() <= crate::stream::BLOCK_BYTES.div_ceil(3) * 4
+                        && data.len() <= crate::stream::FAST_BLOCK_BYTES.div_ceil(3) * 4
                         && data.len().is_multiple_of(4)
                         && data
                             .bytes()

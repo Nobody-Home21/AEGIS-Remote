@@ -263,7 +263,13 @@ impl Slot {
     pub(super) fn next_block(&mut self) -> Option<Parcel> {
         let item = self.item.as_mut()?;
         let start = item.info.done;
-        let end = (start + BLOCK_BYTES).min(item.info.length);
+        let end = (start
+            + if self.fast {
+                aegis_wire::stream::FAST_BLOCK_BYTES
+            } else {
+                BLOCK_BYTES
+            })
+        .min(item.info.length);
         let data = match &mut item.flow {
             Flow::Source(file) => {
                 let mut buf = Bytes::new(vec![0; end - start]);
@@ -297,7 +303,12 @@ impl Slot {
         };
         if info.phase != Phase::Receiving
             || info.done as u64 != offset
-            || bytes.len() != (info.length - info.done).min(BLOCK_BYTES)
+            || bytes.len()
+                != (info.length - info.done).min(if self.fast {
+                    aegis_wire::stream::FAST_BLOCK_BYTES
+                } else {
+                    BLOCK_BYTES
+                })
         {
             self.clear("Invalid block sequence. Transfer discarded.", true);
             return;
@@ -427,7 +438,39 @@ mod tests {
         fs::remove_file(&path).unwrap();
         fs::remove_dir(dir).unwrap();
     }
-    /// Same synthetic PDF framing as tools/tests/m66_capacity.py. This standalone
+    #[test]
+    fn block_size_is_opt_in_and_stable_during_an_offer() {
+        let legacy = inbound();
+        legacy.negotiate_fast(false).unwrap();
+        assert!(legacy.negotiate_fast(true).is_err());
+        assert!(!legacy.fast());
+        let session = Transfers::default();
+        session.negotiate_fast(true).unwrap();
+        assert!(!session.fast());
+        session.set_open(true);
+        assert!(!session.fast());
+        session.negotiate_fast(true).unwrap();
+        assert!(session.fast());
+        session.0.lock().unwrap().ingest(Parcel::StreamOffer {
+            id: 45,
+            name: "memo.txt".into(),
+            length: FILE_BYTES,
+            sha256: "b".repeat(64),
+            clipboard: false,
+        });
+        session.negotiate_fast(true).unwrap();
+        assert!(session.negotiate_fast(false).is_err());
+        assert!(session.fast());
+        session.set_open(false);
+        session.set_open(true);
+        assert!(!session.fast());
+        session.close();
+        session.set_open(true);
+        session.negotiate_fast(true).unwrap();
+        assert!(!session.fast());
+    }
+
+    /// Same synthetic PDF framing as tools/tests/m67_capacity.py. This standalone
     /// disk test needs a disposable local directory and at least 5 GB free.
     #[test]
     #[ignore = "requires a private temporary directory with 5 GB free"]

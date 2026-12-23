@@ -293,14 +293,140 @@ async fn logout(State(t): State<Shared>, h: HeaderMap) -> Response {
     )
         .into_response()
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GeoChange {
+    context: String,
+    revision: u64,
+    countries: Vec<String>,
+    enforce: bool,
+    allow_only: bool,
+    address: Option<IpAddr>,
+    preview: bool,
+    #[serde(default)]
+    current: String,
+}
+
+async fn geo_change(
+    State(t): State<Shared>,
+    Extension(ip): Extension<IpAddr>,
+    h: HeaderMap,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    let (actor, me, context) = t.browser(&h).await?;
+    let state = t.snapshot()?;
+    let mut p = state
+        .geo
+        .as_ref()
+        .filter(|p| p.authorized(&state, &actor))
+        .cloned()
+        .ok_or_else(ApiError::forbidden)?;
+    let mut c: GeoChange = strict_request_body(&h, &body)?;
+    let stale = || {
+        ApiError(
+            StatusCode::CONFLICT,
+            "Policy changed. Refresh and try again.",
+        )
+    };
+    if c.context != context || c.revision != p.revision {
+        return Err(stale());
+    }
+    let password = Zeroizing::new(std::mem::take(&mut c.current));
+    c.countries.sort_unstable();
+    p.countries = c.countries;
+    p.allow_only = c.allow_only;
+    p.enforce = c.enforce;
+    p.revision = p
+        .revision
+        .checked_add(1)
+        .ok_or_else(ApiError::unavailable)?;
+    p.validate().map_err(|_| invalid())?;
+    let db = &t.firewall.database;
+    if !p.countries.iter().all(|cc| db.codes.contains(cc)) {
+        return Err(invalid());
+    }
+    let peer = db.lookup(ip);
+    let current_ok = p.permitted(peer);
+    if c.preview {
+        let test = db.lookup(c.address.unwrap_or(ip));
+        return Ok(Json(
+            json!({"country":test,"allowed":p.permitted(test),"peer_allowed":current_ok,"peer_country":peer}),
+        ));
+    }
+    if p.enforce && !current_ok {
+        return Err(ApiError(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Policy would block the current connection.",
+        ));
+    }
+    t.admit(ip, &actor).await?;
+    let slot = t
+        .slots
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| ApiError::too_many_requests())?;
+    let account = me.clone();
+    if !tokio::task::spawn_blocking(move || {
+        let _guard = slot;
+        Member::check(Some(&account), &password)
+    })
+    .await
+    .map_err(|_| ApiError::unavailable())?
+    {
+        return Err(unauth());
+    }
+    let sessions = t.browsers.lock().await;
+    if !sessions
+        .get(&cookie(&h).ok_or_else(unauth)?)
+        .is_some_and(|b| b.context == context && b.key == actor && b.until > Instant::now())
+    {
+        return Err(stale());
+    }
+    t.hub
+        .ledger
+        .update(|s| {
+            ensure!(
+                s.geo
+                    .as_ref()
+                    .is_some_and(|x| x.revision == c.revision && x.authorized(s, &actor))
+                    && s.team.users.get(&actor).is_some_and(|u| u.salt == me.salt),
+                "operator changed"
+            );
+            p.record(
+                s,
+                &actor,
+                if p.enforce {
+                    "geo_enforce"
+                } else {
+                    "geo_monitor"
+                },
+            )
+        })
+        .map_err(|_| stale())?;
+    Ok(Json(json!({"revision":p.revision})))
+}
+
 async fn directory(
     State(t): State<Shared>,
     Extension(ip): Extension<IpAddr>,
     h: HeaderMap,
 ) -> ApiResult<Json<Value>> {
-    let (_, m, context) = t.browser(&h).await?;
-    let policy = t.firewall.policy(ip).await;
+    let (actor, m, context) = t.browser(&h).await?;
+    let mut policy = t.firewall.policy(ip).await;
     let state = t.snapshot()?;
+    if let Some(p) = &state.geo {
+        let db = &t.firewall.database;
+        let country = db.lookup(ip);
+        policy["geo"] =
+            json!({"enforce":p.enforce,"country":country,"allowed":p.permitted(country)});
+        if p.authorized(&state, &actor) {
+            policy["geo"]["admin"] = json!({
+                "available":db.codes,"countries":p.countries,"allow_only":p.allow_only,
+                "revision":p.revision,"imported":p.imported,"ipv4":db.ipv4,"ipv6":db.count()-db.ipv4,
+                "digest":p.database,"counts":t.firewall.counts()
+            });
+        }
+    }
     let pulse = t.hub.linked_activity.lock().await;
     let presence = t.hub.presence.lock().await;
     let now = Utc::now();
@@ -734,7 +860,10 @@ pub async fn serve_team(config: ServerConfig, dir: &std::path::Path) -> Result<(
     Arc::get_mut(&mut hub)
         .context("shared startup")?
         .web_enabled = true;
-    let firewall = Arc::new(shield::Shield::open(hub.ledger.clone())?);
+    let mut shield = shield::Shield::open(hub.ledger.clone())?;
+    shield.database =
+        crate::geo::Database::open(&config.state_file, hub.ledger.snapshot()?.geo.as_ref())?;
+    let firewall = Arc::new(shield);
     let t = Arc::new(Team {
         firewall: firewall.clone(),
         hub: hub.clone(),
@@ -807,6 +936,7 @@ pub async fn serve_team(config: ServerConfig, dir: &std::path::Path) -> Result<(
         .route("/team/logout", post(logout))
         .route("/team/directory", get(directory))
         .route("/team/manage", post(manage))
+        .route("/team/geo", post(geo_change))
         .layer(DefaultBodyLimit::max(4096))
         .layer(middleware::from_fn_with_state(t.clone(), guard))
         .with_state(t)

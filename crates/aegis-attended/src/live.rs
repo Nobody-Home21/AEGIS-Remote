@@ -110,6 +110,7 @@ impl Conversation {
         self.supports_tools().then(|| aegis_wire::Tools {
             exchange,
             large: exchange,
+            fast_blocks: exchange && self.files().fast(),
             epoch: self.0.epoch.load(Ordering::Acquire),
             browser: !paused && self.local_browser(),
             regions: self.supports_regions(),
@@ -155,6 +156,9 @@ impl Conversation {
         let exchange = self.exchange() && tools.exchange;
         self.files()
             .set_open(exchange || (paused && epoch % 2 == 1));
+        if exchange {
+            self.files().negotiate_fast(tools.large)?;
+        }
         if current && exchange {
             if let Some(clip) = tools.clipboard {
                 if let Ok(mut slot) = self.0.clip_in.lock() {
@@ -486,6 +490,7 @@ mod tests {
                 parcel: None,
                 exchange: false,
                 large: false,
+                fast_blocks: false,
                 clipboard: None,
             })
         };

@@ -46,7 +46,7 @@ def test_host_is_own_edition_ui_and_has_responsive_navigation():
     assert 'self.host_workspace(ui)' in UI
     assert 'if !host_navigation_sidebar {' in UI
     assert 'Edition::Host => [1050.0, 720.0]' in UI
-    assert 'M66   ·   Preview' in UI
+    assert 'M67   ·   Preview' in UI
 
 def test_host_standalone_and_portable_quicksupport_do_not_share_page():
     host=slice_between('fn host_workspace(', 'fn host_settings_dialog(')

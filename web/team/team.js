@@ -20,7 +20,7 @@ const role=r=>({admin:'Administrator',technician:'Technician',host:'Host only'})
 $('address').textContent=location.origin;
 function signedIn(yes){
  document.body.classList.toggle('workspace',yes);
- if(!yes){$('defenses').close();$('partner').value='';$('overview').replaceChildren();$('portrait').textContent='';$('adminRole').textContent='';$('tenant').textContent='';$('summary').textContent='';}
+ if(!yes){$('geoDialog').close();$('defenses').close();$('partner').value='';$('overview').replaceChildren();$('portrait').textContent='';$('adminRole').textContent='';$('tenant').textContent='';$('summary').textContent='';}
  for(const k of ['tabs','account','directory'])$(k).hidden=!yes;
  $('welcome').hidden=yes;
  if(!yes){
@@ -34,6 +34,7 @@ async function api(path,body){
   const seconds=Math.max(1,Math.min(600,Number(r.headers.get('Retry-After'))||60)),m=Math.ceil(seconds/60);
   throw new Error('Too many attempts. Try again in '+m+' minute'+(m===1?'':'s')+' ('+seconds+' seconds remaining).',{cause:429});
  }
+ if(path==='geo'&&!r.ok)throw new Error(({400:'Check the IP address and select at least one country for an allow list.',401:'Check your password and sign-in.',403:'Only the designated Hub operator can manage country access.',409:'Policy changed or storage unavailable. Reopen Security and check the Hub.',422:'This would block your current connection. Adjust the rule first.'})[r.status]||'Cannot confirm this change. Check the Hub.');
  if(r.status===412){invalidate();throw new Error('The session changed. Reopen this action.')}
  if(r.ok)return r.status===204?null:r.json();
  if(r.status===401&&path!=='manage')signedIn(false);
@@ -202,6 +203,9 @@ function protection(){
  $('protection').classList.toggle('limited',!!left);
  const m=Math.ceil(left/60);
  $('protection').textContent=left?'New attempts are temporarily blocked. Try again in '+m+' minute'+(m===1?'':'s')+' ('+left+' seconds).':'No active IP block reported for this connection.';
+ const geo=state.geo;
+ $('geoSummary').textContent=geo?((geo.enforce?'Enforced':'Monitoring')+' · '+(geo.country||'Unmapped')+' · '+(geo.allowed?'Allowed by policy':'Blocked under enforcement')):'No database loaded. An operator can import an IP2Location DB1 CSV on the Hub.';
+ $('geoOpen').hidden=!geo?.admin;
  $('filterState').textContent=state.request_filter?'Active. The Hub checks request paths, headers, methods and payload sizes.':'Status unavailable.';
  $('limitPolicy').textContent=state.failure_limit+' failed requests in '+state.window_seconds+' seconds can block new attempts from this IP for '+state.ban_seconds/60+' minutes. Retrying does not extend the block.'+(state.persistent_bans?' Active blocks survive Hub restarts.':'');
  $('startPolicy').textContent='Up to '+state.start_limit+' session requests per IP per minute. A technician can start three sessions with the same computer in 30 seconds. Additional account and client limits apply.';
@@ -209,3 +213,65 @@ function protection(){
 $('security').onclick=async()=>{if(!data)return;$('defenses').showModal();protection();await refresh();protection()};
 $('closeGuard').onclick=()=>$('defenses').close();
 setInterval(protection,1000);
+
+// Edits use the original session and policy revision even during directory refresh.
+let draft=null;
+const territory=code=>{
+ try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)||code}catch{return code}
+};
+function changedRule(){
+ if(!draft)return;
+ draft.version++;
+ $('geoSave').disabled=true;
+ $('geoResult').textContent='Preview this rule before applying it.';
+ $('geoTotal').textContent=' · '+draft.codes.size+' selected';
+}
+function listCountries(){
+ if(!draft)return;
+ const q=$('geoSearch').value.trim().toLowerCase();
+ const rows=draft.names.filter(([code,name])=>(code+' '+name).toLowerCase().includes(q)).map(([code,name])=>{
+  const item=el('label'),check=el('input');
+  check.type='checkbox';check.value=code;check.checked=draft.codes.has(code);
+  check.onchange=()=>{if(check.checked)draft.codes.add(code);else draft.codes.delete(code);changedRule()};
+  item.append(check,el('span',name),el('small',code));return item
+ });
+ $('geoList').replaceChildren(...(rows.length?rows:[el('small','No matching country in the loaded database.')]));
+}
+$('geoOpen').onclick=()=>{
+ const geo=data?.security?.geo,admin=geo?.admin;
+ if(!admin)return;
+ $('geoForm').reset();
+ draft={context:data.context,revision:admin.revision,codes:new Set(admin.countries),version:0,
+  names:admin.available.map(c=>[c,territory(c)]).sort((a,b)=>a[1].localeCompare(b[1]))};
+ $('geoRule').value=admin.allow_only?'allow':'deny';
+ $('geoAction').value=geo.enforce?'enforce':'monitor';
+ $('geoInfo').textContent='IP2Location DB1  ·  '+new Date(admin.imported*1000).toLocaleDateString()+'  ·  '+admin.ipv4.toLocaleString()+' IPv4  /  '+admin.ipv6.toLocaleString()+' IPv6 ranges';
+ $('geoInfo').title='SHA-256 '+admin.digest;
+ const n=admin.counts;
+ $('geoCounts').textContent='Since startup  ·  '+n.blocked+' blocked  ·  '+n.observed+' would block  ·  '+n.invalid+' malformed';
+ changedRule();listCountries();$('geoDialog').showModal();$('geoDialog').scrollTop=0;
+};
+$('geoSearch').oninput=listCountries;
+for(const id of ['geoRule','geoAction','geoIp'])$(id).oninput=changedRule;
+$('geoCancel').onclick=()=>$('geoDialog').close();
+$('geoDialog').onclose=()=>{draft=null;$('geoForm').reset();$('geoList').replaceChildren();$('geoResult').textContent=''};
+async function submitRule(preview){
+ const d=draft;
+ if(!d||d.busy||(!preview&&$('geoSave').disabled))return;
+ const version=d.version;
+ const body={context:d.context,revision:d.revision,countries:[...d.codes],allow_only:$('geoRule').value==='allow',enforce:$('geoAction').value==='enforce',address:$('geoIp').value.trim()||null,preview};
+ if(!preview){body.current=$('geoPassword').value;$('geoPassword').value=''}
+ d.busy=true;$('geoTry').disabled=true;$('geoSave').disabled=true;
+ try{
+  const r=await api('geo',body);
+  if(draft!==d)return;
+  if(!preview){$('geoDialog').close();await refresh();protection();$('notice').textContent='Country policy saved for all companies.';return}
+  if(version!==d.version)return;
+  const summary=(cc,ok)=>(cc||'Unmapped')+' · '+(ok?'allow':'block');
+  $('geoResult').textContent='Test IP  '+summary(r.country,r.allowed)+'   /   Your connection  '+summary(r.peer_country,r.peer_allowed)+(body.enforce&&!r.peer_allowed?'. Change the rule to keep your access.':'');
+  $('geoSave').disabled=body.enforce&&!r.peer_allowed;
+ }catch(e){if(draft===d)$('geoResult').textContent=e.message}
+ finally{d.busy=false;if(!draft||draft===d)$('geoTry').disabled=false}
+}
+$('geoTry').onclick=()=>submitRule(true);
+$('geoForm').onsubmit=e=>{e.preventDefault();submitRule(false)};

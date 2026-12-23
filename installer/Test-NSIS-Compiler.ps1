@@ -31,8 +31,8 @@ try {
             if ($version.LegalCopyright -ne 'Copyright (C) 2026 The Palace Tech. All rights reserved.') {
                 throw "NSIS $edition Windows VERSIONINFO English-1033 LegalCopyright missing/wrong."
             }
-            if ($version.FileVersion -ne '3.6.0.66') { throw "NSIS $edition FileVersion mismatch." }
-            if ($version.FileDescription -ne "AEGIS $edition M66 remote support - engineering build") {
+            if ($version.FileVersion -ne '3.6.0.67') { throw "NSIS $edition FileVersion mismatch." }
+            if ($version.FileDescription -ne "AEGIS $edition M67 remote support - engineering build") {
                 throw "NSIS $edition FileDescription mismatch."
             }
             Write-Host "PASS: $edition edition NSIS /WX compiler and 1033 VERSIONINFO."

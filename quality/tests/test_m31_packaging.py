@@ -47,4 +47,4 @@ def test_check_pc_verifies_before_starting_the_synthetic_probe():
     assert (script.index("Verify-Package.ps1") < script.index("Verify-M25-Edition-Isolation.ps1")
             < script.index("if (-not $VerifyOnly)") < script.index("Start-Process"))
     assert "WaitForExit(30000)" in script and "CreateNew" in script
-    assert "--check-transport" in script and "FileVersion -ne '3.6.0.66'" in script
+    assert "--check-transport" in script and "FileVersion -ne '3.6.0.67'" in script

@@ -13,7 +13,7 @@ def main():
     requirements=here/'requirements.txt'
     tag=hashlib.sha256(requirements.read_bytes()).hexdigest()[:12]
     base=Path(os.environ.get('LOCALAPPDATA',Path.home())) if os.name=='nt' else Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local'/'share'))
-    target=base/'AEGIS-Assist'/'environments'/f'm66-{version}-{tag}'
+    target=base/'AEGIS-Assist'/'environments'/f'm67-{version}-{tag}'
     python=target/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     ready=target/'.installed'
     ok=python.is_file() and ready.is_file()

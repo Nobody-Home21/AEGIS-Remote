@@ -36,8 +36,8 @@ for c in sorted(crates,key=lambda x:(x['name'],x['version'])):
 if len({x['bom-ref'] for x in components})!=len(components):
     raise SystemExit("ambiguous component reference")
 bom={'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
-     'metadata':{'component':{'type':'application','name':'AEGIS Remote','version':'3.6.0.66',
-                  'description':'M66 Cargo.lock inventory across target platforms including build and test dependencies.'},
+     'metadata':{'component':{'type':'application','name':'AEGIS Remote','version':'3.6.0.67',
+                  'description':'M67 Cargo.lock inventory across target platforms including build and test dependencies.'},
                  'properties':[{'name':'aegis:cargo-lock:sha256','value':hashlib.sha256(lock).hexdigest()}]},
      'components':components}
 with dest.open('x',encoding='utf-8') as fp:

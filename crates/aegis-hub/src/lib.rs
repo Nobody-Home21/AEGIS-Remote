@@ -7,6 +7,7 @@
 
 pub mod client;
 mod client_key;
+pub mod geo;
 pub mod join;
 pub mod ledger;
 pub mod managed_client;

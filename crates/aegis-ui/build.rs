@@ -43,8 +43,8 @@ fn main() {
         r#"1 ICON "assets/aegis.ico"
 LANGUAGE 9, 1
 1 VERSIONINFO
-FILEVERSION 3,6,0,66
-PRODUCTVERSION 3,6,0,66
+FILEVERSION 3,6,0,67
+PRODUCTVERSION 3,6,0,67
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x2L
 FILEOS 0x40004L
@@ -55,11 +55,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "The Palace Tech\0"
-            VALUE "FileDescription", "AEGIS Remote M66 attended support - engineering build\0"
-            VALUE "FileVersion", "3.6.0.66\0"
+            VALUE "FileDescription", "AEGIS Remote M67 attended support - engineering build\0"
+            VALUE "FileVersion", "3.6.0.67\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 The Palace Tech. All rights reserved.\0"
             VALUE "ProductName", "AEGIS Remote\0"
-            VALUE "ProductVersion", "3.6.0.66\0"
+            VALUE "ProductVersion", "3.6.0.67\0"
         END
     END
     BLOCK "VarFileInfo"
