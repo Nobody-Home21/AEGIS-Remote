@@ -1,5 +1,5 @@
-//! Single, bounded, reversible handoff inside a paused, paired session.
-//! Small handoffs stay in memory. Large transfers require a locally chosen destination.
+//! One bounded file in an authorized session. Personal transfers use the
+//! local inbox. Attended transfers require an explicit decision per file.
 pub use aegis_wire::{valid_filename, FILE_LIMIT};
 use aegis_wire::{Parcel, CHUNK};
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
@@ -43,7 +43,10 @@ struct Item {
 }
 #[derive(Default)]
 struct Slot {
+    admitted_bytes: u64,
+    admitted_count: u32,
     fast: bool,
+    personal_receipt: bool,
     text: Option<Zeroizing<String>>,
     sealed: bool,
     open: bool,
@@ -53,12 +56,25 @@ struct Slot {
     generation: u64,
 }
 impl Slot {
+    // Charge before accepting any payload. Canceled reservations are
+    // intentionally charged for the lifetime of this exchange.
+    fn reserve(&mut self, id: u64, length: u64) -> bool {
+        if self.admitted_count >= 256 || length > 10_000_000_000 - self.admitted_bytes {
+            self.notice = Some("Incoming transfer quota reached. Start a new support session.");
+            self.control = Some(Parcel::Cancel { id });
+            return false;
+        }
+        self.admitted_count += 1;
+        self.admitted_bytes += length;
+        true
+    }
     fn clear(&mut self, notice: &'static str, cancel: bool) {
         if let Some(item) = self.item.take() {
             if cancel {
                 self.control = Some(Parcel::Cancel { id: item.info.id });
             }
         }
+        self.personal_receipt = false;
         self.notice = Some(notice);
     }
     fn next(&mut self) -> Option<Parcel> {
@@ -102,6 +118,13 @@ impl Slot {
                 clipboard,
             } => return self.incoming_stream(id, name, length, sha256, clipboard),
             Parcel::Block { id, offset, data } => return self.block(id, offset, &data),
+            Parcel::Chunk {
+                id,
+                offset,
+                ref data,
+            } if self.personal_receipt => {
+                return self.block(id, u64::from(offset), data);
+            }
             _ => {}
         }
         if let Parcel::Offer {
@@ -121,6 +144,9 @@ impl Slot {
                 return;
             }
             if self.control.is_some() {
+                return;
+            }
+            if !self.reserve(id, u64::from(length)) {
                 return;
             }
             self.notice = None;
@@ -185,41 +211,7 @@ fn digest(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 fn valid_content(name: &str, b: &[u8]) -> bool {
-    if b.is_empty() || b.len() > FILE_LIMIT {
-        return false;
-    }
-    let lower = name.to_ascii_lowercase();
-    if lower.ends_with(".pdf") {
-        return b.starts_with(b"%PDF-")
-            && b[b.len().saturating_sub(1024)..]
-                .windows(5)
-                .any(|p| p == b"%%EOF");
-    }
-    if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
-        return b.starts_with(b"\xff\xd8\xff") && b.ends_with(b"\xff\xd9");
-    }
-    if lower.ends_with(".png") {
-        // Transport framing only. Do not render, decompress, or open incoming data.
-        if b.len() < 57
-            || !b.starts_with(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
-            || !b.ends_with(b"\x00\x00\x00\x00IEND\xaeB\x60\x82")
-        {
-            return false;
-        }
-        let w = u32::from_be_bytes(b[16..20].try_into().unwrap());
-        let h = u32::from_be_bytes(b[20..24].try_into().unwrap());
-        return w > 0
-            && h > 0
-            && w <= 8192
-            && h <= 8192
-            && u64::from(w) * u64::from(h) <= 16_777_216;
-    }
-    std::str::from_utf8(b).is_ok_and(|s| {
-        s.chars().all(|c| {
-            matches!(c, '\r' | '\n' | '\t')
-                || (!c.is_control() && !matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-        })
-    })
+    !b.is_empty() && b.len() <= FILE_LIMIT && valid_filename(name)
 }
 
 #[derive(Default)]
@@ -294,10 +286,10 @@ impl Transfers {
     }
     pub fn offer(&self, generation: u64, name: String, bytes: Bytes) -> Result<(), &'static str> {
         if !valid_filename(&name) {
-            return Err("Use a short TXT, LOG, PNG, JPEG or PDF name with letters, numbers, spaces, dashes or underscores.");
+            return Err("Choose a portable file name up to 180 UTF-8 bytes.");
         }
         if !valid_content(&name, &bytes) {
-            return Err("Choose a supported file up to 16 MiB with the correct format.");
+            return Err("Choose a nonempty file up to 16 MiB.");
         }
         let hash = digest(&bytes);
         let mut s = self.0.lock().map_err(|_| "Transfer unavailable")?;
@@ -405,14 +397,41 @@ mod tests {
         (a, b, id)
     }
     #[test]
+    fn verified_save_never_overwrites_or_changes_type() {
+        let dir = std::env::temp_dir().join(format!("aegis-save-{:016x}", OsRng.next_u64()));
+        std::fs::create_dir(&dir).unwrap();
+        let t = Transfers::default();
+        t.set_open(true);
+        let data = b"abc";
+        t.ingest(Parcel::Offer {
+            id: 1,
+            name: "report.txt".into(),
+            length: 3,
+            sha256: digest(data),
+        });
+        let dst = dir.join("chosen.txt");
+        assert!(t.save_verified(1, &dst).is_err());
+        t.accept(1);
+        t.ingest(Parcel::Chunk {
+            id: 1,
+            offset: 0,
+            data: B64.encode(data),
+        });
+        assert!(t.save_verified(1, &dir.join("a.exe")).is_err());
+        t.save_verified(1, &dst).unwrap();
+        assert_eq!(std::fs::read(&dst).unwrap(), data);
+        assert!(t.save_verified(1, &dst).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
     fn web_ids_and_signatures() {
         for _ in 0..32 {
             assert!(pair().2 < 1 << 53);
         }
         assert!(valid_content("case.pdf", b"%PDF-1.7\n%%EOF"));
-        assert!(!valid_content("case.pdf", b"test"));
+        assert!(valid_content("disk.iso", &[0, 255, 1]));
         assert!(valid_content("case.jpg", b"\xff\xd8\xff\xff\xd9"));
-        assert!(!valid_content("case.jpeg", b"test"));
+        assert!(!valid_content("..", b"test"));
     }
     #[test]
     fn late_packet_after_disconnect_cannot_reopen_a_file() {
@@ -468,8 +487,8 @@ mod tests {
         a.set_open(true);
         let g = a.generation().unwrap();
         for (name, data) in [
-            ("x.png", vec![1, 2, 3]),
-            ("x.log", vec![0]),
+            ("a:b", vec![1, 2, 3]),
+            ("PRN.cmd", vec![0]),
             ("x.txt", vec![b'a'; FILE_LIMIT + 1]),
             ("../x.txt", vec![1]),
             ("z.txt", vec![]),

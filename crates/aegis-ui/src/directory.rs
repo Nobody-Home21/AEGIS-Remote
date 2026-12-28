@@ -12,7 +12,8 @@ pub(super) struct Directory {
     pub(super) saved: bool,
     pub(super) query: String,
     pub(super) selected: String,
-    pub(super) ready_only: bool,
+    pub(super) copied: Option<(String, f64)>,
+    pub(super) availability: usize,
     pub(super) partner: String,
     pub(super) hub: bool,
 }
@@ -43,6 +44,59 @@ impl Computer {
     fn available(&self, own: &str) -> bool {
         self.ready && !self.busy && self.id != own
     }
+}
+// Match the console artwork with vector primitives at the actual display scale.
+fn directory_monitor(ui: &mut egui::Ui) {
+    let (stage, _) = ui.allocate_exact_size(vec2(ui.available_width(), 88.), egui::Sense::hover());
+    let center = stage.center() - vec2(0., 6.);
+    let paint = ui.painter();
+    let rgb = Color32::from_rgb;
+    for (dy, w, h, r, color) in [
+        (36., 18., 12., 1, rgb(147, 169, 196)),
+        (42., 46., 4., 2, rgb(124, 146, 171)),
+        (0., 121., 70., 6, rgb(21, 41, 72)),
+    ] {
+        paint.rect_filled(
+            egui::Rect::from_center_size(center + vec2(0., dy), vec2(w, h)),
+            r,
+            color,
+        );
+    }
+    let inner = egui::Rect::from_center_size(center, vec2(113., 62.));
+    let cp = paint.with_clip_rect(inner.intersect(ui.clip_rect()));
+    let mut mesh = egui::Mesh::default();
+    for (pt, tint) in [
+        (inner.left_top(), rgb(36, 98, 206)),
+        (inner.right_top(), rgb(63, 166, 231)),
+        (inner.left_bottom(), rgb(126, 224, 245)),
+        (inner.right_bottom(), rgb(255, 242, 191)),
+    ] {
+        mesh.colored_vertex(pt, tint);
+    }
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    cp.add(egui::Shape::mesh(mesh));
+    cp.circle_filled(center + vec2(20., -10.), 9., rgb(255, 250, 215));
+    let triangle = |points: [(f32, f32); 3], color| {
+        cp.add(egui::Shape::convex_polygon(
+            points
+                .into_iter()
+                .map(|(x, y)| center + vec2(x, y))
+                .collect(),
+            color,
+            egui::Stroke::NONE,
+        ));
+    };
+    let far = rgb(82, 158, 232);
+    triangle([(-80., 32.), (-23., -10.), (42., 32.)], far);
+    triangle([(-12., 32.), (39., -6.), (89., 32.)], far);
+    triangle([(-35., -1.), (-23., -10.), (-13., -3.)], rgb(232, 249, 250));
+    triangle([(28., 2.), (39., -6.), (47., 0.)], rgb(232, 249, 250));
+    triangle([(-60., -14.), (38., 32.), (-60., 32.)], rgb(46, 94, 203));
+    triangle([(-40., 32.), (58., -2.), (58., 32.)], rgb(34, 67, 153));
+    triangle([(-60., 1.), (34., 32.), (-60., 32.)], rgb(24, 47, 119));
+    triangle([(-31., 32.), (58., 11.), (58., 32.)], rgb(17, 125, 180));
+    triangle([(-4., 32.), (58., 19.), (58., 32.)], rgb(19, 189, 187));
 }
 fn hint(ui: &mut egui::Ui, p: Palette, text: impl Into<String>) {
     ui.label(RichText::new(text).size(13.).color(p.muted));
@@ -123,7 +177,7 @@ impl AegisApp {
         self.selected = None;
         self.selected_group = None;
         self.directory.saved = false;
-        self.directory.ready_only = false;
+        self.directory.availability = 0;
         self.directory.query.clear();
         self.show_settings = false;
     }
@@ -218,11 +272,13 @@ impl AegisApp {
                     );
                 }
             }
-            if quick_button(
-                ui,
-                if narrow { "PCs" } else { "Computers" },
-                self.view == View::Devices,
-            ) {
+            if self.view != View::Devices
+                && quick_button(
+                    ui,
+                    if narrow { "PCs" } else { "Computers" },
+                    self.view == View::Devices,
+                )
+            {
                 self.show_computers();
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -295,9 +351,10 @@ impl AegisApp {
             .available_height()
             .min(ui.ctx().content_rect().height() - 180.)
             .max(310.);
-        let split = width >= 613.;
+        let split = width >= 554.;
+        let small = width < 660. || ui.ctx().content_rect().height() < 580.;
         let left = if split {
-            (width * 0.56).min(width - 290.)
+            (width * 0.586).min(width - if small { 251. } else { 290. })
         } else {
             width
         };
@@ -316,32 +373,43 @@ impl AegisApp {
             pane(p).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
                 ui.set_min_height((list_height - 40.).max(180.));
-                ui.horizontal_wrapped(|ui| {
-                    ui.add(
-                        egui::Label::new(visual::heading(ui, &title, 17.).color(p.ink)).truncate(),
-                    )
-                    .on_hover_text(&title);
-                    hint(
-                        ui,
-                        p,
-                        format!("{} computers   ·   {count} ready", d.rows.len()),
-                    );
-                });
+                if !small {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.add(
+                            egui::Label::new(visual::heading(ui, &title, 17.).color(p.ink))
+                                .truncate(),
+                        )
+                        .on_hover_text(&title);
+                        hint(
+                            ui,
+                            p,
+                            format!("{} computers   ·   {count} ready", d.rows.len()),
+                        );
+                    });
+                }
                 let w = ui.available_width();
-                field(
+                let search = field(
                     ui,
                     p,
                     &mut d.query,
                     "directory_search",
                     "Search name or support ID",
                     w,
+                )
+                .on_hover_text(
+                    "Find a computer   Ctrl+F  ·  ↑ ↓ to select  ·  Page Up / Down to jump",
                 );
-                ui.horizontal(|ui| {
-                    if compact(ui, "All computers", !d.ready_only).clicked() {
-                        d.ready_only = false;
-                    }
-                    if compact(ui, "Ready", d.ready_only).clicked() {
-                        d.ready_only = true;
+                if ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
+                    search.request_focus();
+                }
+                let previous_filter = d.availability;
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 5.;
+                    let all = if w > 365. { "All computers" } else { "All" };
+                    for (kind, label) in [all, "Ready", "Busy", "Offline"].into_iter().enumerate() {
+                        if compact(ui, label, d.availability == kind).clicked() {
+                            d.availability = kind;
+                        }
                     }
                 });
                 ui.separator();
@@ -351,22 +419,56 @@ impl AegisApp {
                     .rows
                     .iter()
                     .filter(|r| {
-                        (!d.ready_only || r.available(own))
-                            && (r.name.to_lowercase().contains(&q)
-                                || (!id.is_empty() && r.id.contains(&id)))
+                        (match d.availability {
+                            1 => r.available(own),
+                            2 => r.busy && r.id != *own,
+                            3 => !r.busy && !r.ready && !r.online && r.id != *own,
+                            _ => true,
+                        }) && (q.is_empty()
+                            || r.name.to_lowercase().contains(&q)
+                            || (!id.is_empty() && r.id.contains(&id)))
                     })
                     .collect();
                 if !matches.iter().any(|r| r.id == d.selected) {
                     d.selected = matches.first().map_or_else(String::new, |r| r.id.clone());
                 }
+                let mut scroll_to = if search.changed() || previous_filter != d.availability {
+                    let index = matches.iter().position(|r| r.id == d.selected).unwrap_or(0);
+                    Some(index.saturating_sub(1) as f32 * 62.)
+                } else {
+                    None
+                };
+                if !matches.is_empty() && search.has_focus() {
+                    let step: isize = ui.input(|i| {
+                        if i.key_pressed(egui::Key::PageDown) {
+                            return 5;
+                        }
+                        if i.key_pressed(egui::Key::PageUp) {
+                            return -5;
+                        }
+                        if i.key_pressed(egui::Key::ArrowDown) {
+                            1
+                        } else if i.key_pressed(egui::Key::ArrowUp) {
+                            -1
+                        } else {
+                            0
+                        }
+                    });
+                    if step != 0 {
+                        let i = matches.iter().position(|r| r.id == d.selected).unwrap_or(0);
+                        let next = i.saturating_add_signed(step).min(matches.len() - 1);
+                        d.selected.clone_from(&matches[next].id);
+                        scroll_to = Some((next.saturating_sub(1) as f32) * 62.);
+                    }
+                }
                 if matches.is_empty() {
                     ui.add_space(12.);
                     if !d.issue.is_empty() {
                         hint(ui, p, &d.issue);
-                    } else if !q.is_empty() || d.ready_only {
+                    } else if !q.is_empty() || d.availability != 0 {
                         hint(ui, p, "No matching computers.");
                         if ui.link("Clear filters").clicked() {
-                            d.ready_only = false;
+                            d.availability = 0;
                             d.query.clear();
                         }
                     } else if d.tenant.is_empty() {
@@ -383,10 +485,13 @@ impl AegisApp {
                     }
                 } else {
                     ui.spacing_mut().item_spacing.y = 3.;
-                    egui::ScrollArea::vertical()
+                    let mut list = egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
-                        .id_salt("hub_directory_rows")
-                        .max_height((list_height - 182.).max(96.))
+                        .id_salt("hub_directory_rows");
+                    if let Some(offset) = scroll_to {
+                        list = list.vertical_scroll_offset(offset);
+                    }
+                    list.max_height((list_height - if small { 139. } else { 181. }).max(96.))
                         .show_rows(ui, 59., matches.len(), |ui, range| {
                             for r in &matches[range] {
                                 let (rect, resp) = ui.allocate_exact_size(
@@ -414,10 +519,26 @@ impl AegisApp {
                                         p.accent,
                                     );
                                 }
+                                if resp.has_focus() {
+                                    ui.painter().rect_stroke(
+                                        rect,
+                                        8,
+                                        egui::Stroke::new(1., p.accent),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                }
+                                ui.painter().rect_filled(
+                                    egui::Rect::from_center_size(
+                                        at + vec2(23., 0.),
+                                        vec2(30., 30.),
+                                    ),
+                                    8,
+                                    if selected { p.accent } else { p.accent_surface },
+                                );
                                 visual::symbol(
                                     ui,
                                     at + vec2(23., 0.),
-                                    if selected { p.accent } else { p.muted },
+                                    if selected { p.surface } else { p.muted },
                                     Symbol::Screen,
                                 );
                                 let mut clip = rect;
@@ -439,7 +560,12 @@ impl AegisApp {
                                     FontId::proportional(12.),
                                     p.muted,
                                 );
-                                let badge = rect.right_center() - vec2(9., 0.);
+                                let badge = rect.right_center() - vec2(13., 0.);
+                                let chip = egui::Rect::from_center_size(
+                                    rect.right_center() - vec2(40., 0.),
+                                    vec2(69., 25.),
+                                );
+                                ui.painter().rect_filled(chip, 12, col.gamma_multiply(0.09));
                                 let text = ui.painter().text(
                                     badge,
                                     Align2::RIGHT_CENTER,
@@ -457,17 +583,28 @@ impl AegisApp {
                                         egui::Role::Button,
                                         true,
                                         selected,
-                                        &r.name,
+                                        format!(
+                                            "{} · {} · {}",
+                                            r.name,
+                                            status,
+                                            aegis_lan::display_id(&r.id)
+                                        ),
                                     )
                                 });
+                                let resp = resp.on_hover_text(format!(
+                                    "{} · {}\n{} · {}",
+                                    r.name,
+                                    status,
+                                    r.edition,
+                                    aegis_lan::display_id(&r.id)
+                                ));
                                 if resp.clicked() {
                                     d.selected.clone_from(&r.id)
                                 }
                                 if resp.double_clicked() && r.available(own) {
                                     connect = Some(r.id.clone())
                                 }
-                                resp.on_hover_text(format!("{}  ·  {}", r.name, status))
-                                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                             }
                         });
                 }
@@ -489,6 +626,11 @@ impl AegisApp {
             pane(p).show(ui,|ui|{
                 ui.set_min_width(ui.available_width());
                 if let Some(r)=d.rows.iter().find(|r|r.id==d.selected){
+                    if !small && ui.ctx().content_rect().height()>=670.{
+                        eyebrow(ui,p,"SELECTED COMPUTER");
+                        directory_monitor(ui);
+                        ui.add_space(8.);
+                    }
                     let (label,color)=r.label(own,p);
                     ui.horizontal(|ui|{
                         let (rect,_)=ui.allocate_exact_size(vec2(42.,42.),egui::Sense::hover());
@@ -499,20 +641,33 @@ impl AegisApp {
                             visual::status(ui,color,label);
                         });
                     });
-                    ui.add_space(10.);ui.separator();ui.add_space(6.);
-                    eyebrow(ui,p,"SUPPORT ID");
+                    if !small{ui.add_space(7.);}ui.separator();
+                    eyebrow(ui,p,"PARTNER ID");
                     ui.horizontal_wrapped(|ui|{
-                        ui.label(visual::heading(ui,&aegis_lan::display_id(&r.id),16.).color(p.ink));
-                        if ui.link("Copy").clicked(){ui.ctx().copy_text(r.id.clone());}
+                        ui.label(visual::heading(ui,&aegis_lan::display_id(&r.id),if small{13.}else{15.}).color(p.ink));
+                        let now=ui.input(|i|i.time);
+                        let done=d.copied.as_ref().is_some_and(|(id,end)|id==&r.id&&*end>now);
+                        if ui.link(if done{"Copied"}else{"Copy"}).on_hover_text("Copy this partner ID").clicked(){
+                            ui.ctx().copy_text(r.id.clone());
+                            d.copied=Some((r.id.clone(),now+2.));
+                            ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
+                        }
                     });
-                    hint(ui,p,format!("AEGIS {}",r.edition));
-                    ui.add_space(12.);
+                    if !small {
+                         ui.horizontal_wrapped(|ui|{
+                          hint(ui,p,format!("AEGIS {}",r.edition));
+                          if r.id!=*own && r.available(own) && r.personal{
+                           ui.label(RichText::new(" ·  Personal access").size(12.).color(p.muted));
+                          }
+                         });
+                         ui.add_space(7.);
+                        }
                     if r.id==*own{
                         hint(ui,p,"You are using this computer. Manage who can reach it from the account settings.");
                         if visual::action(ui,p,"Manage this PC",true).clicked(){account=true;}
                     }else{
-                        if visual::action(ui,p,"Connect",r.available(own)).clicked(){connect=Some(r.id.clone())}
-                        hint(ui,p,if r.busy{"This PC is in another session."}else if !r.ready{"This computer is not accepting connections."}else if r.personal&&r.otp{"Personal password or one-time code. Choose in the support window."}else if r.personal{"Use the personal password set on this computer."}else{"The person at this computer approves access."});
+                        if visual::action(ui,p,"Review connection",r.available(own)).clicked(){connect=Some(r.id.clone())}
+                        hint(ui,p,if r.busy{"This PC is in another session."}else if !r.online && !r.ready{"This computer is offline. Ask its owner to reconnect to the Hub."}else if !r.ready{"Online. Ask the owner to start sharing on this computer."}else if r.personal&&r.otp{"Personal password or one-time code. Choose in the support window."}else if r.personal{"Use the personal password set on this computer."}else{"The person at this computer approves access."});
                     }
                 }else{
                     visual::title(ui,p,Symbol::Connect,"Connect by ID");
@@ -521,7 +676,7 @@ impl AegisApp {
                     if ui.link("Account settings").clicked(){account=true;}
                 }
             });
-            if !d.user.is_empty(){
+            if !d.user.is_empty() && !split{
                 ui.add_space(9.);
                 hint(ui,p,format!("Signed in as {}",d.user));
             }

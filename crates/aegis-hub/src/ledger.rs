@@ -107,7 +107,8 @@ pub fn strict_json<T: serde::de::DeserializeOwned>(data: &[u8]) -> Result<T> {
     serde_json::from_slice(data).context("unsupported JSON shape")
 }
 
-#[derive(Serialize)]
+#[cfg(test)]
+#[derive(serde::Serialize)]
 struct Encoded<'a> {
     format: u8,
     payload: &'a RawValue,
@@ -124,13 +125,22 @@ struct Decoded {
 
 pub fn encode_state(state: &State) -> Result<Vec<u8>> {
     state.validate()?;
-    let raw = RawValue::from_string(serde_json::to_string(state)?)?;
-    let checksum = hex::encode(Sha256::digest(raw.get().as_bytes()));
-    let value = serde_json::to_vec(&Encoded {
-        format: 1,
-        payload: &raw,
-        checksum,
-    })?;
+    // Emit the established envelope directly. Hash the exact serialized payload
+    // without reparsing it or holding a second complete serialization in memory.
+    let mut value = Vec::with_capacity(
+        state
+            .registry
+            .len()
+            .saturating_mul(560)
+            .clamp(1024, MAX_STATE_BYTES),
+    );
+    value.extend_from_slice(br#"{"format":1,"payload":"#);
+    let start = value.len();
+    serde_json::to_writer(&mut value, state)?;
+    let checksum = hex::encode(Sha256::digest(&value[start..]));
+    value.extend_from_slice(br#","checksum":""#);
+    value.extend_from_slice(checksum.as_bytes());
+    value.extend_from_slice(br#""}"#);
     ensure!(value.len() <= MAX_STATE_BYTES, "ledger too large");
     Ok(value)
 }
@@ -290,7 +300,27 @@ fn replace_file(new_path: &Path, target: &Path) -> Result<()> {
     Ok(())
 }
 
+// The temporary file is private and never becomes authoritative before
+// publication. Remove it on every failure, including a concurrent fail-stop.
+struct Staged(PathBuf);
+impl Drop for Staged {
+    fn drop(&mut self) {
+        if !self.0.as_os_str().is_empty() {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+}
+impl Staged {
+    fn publish(mut self, path: &Path) -> Result<()> {
+        replace_file(&self.0, path)?;
+        self.0.clear();
+        Ok(())
+    }
+}
 fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+    stage_file(path, data)?.publish(path)
+}
+fn stage_file(path: &Path, data: &[u8]) -> Result<Staged> {
     ensure!(data.len() <= MAX_STATE_BYTES, "ledger size limit exceeded");
     assert_private(path, false)?;
     let tmp = path
@@ -298,15 +328,11 @@ fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
         .context("ledger parent")?
         .join(format!(".aegis-{}-commit.tmp", crate::model::fresh_id()));
     let mut staging = new_private_file(&tmp)?;
-    let written = staging.write_all(data).and_then(|()| staging.sync_all());
+    let staged = Staged(tmp);
+    let result = staging.write_all(data).and_then(|()| staging.sync_all());
     drop(staging);
-    let result = written
-        .map_err(anyhow::Error::from)
-        .and_then(|()| replace_file(&tmp, path));
-    if result.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    result
+    result?;
+    Ok(staged)
 }
 
 struct LockGuard {
@@ -331,6 +357,7 @@ struct Inner {
 
 pub struct Ledger {
     path: PathBuf,
+    writer: Mutex<()>,
     inner: Mutex<Inner>,
     _lock: LockGuard,
 }
@@ -383,6 +410,7 @@ impl Ledger {
         }
         let ledger = Self {
             path: path.to_path_buf(),
+            writer: Mutex::new(()),
             inner: Mutex::new(Inner {
                 state: Arc::new(state),
                 failed: false,
@@ -409,6 +437,14 @@ impl Ledger {
         Ok(ledger)
     }
 
+    pub(crate) fn audit_window(
+        &self,
+        state: &State,
+        after: &str,
+        visit: impl FnMut(&crate::model::AuditEvent) -> bool,
+    ) -> Result<bool> {
+        history::window(&self.path, state, after, visit)
+    }
     pub(crate) fn stop_writes(&self) {
         if let Ok(mut guard) = self.inner.lock() {
             guard.failed = true;
@@ -416,6 +452,7 @@ impl Ledger {
     }
     /// Readers share an immutable revision. Only durable commits publish a replacement.
     pub fn snapshot(&self) -> Result<Arc<State>> {
+        ensure!(!self.writer.is_poisoned(), "ledger writer poisoned");
         let guard = self
             .inner
             .lock()
@@ -425,29 +462,50 @@ impl Ledger {
     }
 
     pub fn update<T>(&self, f: impl FnOnce(&mut State) -> Result<T>) -> Result<T> {
-        let mut guard = self
-            .inner
+        if tokio::runtime::Handle::try_current()
+            .is_ok_and(|rt| rt.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
+        {
+            return tokio::task::block_in_place(|| self.commit(f));
+        }
+        self.commit(f)
+    }
+    fn commit<T>(&self, f: impl FnOnce(&mut State) -> Result<T>) -> Result<T> {
+        // Serialize mutations without stopping readers while a durable revision is prepared.
+        let _writer = self
+            .writer
             .lock()
-            .map_err(|_| anyhow::anyhow!("ledger poisoned"))?;
-        ensure!(!guard.failed, "ledger fail-stop: previous commit failed");
-        let mut next = guard.state.as_ref().clone();
+            .map_err(|_| anyhow::anyhow!("ledger writer poisoned"))?;
+        let mut next = self.snapshot()?.as_ref().clone();
         let value = f(&mut next)?;
         if let Err(err) = history::rotate(&self.path, &mut next) {
-            guard.failed = true;
+            self.stop_writes();
             return Err(
                 err.context("history commit failed. Stop the Hub and check private storage")
             );
         }
         let bytes = encode_state(&next).inspect_err(|_| {
             if serde_json::to_vec(&next).is_ok_and(|data| data.len() + 128 >= MAX_STATE_BYTES) {
-                guard.failed = true;
+                self.stop_writes();
             }
         })?;
-        if let Err(err) = write_atomic(&self.path, &bytes) {
+        // The writer lock still spans the entire transaction. Readers may use
+        // the last published state until staging has finished, including fsync.
+        let staged = stage_file(&self.path, &bytes)
+            .inspect_err(|_| self.stop_writes())
+            .context("fatal durable commit failure; process must stop")?;
+        drop(bytes);
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| anyhow::anyhow!("ledger poisoned"))?;
+        ensure!(!guard.failed, "ledger stopped");
+        if let Err(err) = staged.publish(&self.path) {
             guard.failed = true;
             return Err(err.context("fatal durable commit failure; process must stop"));
         }
-        guard.state = Arc::new(next);
+        let previous = std::mem::replace(&mut guard.state, Arc::new(next));
+        drop(guard);
+        drop(previous);
         Ok(value)
     }
 }
@@ -455,6 +513,38 @@ impl Ledger {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn direct_envelope_matches_legacy_serialization() {
+        let mut state = State::default();
+        state
+            .record(Utc::now(), "hub", "rename", "München")
+            .unwrap();
+        let payload = RawValue::from_string(serde_json::to_string(&state).unwrap()).unwrap();
+        let old = serde_json::to_vec(&Encoded {
+            format: 1,
+            payload: &payload,
+            checksum: hex::encode(Sha256::digest(payload.get().as_bytes())),
+        })
+        .unwrap();
+        assert_eq!(old, encode_state(&state).unwrap());
+        decode_state(&old).unwrap();
+    }
+
+    #[test]
+    fn cancelled_stage_leaves_only_previous_revision() {
+        let root = std::env::temp_dir().join(format!("aegis-stage-{}", crate::model::fresh_id()));
+        create_private_dir(&root).unwrap();
+        let path = root.join("team.json");
+        initialize(&path).unwrap();
+        let old = fs::read(&path).unwrap();
+        let stage = stage_file(&path, b"unpublished").unwrap();
+        assert_eq!(old, fs::read(&path).unwrap());
+        drop(stage);
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
+        assert_eq!(old, fs::read(&path).unwrap());
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[cfg(target_os = "linux")]
     #[test]

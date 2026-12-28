@@ -152,7 +152,7 @@ def windows(kit, args):
         ("ACCESS.md", "Windows/ACCESS.md"),
     ):
         copy(project / "docs" / ("M36-" + name), kit / relative)
-    return """# AEGIS M67 for Windows x64
+    return """# AEGIS M67 R1 for Windows x64
 
 **Unsigned engineering evaluation.** These applications were cross-built on Linux. Windows installation, capture and two-machine acceptance are pending. Compare the ZIP hash before extracting to a short private path on a clean lab machine. Run `pwsh -NoProfile -File .\\Check-This-PC.ps1 -VerifyOnly` with PowerShell 7.2 or newer for file checks. Use `Check-This-PC.cmd` on Windows for the local test. Keep endpoint protections enabled.
 
@@ -184,7 +184,7 @@ def linux(kit):
 
 **Unsigned engineering evaluation.** Use a private lab with x86-64 Linux, glibc 2.38 or newer, libgcc and libm. Check the external download digest and extract to a private directory. Run `sha256sum --strict --quiet -c SHA256SUMS.txt` there. The glibc version is available from `getconf GNU_LIBC_VERSION`.
 
-Run `sudo ./setup.sh` from this folder to install the Hub, team console and remote desk together. See docs/M67-TEAM.md for prerequisites, HTTPS options, testing, recovery and the PC sign-in flow. Use one origin and one database for accounts. Follow docs/M67-COUNTRY-ACCESS.md to import IP2Location DB1 data with country-access.sh.
+Back up an existing installation and run `sudo ./setup.sh --upgrade` from this folder for R1. For a fresh installation run `sudo ./setup.sh` to install the Hub, team console and remote desk together. See docs/M67-TEAM.md for prerequisites, HTTPS options, testing, recovery and the PC sign-in flow. Use one origin and one database for accounts. Follow docs/M67-COUNTRY-ACCESS.md to import IP2Location DB1 data with country-access.sh.
 
 See docs/M67-ACCESS.md for one-time Windows or Linux native invitations. Hub contains the foreground executables. Service contains a separate fresh-install path for the private technician web service. Use the unprivileged staging rehearsal in docs/M67-HUB.md first. Keep the issuing authority offline. No identities, private keys or test data are included. The separate Linux Assist kit supplies the foreground X11 desktop host and Python administration console.
 """
@@ -239,7 +239,7 @@ Start with docs/M67-TEAM.md for accounts. Use docs/M67-HUB.md for certificate en
     dump(
         kit / "Verification/Build.json",
         {
-            "distribution": "AEGIS M67 engineering",
+            "distribution": "AEGIS M67 R1 engineering",
             "production_approved": False,
             "signed": False,
             "compiler": "x86_64-pc-windows-gnu" if win else "x86_64-unknown-linux-gnu",

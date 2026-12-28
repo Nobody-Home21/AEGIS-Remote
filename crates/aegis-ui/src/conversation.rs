@@ -210,7 +210,7 @@ pub fn host_session(
                     if ui.button("Remove input access").clicked(){stop.remove_pointer();}
                     ui.label(RichText::new("Pausing also removes input access for this session.").size(13.).color(p.caution));
                 }
-                if stop.is_web_session(){visual::status(ui,p.accent,if stop.is_personal(){"Personal password"}else if stop.is_preapproved(){"Unattended · preauthorized"}else{"Encrypted Web session"});ui.small(if wire.exchange(){"Open Files & clipboard to review offers or send text. Pause before handling private information."}else{"Stop sharing to end access."});}else if wire.supports_tools() && !paused{
+                if stop.is_web_session(){visual::status(ui,p.accent,if stop.is_personal(){"Personal password"}else if stop.is_preapproved(){"Unattended · preauthorized"}else{"Encrypted Web session"});ui.small(if wire.exchange()&&stop.is_personal(){"Automatic file delivery is on. Check Downloads / AEGIS Inbox."}else if wire.exchange(){"Open Files & clipboard to review offers or send text. Pause before handling private information."}else{"Stop sharing to end access."});}else if wire.supports_tools() && !paused{
                     let mut permitted=wire.local_browser();
                     if ui.checkbox(&mut permitted,"Allow browser view on helper PC").changed(){wire.set_browser(permitted);}
                     if permitted && wire.peer_browser(){visual::status(ui,p.accent,"Helper browser is open");}

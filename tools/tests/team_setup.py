@@ -123,6 +123,13 @@ def stage(kit, work):
             checksum=hashlib.sha256(data.read_bytes()).hexdigest()
             setup.install(a)
             assert hashlib.sha256(data.read_bytes()).hexdigest()==checksum
+            stop()
+            sample=work/"DB1.csv"
+            sample.write_text('0,1,-,\n2,3,US,"United States"\n')
+            real(app/"Hub/aegis-hub","geo-install","-config",app/"server.json","-tenant","Lab","-user","owner","-ipv4",sample)
+            index=next(state.glob('team.geo-*'))
+            checksum=hashlib.sha256(data.read_bytes()).hexdigest()
+            start()
             a.upgrade=True
             marker=app/"Hub/previous-runtime"
             marker.write_text("previous")
@@ -139,7 +146,10 @@ def stage(kit, work):
             print("PASS upgrade preflight, failed-readiness runtime rollback and state preservation")
             setup.install(a)
             assert (app/"Hub/aegis-hub").read_bytes()==(kit/"Hub/aegis-hub").read_bytes()
-            assert next(work.glob("aegis-before-m67-*/team.json")).read_bytes()==data.read_bytes()
+            assert next(work.glob("aegis-before-m71-*/team.json")).read_bytes()==data.read_bytes()
+            for snapshot in work.glob("aegis-before-m71-*"):
+                assert (snapshot/index.name).read_bytes()==index.read_bytes()
+            print("PASS active DB1 index preserved in upgrade and rollback snapshots")
             a.upgrade=False
             with socket.socket() as probe_socket:
                 probe_socket.bind(("127.0.0.1",0))

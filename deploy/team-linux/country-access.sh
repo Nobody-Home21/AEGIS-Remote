@@ -5,12 +5,22 @@ umask 077
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 usage(){
-  printf '%s\n' 'Usage: sudo ./country-access.sh import TENANT USER DB1-IPv4.CSV [DB1-IPv6.CSV]' \
+  printf '%s\n' 'Usage: ./country-access.sh check DB1-IPv4.CSV [DB1-IPv6.CSV]' \
+    '       sudo ./country-access.sh import TENANT USER DB1-IPv4.CSV [DB1-IPv6.CSV]' \
     '       sudo ./country-access.sh monitor' \
     'Schedules an interruption on this server. An active service is restarted on exit.'
 }
 case "${1:-}" in
   help|-h|--help) usage; exit 0 ;;
+  check)
+    [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || { usage >&2; exit 2; }
+    kit=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+    v4=$(realpath -e -- "$2")
+    if [ "$#" -eq 3 ]; then
+      v6=$(realpath -e -- "$3")
+      exec "$kit/Hub/aegis-hub" geo-check -ipv4 "$v4" -ipv6 "$v6"
+    fi
+    exec "$kit/Hub/aegis-hub" geo-check -ipv4 "$v4" ;;
   import) [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || { usage >&2; exit 2; } ;;
   monitor) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
   *) usage >&2; exit 2 ;;
@@ -32,7 +42,11 @@ finish(){
   if [ "$restart" = 1 ]; then
     systemctl start aegis-team.service
     systemctl is-active --quiet aegis-team.service || exit 1
-    echo 'Start requested. Verify HTTPS readiness and the active policy in Security.'
+    if [ "$result" -eq 0 ]; then
+      echo 'Hub restarted. Verify HTTPS readiness and the policy under Country access.'
+    else
+      echo 'The operation failed. The service was restarted. Review the preceding error.' >&2
+    fi
   fi
   exit "$result"
 }
@@ -49,8 +63,13 @@ if [ "$1" = import ]; then
   if [ "$#" -eq 5 ]; then stage "$5" v6; fi
   chgrp aegis-team "$work"
   chmod 0750 "$work"
-  set -- geo-install -config "$conf" -tenant "$tenant" -user "$user" -ipv4 "$work/v4"
+  set -- -ipv4 "$work/v4"
   if [ -f "$work/v6" ]; then set -- "$@" -ipv6 "$work/v6"; fi
+  if ! runuser -u aegis-team -- "$hub" geo-check "$@"; then
+    echo 'Import stopped before any service change. Check the CSV and that the installed Hub has the M71 update.' >&2
+    exit 1
+  fi
+  set -- geo-install -config "$conf" -tenant "$tenant" -user "$user" "$@"
 else
   set -- geo-monitor -config "$conf"
 fi

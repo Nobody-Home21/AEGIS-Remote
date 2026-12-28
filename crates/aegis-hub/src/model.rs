@@ -206,6 +206,8 @@ impl Session {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuditEvent {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<AuditScope>,
     pub sequence: u64,
     pub at: DateTime<Utc>,
     pub actor: String,
@@ -215,6 +217,14 @@ pub struct AuditEvent {
     pub hash: String,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuditScope {
+    pub tenant: String,
+    pub user: String,
+    pub outcome: String,
+    pub correlation: String,
+}
 pub fn audit_hash(event: &AuditEvent) -> String {
     // Compatible with Go M26's audit hash transcript and RFC3339Nano timestamps.
     let seconds = event.at.format("%Y-%m-%dT%H:%M:%S").to_string();
@@ -228,6 +238,11 @@ pub fn audit_hash(event: &AuditEvent) -> String {
         "AEGIS-AUDIT-1\0{}\0{}\0{}\0{}\0{}\0{}",
         event.sequence, at, event.actor, event.action, event.object, event.previous_hash
     );
+    if let Some(scope) = &event.scope {
+        let data = serde_json::to_vec(&("AEGIS-SCOPED-1", transcript, scope))
+            .expect("serializable strings");
+        return hex::encode(Sha256::digest(data));
+    }
     hex::encode(Sha256::digest(transcript.as_bytes()))
 }
 
@@ -973,7 +988,39 @@ impl State {
             bail!("audit capacity full: archive through reviewed process before writing");
         }
         let previous_hash = self.audit.last().map_or(String::new(), |v| v.hash.clone());
+        let member = self.team.users.get(actor);
+        let incident = self.sessions.get(object);
+        let tenant = member
+            .map(|v| &v.tenant)
+            .or_else(|| self.registry.get(actor).map(|v| &v.tenant))
+            .or_else(|| incident.map(|v| &v.tenant));
+        let scope = tenant.filter(|_| !self.team.is_empty()).map(|tenant| {
+            let subject = incident.map(|v| v.id.as_str()).unwrap_or(object);
+            let link = hex::encode(Sha256::digest(format!(
+                "AEGIS-ACTIVITY-1/{tenant}/{subject}"
+            )));
+            AuditScope {
+                tenant: tenant.clone(),
+                user: member.map(|v| v.user.clone()).unwrap_or_else(|| {
+                    if self.registry.contains_key(actor) {
+                        "[device]".into()
+                    } else {
+                        "[hub]".into()
+                    }
+                }),
+                correlation: link[..32].into(),
+                outcome: match action {
+                    "host_denied" => "declined",
+                    "revoke" | "relay_disconnected" | "login_session_closed" => "closed",
+                    "host_approved" => "approved",
+                    "request_web_session" | "request_session" => "requested",
+                    _ => "recorded",
+                }
+                .into(),
+            }
+        });
         let mut event = AuditEvent {
+            scope,
             sequence: (self.audit.len() + 1) as u64,
             at,
             actor: actor.to_owned(),

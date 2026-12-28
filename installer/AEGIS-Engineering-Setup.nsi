@@ -30,7 +30,7 @@ Unicode true
     !error "AEGIS Full and Host are mutually exclusive installer editions."
   !endif
 !endif
-Name "${PRODUCT_NAME} 3.6.0 M67 Engineering"
+Name "${PRODUCT_NAME} 3.6.0 M71 Engineering"
 OutFile "${OUTPUT_EXE}"
 InstallDir "$PROGRAMFILES64\AEGIS\${PRODUCT_EDITION}"
 RequestExecutionLevel admin
@@ -44,24 +44,24 @@ CRCCheck force
 ; the SAME language ID as the MUI_LANGUAGE English resource (1033).
 ; An unqualified VIAddVersionKey can create a distinct 0000-English block,
 ; resulting in warning 9100 even when LegalCopyright appears elsewhere.
-VIProductVersion "3.6.0.67"
-VIFileVersion "3.6.0.67"
+VIProductVersion "3.6.0.72"
+VIFileVersion "3.6.0.72"
 VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT_NAME} Engineering"
-VIAddVersionKey /LANG=1033 "ProductVersion" "3.6.0.67"
-VIAddVersionKey /LANG=1033 "FileDescription" "AEGIS ${PRODUCT_EDITION} M67 remote support - engineering build"
+VIAddVersionKey /LANG=1033 "ProductVersion" "3.6.0.72"
+VIAddVersionKey /LANG=1033 "FileDescription" "AEGIS ${PRODUCT_EDITION} M71 remote support - engineering build"
 VIAddVersionKey /LANG=1033 "CompanyName" "The Palace Tech"
-VIAddVersionKey /LANG=1033 "FileVersion" "3.6.0.67"
+VIAddVersionKey /LANG=1033 "FileVersion" "3.6.0.72"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) 2026 The Palace Tech. All rights reserved."
 VIAddVersionKey /LANG=1033 "InternalName" "AEGIS${PRODUCT_EDITION}EngineeringSetup"
 VIAddVersionKey /LANG=1033 "OriginalFilename" "AEGIS${PRODUCT_EDITION}-3.6.0-Engineering-Setup.exe"
 !define MUI_ICON "..\crates\aegis-ui\assets\aegis.ico"
 !define MUI_UNICON "..\crates\aegis-ui\assets\aegis.ico"
 !define MUI_WELCOMEPAGE_TITLE "Set up ${PRODUCT_NAME}"
-!define MUI_WELCOMEPAGE_TEXT "Install ${PRODUCT_NAME} for remote support on this PC.$\r$\n$\r$\nFull and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit. Setup installs a local diagnostics service and a tray shortcut. It does not open firewall ports.$\r$\n$\r$\nUse this unsigned engineering build only for authorized testing. Close any older version and uninstall it before continuing."
+!define MUI_WELCOMEPAGE_TEXT "Install ${PRODUCT_NAME} for remote support on this PC.$\r$\n$\r$\nFull and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit. Setup starts the app after installation and at sign-in for new profiles. Change startup under Settings > General. It does not open firewall ports.$\r$\n$\r$\nUse this unsigned engineering build only for authorized testing. Close any older version and uninstall it before continuing."
 !ifdef AEGIS_FULL
-!define MUI_FINISHPAGE_TEXT "Open AEGIS Full from the Start menu as your regular Windows user.$\r$\n$\r$\nUse Settings > Account for your Hub username and password. Choose Advanced for personal access."
+!define MUI_FINISHPAGE_TEXT "Setup requests a launch through Windows Explorer. If Full does not appear, use the Start menu.$\r$\n$\r$\nUse Settings > Account for your Hub username and password. Choose Advanced for personal access."
 !else
-!define MUI_FINISHPAGE_TEXT "Open ${PRODUCT_NAME} from the Start menu under your regular Windows account.$\r$\n$\r$\nChoose Managed Hub and sign in with your account. Use Settings > Security to change automatic sharing."
+!define MUI_FINISHPAGE_TEXT "Setup requests a launch through Windows Explorer. If Host does not appear, use the Start menu.$\r$\n$\r$\nChoose Managed Hub and sign in with your account. Use Settings > Security to change automatic sharing."
 !endif
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_WELCOME
@@ -314,9 +314,9 @@ readinessOk:
     CreateDirectory "$SMPROGRAMS\${PRODUCT_NAME}"
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\${MAIN_EXE}"
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\Uninstall ${PRODUCT_NAME}.lnk" "$INSTDIR\Uninstall-AEGIS.exe"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "AEGISRemoteTray" '$\"$INSTDIR\aegis-tray.exe$\"'
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayName" "${PRODUCT_NAME} 3.6.0 M67 Engineering"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayVersion" "3.6.0.67"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "AEGISRemoteTray" '$\"$INSTDIR\aegis-tray.exe$\" --logon'
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayName" "${PRODUCT_NAME} 3.6.0 M71 Engineering"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayVersion" "3.6.0.72"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "DisplayIcon" '"$INSTDIR\${MAIN_EXE}",0'
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "Publisher" "The Palace Tech"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS${PRODUCT_EDITION}Engineering" "UninstallString" '$\"$INSTDIR\Uninstall-AEGIS.exe$\"'
@@ -362,6 +362,19 @@ startupFailed:
     StrCpy $R9 "Service startup failed. Rollback attempted. If service removal was blocked, restart Windows then use Uninstall AEGIS."
     Call InstallFailure
 installDone:
+    ; Only request launch via the signed-in desktop shell. Never attach
+    ; the GUI to the elevated installer or a deployment service session.
+    System::Call 'user32::GetShellWindow() p.r0'
+    ${If} $0 != 0
+        ClearErrors
+        Exec '"$WINDIR\explorer.exe" "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk"'
+        IfErrors launchDeferred
+        DetailPrint "Requested ${PRODUCT_NAME} launch in the signed-in Windows shell."
+        Goto launchDone
+    ${EndIf}
+launchDeferred:
+    DetailPrint "No interactive shell available. Startup will follow the Windows sign-in preferences."
+launchDone:
 SectionEnd
 
 Function un.onInit

@@ -324,6 +324,14 @@ mod tray {
             pending: None,
             last_probe: Instant::now() - Duration::from_secs(5),
         };
+        // Only the installer-owned logon entry sets this flag. Tray repair
+        // from a running desktop client must never relaunch the UI.
+        if initial.launch_at_sign_in(
+            std::env::args_os().nth(1).is_some_and(|v| v == "--logon"),
+            resident::running(false) || resident::running(true),
+        ) {
+            launch_desktop(false);
+        }
         event_loop.run_app(&mut app)?;
         Ok(())
     }

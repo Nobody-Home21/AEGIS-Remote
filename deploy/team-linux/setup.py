@@ -59,7 +59,7 @@ def private(path, data, owner=None, mode=0o600):
         os.fsync(f.fileno())
 
 def verify():
-    files = ["Hub/aegis-hub", "Hub/aegis-link", "Web/codec.js", "Web/codec_bg.wasm", "setup.py", "setup.sh", "aegis-team.service"]
+    files = ["Hub/aegis-hub", "Hub/aegis-link", "Web/codec.js", "Web/codec_bg.wasm", "setup.py", "setup.sh", "aegis-team.service", "country-access.sh"]
     inventory = KIT / "SHA256SUMS.txt"
     check(inventory.is_file(), "Run setup from the extracted Linux native kit.")
     sums = {line[66:].removeprefix("./"):line[:64] for line in inventory.read_text().splitlines() if len(line)>66}
@@ -186,15 +186,16 @@ def upgrade(config):
         stage=Path(tmp)
         copy_runtime(stage)
         private(stage/"setup.py",Path(__file__).read_bytes(),mode=0o500)
-        backup=Path(tempfile.mkdtemp(prefix="aegis-before-m67-",dir=APP.parent))
+        backup=Path(tempfile.mkdtemp(prefix="aegis-before-m71-",dir=APP.parent))
         print("Keep this private snapshot for offline recovery",backup,flush=True)
         run("systemctl","stop",UNIT.name)
         moved=[]
         try:
-            for name in ("team.json",*(p.name for p in STATE.glob("aegis-history-*.json"))):
+            for name in ("team.json",*(p.name for p in STATE.glob("aegis-history-*.json")),*(p.name for p in STATE.glob("team.geo-*"))):
                 original=STATE/name
                 check(original.is_file() and not original.is_symlink(),"Unexpected state path")
                 shutil.copyfile(original,backup/name)
+                (backup/name).chmod(0o600)
             run(stage/"Hub/aegis-hub","inspect-state","-state",backup/"team.json")
             for name in ("Hub","Web","setup.py"):
                 os.replace(APP/name,backup/name)
@@ -212,7 +213,7 @@ def upgrade(config):
         except BaseException:
             run("systemctl","stop",UNIT.name)
             def snapshot(folder):
-                files=[folder/"team.json",*folder.glob("aegis-history-*.json")]
+                files=[folder/"team.json",*folder.glob("aegis-history-*.json"),*folder.glob("team.geo-*")]
                 result={}
                 for path in files:
                     check(path.is_file() and not path.is_symlink(),"Unexpected state path")
@@ -229,7 +230,7 @@ def upgrade(config):
                         os.replace(backup/name,APP/name)
                     print("Readiness failed. Previous runtime restored. State was unchanged.",file=sys.stderr)
                 else:
-                    print("Readiness failed after a ledger change. M67 retained. Check service logs and preserve the private snapshot.",file=sys.stderr)
+                    print("Readiness failed after a ledger change. M71 retained. Check service logs and preserve the private snapshot.",file=sys.stderr)
             finally:
                 run("systemctl","start",UNIT.name)
             raise

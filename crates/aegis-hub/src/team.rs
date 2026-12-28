@@ -10,6 +10,11 @@ use zeroize::Zeroizing;
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Directory {
+    // The enforced identity policy travels with durable state and backups.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) federation: Option<crate::server::identity::Policy>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub revisions: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub clients: BTreeMap<String, ClientTenant>,
     pub users: BTreeMap<String, Member>,
@@ -170,6 +175,26 @@ pub fn create_tenant(
     })
 }
 impl Directory {
+    pub(crate) fn device_visible(&self, actor: &str, support: &str) -> bool {
+        self.federation
+            .as_ref()
+            .is_none_or(|p| p.visible(actor, support))
+    }
+    pub fn revision(&self, tenant: &str) -> u64 {
+        self.revisions.get(tenant).copied().unwrap_or_default()
+    }
+    // A parent administers its own members and its dependent companies.
+    pub fn advance(&mut self, tenant: &str) -> Result<()> {
+        let bump = |v: &mut u64| -> Result<()> {
+            *v = v.checked_add(1).context("revision exhausted")?;
+            Ok(())
+        };
+        bump(self.revisions.entry(tenant.to_string()).or_default())?;
+        if let Some(parent) = self.clients.get(tenant) {
+            bump(self.revisions.entry(parent.parent.clone()).or_default())?;
+        }
+        Ok(())
+    }
     pub fn owns(&self, parent: &str, client: &str) -> bool {
         self.clients
             .get(client)
@@ -375,6 +400,7 @@ pub fn bind(
             revoked: false,
         },
     );
+    s.team.advance(&tenant)?;
     s.record(now, owner, "computer_linked", &key)?;
     Ok((key, closed))
 }

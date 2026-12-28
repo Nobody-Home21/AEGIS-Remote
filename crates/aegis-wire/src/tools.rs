@@ -142,26 +142,25 @@ pub fn valid_clip(text: &str) -> bool {
         })
 }
 pub fn valid_filename(name: &str) -> bool {
-    let Some((stem, ext)) = name.rsplit_once('.') else {
-        return false;
-    };
-    if name.len() > 96
-        || stem.is_empty()
-        || stem.trim() != stem
-        || !stem
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b" -_()".contains(&c))
-        || !["txt", "log", "png", "pdf", "jpg", "jpeg"]
-            .iter()
-            .any(|x| ext.eq_ignore_ascii_case(x))
-    {
+    // One portable base name. Never interpret a peer name as a path or stream.
+    if name.is_empty() || name.len()>180 || name.trim()!=name || name.ends_with('.')
+        || name.chars().any(|ch|ch.is_control() || r#"<>:"/\|?*"#.contains(ch)
+            || matches!(ch,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'|'\u{200b}'..='\u{200f}'|'\u{feff}')) {
         return false;
     }
-    let stem = stem.to_ascii_uppercase();
-    !matches!(stem.as_str(), "AUX" | "CON" | "PRN" | "NUL")
-        && !(stem.len() == 4
-            && (stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.as_bytes()[3].is_ascii_digit())
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    !matches!(
+        stem.as_str(),
+        "CON" | "AUX" | "PRN" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
+    ) && !["COM", "LPT"].iter().any(|prefix| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|s| s.chars().count() == 1 && "0123456789¹²³".contains(s))
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -175,20 +174,29 @@ mod tests {
     }
     #[test]
     fn safe_names_only() {
-        for n in ["status.txt", "Machine 10 (2).LOG", "Product_1-2.png"] {
+        for n in [
+            "status.txt",
+            "Machine 10 (2).LOG",
+            "Product_1-2.png",
+            "Résumé 2026.v2.xlsx",
+            "setup.exe",
+            "backup.tar.gz",
+            "LICENSE",
+            ".env",
+        ] {
             assert!(valid_filename(n))
         }
         for n in [
             "CON.log",
             "..",
             "com7.TXT",
-            "file.exe.txt",
+            "CON.tar.txt",
             "a:stream.txt",
             "../foo.txt",
-            "photo.txt.exe",
-            "x. LOG",
-            "x .png",
-            ".txt",
+            "LPT².dat",
+            "x. ",
+            "a|b.png",
+            "a\\b",
             "a\n.txt",
             "PRN.PNG",
         ] {

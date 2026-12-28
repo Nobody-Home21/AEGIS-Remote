@@ -4,9 +4,12 @@
 //! HTTP header. A Hub transport approval is NOT a desktop capture/input grant.
 #[cfg(feature = "attended-assist")]
 mod assist;
+mod edge;
+pub mod identity;
 pub mod managed;
 mod shield;
 mod team_api;
+mod traffic;
 mod web;
 use crate::ledger::{private_read, Ledger};
 use crate::model::{
@@ -120,6 +123,7 @@ enum HostMode {
     Dual,
     DualControl,
 }
+#[derive(Clone)]
 struct Presence {
     by_id: bool,
     password_control: bool,
@@ -820,9 +824,11 @@ async fn create_scoped_session(
     let mut candidates = lookup.registry.values().filter(|e| {
         e.role == "host"
             && e.support_id == input.support_id
+            && lookup.team.device_visible(&p.fingerprint, &e.support_id)
             && !e.disabled
             && (e.tenant == p.tenant
-                || (input.by_id
+                || (lookup.team.federation.is_none()
+                    && input.by_id
                     && input.access_id.is_empty()
                     && lookup.team.active(&e.tenant)
                     && lookup
@@ -1923,18 +1929,30 @@ async fn drive(
     loop {
         tokio::select! {
             accepted = listener.accept() => {
-                let (socket, source) = accepted?;if socket.set_nodelay(true).is_err(){continue;}
+                let (socket, source) = match accepted {
+                    Ok(pair)=>pair,
+                    Err(error) if matches!(error.kind(),std::io::ErrorKind::ConnectionAborted|std::io::ErrorKind::ConnectionReset|std::io::ErrorKind::Interrupted)=>continue,
+                    Err(error) if !matches!(error.kind(),std::io::ErrorKind::InvalidInput|std::io::ErrorKind::PermissionDenied|std::io::ErrorKind::NotConnected)=>{
+                        traffic::accept_error();
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        continue
+                    },
+                    Err(error)=>return Err(error.into()),
+                };
+                if socket.set_nodelay(true).is_err(){continue;}
                 let permit = match connection_slots.clone().try_acquire_owned() {
                     Ok(permit) => permit,
-                    Err(_) => { drop(socket); continue; },
+                    Err(_) => { traffic::transport(source.ip(),"capacity");drop(socket); continue; },
                 };
                 let acceptor = acceptor.clone();
                 let router = app.clone();
                 tokio::spawn(async move {
                     let _connection_permit = permit;
+                    let handshake_start=Instant::now();
                     let tls = match tokio::time::timeout(Duration::from_secs(8), acceptor.accept(socket)).await {
                         Ok(Ok(tls)) => tls,
-                        _ => return,
+                        Ok(Err(error)) => {traffic::handshake(source.ip(),handshake_start,Some(&error));return},
+                        Err(_)=>{traffic::handshake(source.ip(),handshake_start,None);return},
                     };
                     let identity = match tls.get_ref().1.peer_certificates().and_then(|v| v.first()) {
                         Some(der) => match certificate_spki(der.as_ref()) {
@@ -1956,7 +1974,7 @@ async fn drive(
                     http.max_buf_size(16 * 1024)
                         .timer(hyper_util::rt::TokioTimer::new())
                         .header_read_timeout(Duration::from_secs(12));
-                    let _ = http.serve_connection(TokioIo::new(tls), service).with_upgrades().await;
+                    if http.serve_connection(TokioIo::new(tls), service).with_upgrades().await.is_err(){traffic::transport(source.ip(),"http_interrupted");}
                 });
             }
             _ = ticker.tick() => {

@@ -1,6 +1,6 @@
 # AEGIS M67 • Country access
 
-The account Hub applies one policy to all companies. Only the administrator designated by the server operator can change it in **Security → Manage country access**. Other signed-in users can see their own connection classification. No file upload endpoint is exposed to remote users.
+The account Hub applies one policy to all companies. Only the administrator designated by the server operator can change it in **Computers → Manage countries** or **Security → Manage country access**. Other signed-in users can see their own connection classification. No file upload endpoint is exposed to remote users.
 
 ## Prepare the data
 
@@ -13,14 +13,25 @@ Use the separate DB1 IPv4 and IPv6 files with four fields in this order.
 | ip_from | First address as an unsigned decimal integer |
 | ip_to | Last address as an unsigned decimal integer, inclusive |
 | country_code | Two uppercase letters or a dash for an unknown range |
-| country_name | Nonempty name, quoted if it contains a comma |
+| country_name | Name, quoted if it contains a comma. A dash or blank is accepted for an unassigned range |
 
-The parser accepts UTF-8, optional byte order mark, optional column header, LF or CRLF, and quoted or plain fields. Use ascending nonoverlapping ranges. The IPv4 input is required. IPv4-mapped IPv6 addresses use that input. The optional IPv6 input supplies native IPv6 coverage. AEGIS excludes unknown rows from the index. A maximum of 12 million combined records uses up to 408 MB for the fixed-width index. Allow extra memory for the importer and service. Other DB products, CIDR, ZIP, XLSX and BIN files are outside this format.
+The parser accepts UTF-8, optional byte order mark, optional column header, LF or CRLF, and quoted or plain fields. Use commas, tabs or semicolons as separators. Empty trailing columns are allowed. Extra data columns are refused. Use ascending nonoverlapping ranges. The IPv4 input is required. IPv4-mapped IPv6 addresses use that input. The optional IPv6 input supplies native IPv6 coverage. AEGIS excludes unknown rows from the index. A maximum of 12 million combined records uses up to 408 MB for the fixed-width index. Allow extra memory for the importer and service. Other DB products, CIDR, ZIP, XLSX and BIN files are outside this format.
+
+## Diagnose a row-one error before downtime
+
+From the extracted R1 kit, run the read-only check as your normal user with the original, extracted CSV. It builds the same index in memory as the importer. It does not open the live ledger or restart anything.
+
+```sh
+sha256sum /srv/db1/IP2LOCATION-LITE-DB1.CSV
+./country-access.sh check /srv/db1/IP2LOCATION-LITE-DB1.CSV
+```
+
+The old importer could reject an empty name in the first unassigned range. A first row of `"0","16777215","-","-"` or `"0","16777215","-",""` is valid in R1. Do not remove ranges or invent countries. A ZIP, wrong edition, spreadsheet conversion, bad quotes or nonempty extra columns need the original four-field file. Compare the file SHA-256, not the separate index digest. Check both paths if using two CSV files.
 
 ## Install or refresh on Linux
 
-1. Finish installing the M67 account service. Verify the extracted Linux kit. Keep a server console open for local recovery. Check that the service receives direct peer IPs. A proxy or VPN changes which address the Hub sees. Forwarding headers are ignored.
-2. Schedule downtime. The helper stops an active service and requests a restart when it exits. Connected sessions will end. Back up the complete private data directory and the matching runtime and configuration while the service is stopped. Include all history and country index files.
+1. For an existing deployment, back up first and run `sudo ./setup.sh --upgrade` from R1 during a maintenance window. On a new server, install the account service first. Verify the extracted Linux kit. Keep a server console open for local recovery. Check that the service receives direct peer IPs. A proxy or VPN changes which address the Hub sees. Forwarding headers are ignored.
+2. Schedule downtime. The helper stages and validates the whole CSV before stopping the service. After successful preflight, it stops an active service and requests a restart when it exits. Connected sessions will end. Back up the complete private data directory and the matching runtime and configuration while the service is stopped. Include all history and country index files.
 3. From the verified kit, replace the two account examples with your existing top-level tenant ID and its administrator username. The helper stages the files privately in /run for the service user, so check that filesystem has room. The second CSV is optional.
 
 ```sh
@@ -29,13 +40,13 @@ sudo ./country-access.sh import ExampleCompany owner /srv/db1/ipv4.csv /srv/db1/
 sudo systemctl status aegis-team.service
 ```
 
-4. Verify the actual HTTPS console. Open **Security** in the designated account. Check the import time, IPv4 and IPv6 range counts and the database digest in the details tooltip. First import starts in **Monitor only**. A refresh preserves the current rules and enforcement state. A new database can change the operator's classification, so consider switching to monitoring before a refresh and verify access afterward.
+4. Verify the actual HTTPS console. Sign in to the designated administrator account. Open **Computers → Manage countries**. Check the import time, IPv4 and IPv6 range counts and the database digest in the details tooltip. First import starts in **Monitor only**. A refresh preserves the current rules and enforcement state. A new database can change the operator's classification, so consider switching to monitoring before a refresh and verify access afterward.
 
 With no import the country filter is inactive. The existing application firewall and account throttles remain enabled. The import utility refuses non-admin and client-company operators. It writes a private, content-addressed index beside the ledger, then records the digest and owner in the ledger. A missing or altered required index prevents startup. Re-import only from verified data. Retain prior indexes as long as a backup depends on them.
 
 ## Set an allow list
 
-1. Open **Security → Manage country access**. Pick **Allow only selected countries**. Search names or two-letter codes and check the countries that should have access. For a deny list choose **Block selected countries** instead.
+1. Open **Computers → Manage countries** or **Security → Manage country access**. Pick **Allow only selected countries**. Search names or two-letter codes and check the countries that should have access. **Selected only** reviews your draft. **Clear selection** resets the draft without applying it. For a deny list choose **Block selected countries** instead.
 2. Choose **Monitor only**. Enter a representative public IP or leave the field empty to test your current peer. Choose **Preview rule**. The result shows both the test address and your current connection. An allow list requires at least one country.
 3. Confirm your password and apply. Inspect the request counts and repeat the preview for each office, mobile egress, technician and managed host network. The counters count HTTP requests since service start. They do not count unique people.
 4. Reopen the dialog, choose **Enforce on new requests**, preview again and apply. The server prevents a change that would immediately block your own peer. Verify new logins from allowed and denied networks. A stale editor must reload before it can save.

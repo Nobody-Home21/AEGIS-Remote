@@ -1,5 +1,5 @@
 //! Ephemeral messages and local sharing controls for a single authenticated call.
-//! Chat is plain text. File handoff has its own opt-in state, enabled only during a pause.
+//! File handoff uses a fresh session and either a pause or negotiated exchange.
 use super::*;
 use std::collections::VecDeque;
 use std::sync::{atomic::AtomicU64, Mutex, OnceLock};
@@ -459,8 +459,18 @@ impl AttendedClient {
         if !pointer {
             self.mode = Consent::ViewOnly;
         }
-        self.live
-            .receive_tools(tools, matches!(frame, RefreshFrame::Paused), None)?;
+        let announced = self.personal
+            && self.live.supports_regions()
+            && tools.as_ref().is_some_and(|t| t.exchange);
+        let paired = announced && self.live.exchange();
+        let paused = matches!(frame, RefreshFrame::Paused);
+        self.live.receive_tools(tools, paused, None)?;
+        if announced {
+            self.live.enable_exchange();
+            if paired && !paused {
+                self.live.files().accept_personal_offer();
+            }
+        }
         self.live.accept(note);
         Ok(Update {
             frame,

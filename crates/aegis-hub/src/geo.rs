@@ -37,7 +37,49 @@ pub(crate) struct Policy {
     pub countries: Vec<String>,
 }
 
+/// Exempt only directly connected RFC 1918, ULA and loopback sources.
+pub(crate) fn internal(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(v) => v.is_private() || v.is_loopback(),
+        IpAddr::V6(v) => v.is_unique_local() || v.is_loopback(),
+    }
+}
+#[test]
+fn management_ranges_are_exact() {
+    for s in [
+        "10.0.0.0",
+        "10.255.255.255",
+        "172.16.0.0",
+        "172.31.255.255",
+        "192.168.0.1",
+        "127.255.255.255",
+        "::1",
+        "fc00::",
+        "fdff::1",
+        "::ffff:192.168.0.2",
+        "::ffff:127.0.0.2",
+    ] {
+        assert!(internal(s.parse().unwrap()), "{s}")
+    }
+    for s in [
+        "0.0.0.0",
+        "100.64.0.1",
+        "169.254.0.1",
+        "172.15.255.255",
+        "172.32.0.0",
+        "192.169.0.1",
+        "::",
+        "fe80::1",
+        "2001:db8::1",
+        "::ffff:8.8.8.8",
+    ] {
+        assert!(!internal(s.parse().unwrap()), "{s}")
+    }
+}
 impl Policy {
+    pub fn permits_ip(&self, ip: IpAddr, country: Option<&str>) -> bool {
+        internal(ip) || self.permitted(country)
+    }
     pub fn validate(&self) -> Result<()> {
         ensure!(
             valid_pin(&self.database)
@@ -91,30 +133,54 @@ fn number(field: &str) -> Result<u128> {
 // Only consume DB1. The country name may contain commas or doubled quotes.
 // Do not silently accept an ISP/ASN product with a different record layout.
 fn row(mut s: &str) -> Result<(u128, u128, &str)> {
+    let sep = s
+        .chars()
+        .find(|c| matches!(c, ',' | ';' | '\t'))
+        .context("expected DB1 decimal ranges, code and country name")?;
     let mut fields = [""; 3];
     for field in &mut fields {
-        let (part, tail) = s.split_once(',').context("expected four CSV fields")?;
-        *field = if let Some(p) = part.strip_prefix('"') {
-            p.strip_suffix('"').context("invalid quoted field")?
+        let (part, tail) = s.split_once(sep).context("missing DB1 field")?;
+        let part = part.trim();
+        *field = if let Some(v) = part.strip_prefix('"') {
+            v.strip_suffix('"')
+                .context("malformed quoted DB1 field")?
+                .trim()
         } else {
             part
         };
         s = tail;
     }
-    if let Some(rest) = s.strip_prefix('"') {
-        let name = rest
-            .strip_suffix('"')
-            .context("unterminated country name")?;
-        ensure!(
-            !name.is_empty() && !name.replace("\"\"", "").contains('"'),
-            "invalid country name"
-        );
+    // Unknown/reserved ranges may have an empty display field. Ignore only
+    // blank trailing spreadsheet columns. Never infer a country from its name.
+    let rest = s.trim_start_matches(' ');
+    let (name, extra) = if let Some(value) = rest.strip_prefix('"') {
+        let mut tail = value;
+        loop {
+            let at = tail
+                .find('"')
+                .context("unterminated country name, check quoting and line endings")?;
+            let remain = &tail[at + 1..];
+            if let Some(more) = remain.strip_prefix('"') {
+                tail = more;
+                continue;
+            }
+            break (
+                &value[..value.len() - remain.len() - 1],
+                remain.trim_start_matches(' '),
+            );
+        }
     } else {
-        ensure!(
-            !s.is_empty() && !s.contains([',', '"']),
-            "expected one country name"
-        );
-    }
+        let pos = rest.find(sep).unwrap_or(rest.len());
+        ensure!(!rest[..pos].contains('"'), "malformed country-name quoting");
+        (&rest[..pos], &rest[pos..])
+    };
+    ensure!(extra.is_empty() || extra.strip_prefix(sep).is_some_and(|x|
+        x.split(sep).all(|v|matches!(v.trim(),""|"\"\""))),
+        "extra columns after country name. Use the four-column IP2Location DB1 CSV, not DB3, DB11, CIDR or a combined export");
+    ensure!(
+        fields[2] == "-" || !name.trim().is_empty(),
+        "missing name for an assigned country"
+    );
     ensure!(
         valid_code(fields[2]) || fields[2] == "-",
         "invalid country code"
@@ -144,15 +210,19 @@ fn parse(reader: impl Read, v4: bool, out: &mut Vec<u8>) -> Result<()> {
             break;
         }
         ensure!(i <= 12_000_000 && n <= 4096, "CSV bounds exceeded");
-        let mut text = line.trim_end_matches(['\r', '\n']);
-        if i == 1 {
-            text = text.trim_start_matches('\u{feff}');
-            if text
-                .replace('"', "")
+        let text = line
+            .trim_end_matches(['\r', '\n'])
+            .trim_start_matches('\u{feff}');
+        if text.trim().is_empty() {
+            continue;
+        }
+        if last.is_none()
+            && text
+                .replace(['"', ' '], "")
+                .replace([';', '\t'], ",")
                 .eq_ignore_ascii_case("ip_from,ip_to,country_code,country_name")
-            {
-                continue;
-            }
+        {
+            continue;
         }
         let (lo, hi, cc) = row(text).with_context(|| format!("invalid DB1 CSV row {i}"))?;
         ensure!(
@@ -261,16 +331,7 @@ impl Database {
     }
 }
 
-// Offline only. The writer lock prevents replacing a running Hub's lookup table.
-// Publish an immutable, flushed index before committing its digest to the ledger.
-pub fn install(path: &Path, tenant: &str, user: &str, v4: &Path, v6: Option<&Path>) -> Result<()> {
-    let ledger = Ledger::open(path)?;
-    let key = team::id(tenant, user);
-    let state = ledger.snapshot()?;
-    ensure!(
-        operator(&state, &key),
-        "select an enabled top-level company administrator"
-    );
+pub(crate) fn read_csv(v4: &Path, v6: Option<&Path>) -> Result<Database> {
     let mut bytes = Vec::new();
     parse(File::open(v4)?, true, &mut bytes)?;
     if let Some(file) = v6 {
@@ -285,7 +346,32 @@ pub fn install(path: &Path, tenant: &str, user: &str, v4: &Path, v6: Option<&Pat
             * RECORD;
         bytes[..base + split].rotate_left(base);
     }
-    let db = Database::checked(bytes)?;
+    Database::checked(bytes)
+}
+
+pub fn check_csv(v4: &Path, v6: Option<&Path>) -> Result<()> {
+    let db = read_csv(v4, v6)?;
+    println!(
+        "DB1 preflight passed. {} IPv4 ranges, {} IPv6 ranges, {} countries. Index SHA-256 {}",
+        db.ipv4,
+        db.count() - db.ipv4,
+        db.codes.len(),
+        hex::encode(Sha256::digest(&db.bytes))
+    );
+    Ok(())
+}
+
+// Offline only. The writer lock prevents replacing a running Hub's lookup table.
+// Publish an immutable, flushed index before committing its digest to the ledger.
+pub fn install(path: &Path, tenant: &str, user: &str, v4: &Path, v6: Option<&Path>) -> Result<()> {
+    let ledger = Ledger::open(path)?;
+    let key = team::id(tenant, user);
+    let state = ledger.snapshot()?;
+    ensure!(
+        operator(&state, &key),
+        "select an enabled top-level company administrator"
+    );
+    let db = read_csv(v4, v6)?;
     let hash = hex::encode(Sha256::digest(&db.bytes));
     let mut p = state.geo.clone().unwrap_or_else(|| Policy {
         owner: key.clone(),
@@ -357,6 +443,15 @@ mod tests {
         ] {
             assert_eq!(db.lookup(ip.parse().unwrap()), want);
         }
+    }
+    #[test]
+    fn db1_export_forms() {
+        for line in ["\"0\",\"1\",\"-\",\"\"", "0,1,-,", "0;1;-;-", "0\t1\t-\t-"] {
+            assert_eq!(row(line).unwrap(), (0, 1, "-"));
+        }
+        assert_eq!(row("\"0\",\"1\",\"US\",\"Test, US\",\"\"").unwrap().2, "US");
+        assert!(row("0,1,US,\"\"").is_err());
+        assert!(row("0,1,US,\"US\",\"unexpected\"").is_err());
     }
     #[test]
     fn reject_incomplete_or_ambiguous_rows() {

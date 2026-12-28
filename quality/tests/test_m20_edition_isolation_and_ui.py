@@ -136,8 +136,8 @@ def test_quick_support_zip_must_contain_one_executable():
 def test_all_version_strings_english_1033_and_engineering_label():
     assert len(re.findall(r'(?m)^VIAddVersionKey /LANG=1033 ', N)) == 8
     assert 'LegalCopyright' in N
-    assert 'M67 remote support - engineering build' in N and 'Full and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit.' in N
-    assert 'VIProductVersion "3.6.0.67"' in N
+    assert 'M71 remote support - engineering build' in N and 'Full and Host offer attended invitations. Personal access requires local configuration. Closing the window keeps AEGIS running. Use the tray menu to exit.' in N
+    assert 'VIProductVersion "3.6.0.72"' in N
     assert tomllib.loads((R/'Cargo.toml').read_text())['workspace']['package']['version'] == '3.6.0'
 
 
@@ -145,7 +145,7 @@ def test_themed_ui_paints_every_surface_explicitly():
     for mark in ('fn palette(dark: bool)', 'override_text_color = Some(p.ink)',
                  'visuals.panel_fill = p.background', 'visuals.window_fill = p.surface',
                  'Frame::new().fill(p.background)', 'fn pane(p: Palette)',
-                 'C::from_rgb(243, 246, 252)', 'C::from_rgb(11, 20, 40)'):
+                 'C::from_rgb(245, 248, 253)', 'C::from_rgb(11, 20, 40)'):
         assert mark in UI,mark
 
 

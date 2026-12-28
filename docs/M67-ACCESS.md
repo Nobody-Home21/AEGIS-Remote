@@ -1,6 +1,6 @@
 # AEGIS M67 • Set up remote access
 
-**Windows x64 evaluation | December 22, 2026**
+**Windows x64 evaluation | December 26, 2026**
 
 Use **Full** on the Windows helper PC. Use **Full** or **Host** on the receiving PC. Quick Support offers a portable attended invitation. Its portable ID is separate from the Hub account directory.
 
@@ -27,11 +27,19 @@ Click the remote display to focus it. The normal arrow cursor, left and right cl
 
 ## Files & clipboard
 
-Use the M67 web desk with a matching M67 Full or Host receiver and Hub. Pair an attended or personal session. The old preapproved managed-key route does not offer this channel. Keep the person at the receiving computer available for each handoff.
+Update the Hub, its Web folder and both endpoints together. Open a connected session. The preapproved managed-key route and the separate Assist product have different capabilities.
 
-1. Drop **one file** onto the connected web display or open **Files & clipboard** to choose it. In the other direction use **Choose a file to offer** on the PC. The receiver checks the name and size and accepts or declines. Small files travel in encrypted 32 KiB chunks. Save the verified copy or discard it. Above 16 MiB the sender checks the contents before making the offer. Select a new destination to accept. Matching M67 peers negotiate 768 KiB blocks. The legacy stream uses 128 KiB blocks. The receiver checks each block in sequence and verifies the final digest before publishing. A large browser download requires a secure context and a browser with a save picker such as current desktop Chrome or Edge. A large Windows download requires a local destination supporting hard links, such as NTFS. Use a private folder with sufficient free space. Check for leftover .aegis-*.part files after a crash. Closing the session discards pending transfers. An interrupted transfer must start again.
-2. Use a file from 1 byte through **5 GB** (5,000,000,000 bytes). Supported extensions are `.txt`, `.log`, `.png`, `.jpg`, `.jpeg` and `.pdf`. Use UTF-8 for text and logs. Keep the filename within 96 ASCII characters, with one dot before the extension. Use letters, digits, spaces, parentheses, hyphens and underscores in the base name. Avoid Windows device names. SHA-256 confirms the received bytes. Inspect files before opening them.
+1. Drop **one file** anywhere in the active web session or choose it in **Files & clipboard**. On the desktop, use the session file panel. With **one-time code** access, the recipient must accept or decline each new offer. Above 16 MiB, accepting also selects the destination. For smaller attended transfers, save the verified copy or discard it. Native one-time handoff still requires a local pause and has a 16 MiB limit.
+2. Send any nonempty file type up to **5 GB** (5,000,000,000 bytes) on the web desk or in a negotiated R1 personal exchange. The filename can include Unicode, multiple dots or no extension. Use a single name of at most 180 UTF-8 bytes without Windows device names, path separators, hidden directional controls, trailing dots or outer spaces. Zip folders before sending. A checksum verifies the bytes. It cannot determine whether a file is safe to open.
 3. To share plain text, paste into the clipboard panel, review it and select **Send text**. The recipient explicitly copies or dismisses it. Limit each item to **20 MB** of UTF-8 text (20,000,000 bytes). Large pastes show a preview. Editing the preview replaces the pending text. When the browser denies clipboard permission use manual paste or select and copy the text. Avoid secrets. Clear local clipboard history as appropriate. There is no background synchronization.
+
+### Automatic delivery
+
+A verified **personal password** session enables automatic receipt on the PC. Files go to `Downloads/AEGIS Inbox` in the interactive user profile. Repeated names receive a numbered prefix. Sessions signed in with a one-time code still ask for approval, even if the computer has a personal password configured. The Hub account alone never authorizes automatic delivery. Use one-time access whenever you want a prompt for every file.
+
+Files are never launched by AEGIS. The native receiver stages a private partial file, verifies SHA-256 and uses a no-overwrite hard link to publish it. Windows adds an Internet zone marker. Use a local NTFS volume without linked directories. Keep endpoint scanning active and monitor available space. A crash can leave `.aegis-*.part` files. Ended or interrupted transfers must be sent again.
+
+In the reverse direction, the web desk requests a browser download after verification. A large personal download uses temporary browser storage. If unavailable, choose a destination in a supported browser. Browser permissions, storage quotas, automatic-download prompts and endpoint security still apply. Verify the actual download before relying on it. The web desk never updates the operating system clipboard without your action.
 
 The separate Assist workflow has [its own transfer rules](M67-OPERATIONS.md). Its large resumable transfers do not apply to this web desk.
 
@@ -76,7 +84,7 @@ A Hub invitation enrolls a device. It never authorizes screen access on its own.
 
 | What you see | What to check |
 | --- | --- |
-| No personal password setting | Open native Windows Full or Host, version 3.6.0.67. Standard installation requires an administrator. Launch the app as the intended Windows user. |
+| No personal password setting | Open native Windows Full or Host, version 3.6.0.68. Standard installation requires an administrator. Launch the app as the intended Windows user. |
 | The invitation belongs to another edition | Ask IT for a technician invitation for Full or a host invitation for Host. |
 | The site is unreachable | Confirm private routing, DNS, time, the HTTPS port and that the native M67 Hub is running with the updated registry. |
 | The controller asks for a one-time code | The selected PC is sharing an attended invitation. Check that personal access is on and select the correct ID. Never enter a persistent password in an invitation field. |

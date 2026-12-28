@@ -77,7 +77,7 @@ def inspect(web: str, ui: str, hub_ui: str, attended: str,
         failures.append('aegis-hub: native delayed-attended regression test absent')
     if 'route("/v1/hosts/offline", put(host_offline))' not in hub_server or 'foreground_host_offline' not in hub_server:
         failures.append('aegis-hub: stopped foreground Host must revoke and remove presence immediately')
-    if 'pub async fn offline(&self)' not in hub_client or hub_ui.count('client.offline().await') < 2:
+    if 'pub async fn offline(&self)' not in hub_client or hub_ui.count('client.offline().await') < 4 or 'if approved && !console_ready()' not in hub_ui or 'withdrawn = client.offline().await.is_ok()' not in hub_ui:
         failures.append('aegis-hub/Host UI: explicit offline transition is not enforced')
     if 'let present = h.presence.lock().await;' not in hub_server or 'drop(present);' not in hub_server:
         failures.append('aegis-hub: in-flight session request may bypass Host offline transition')

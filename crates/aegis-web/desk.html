@@ -47,7 +47,7 @@
 <div id="filters" class="group" aria-label="Availability"><button id="all" aria-pressed="true">All</button><button id="online" aria-pressed="false">Online</button><button id="offline" aria-pressed="false">Offline</button></div></div>
 <div class="labels computer"><span>Computer</span><span>Support ID</span><span>Status</span><span></span></div>
 <div id="list" aria-live="polite"><p class="empty">Loading enrolled computers…</p></div>
-<div class="pages"><span id="count"></span><div class="row"><button id="prev" class="icon" aria-label="Previous page" disabled><i data-svg="more"></i></button><span id="page"></span><button id="next" class="icon" aria-label="Next page" disabled><i data-svg="more"></i></button></div></div>
+<div class="pages"><span id="count" role="status"></span><div class="row"><button id="prev" class="icon" aria-label="Previous page" disabled><i data-svg="more"></i></button><span id="page"></span><button id="next" class="icon" aria-label="Next page" disabled><i data-svg="more"></i></button></div></div>
 </div>
 <aside id="details" class="card">
 <div class="art">
@@ -78,7 +78,7 @@
 <div class="footnote"><i data-svg="shield"></i><span id="requirement">The host must approve this request.</span></div>
 </div></aside></section>
 <section class="card" id="timeline" hidden><div class="labels event"><span>Computer</span><span>Requested</span><span>Access</span><span>Outcome</span></div><div id="entries"></div></section>
-<footer><button id="security"><i data-svg="shield"></i>Authenticated session<i data-svg="more"></i></button><span>AEGIS Web · M67 evaluation</span></footer>
+<footer><button id="security"><i data-svg="shield"></i>Authenticated session<i data-svg="more"></i></button><span>AEGIS Web · M71 evaluation</span></footer>
 </main></div>
 <dialog id="info" aria-labelledby="infoTitle"><div class="between"><h2 id="infoTitle"></h2><button class="icon" id="closeInfo" aria-label="Close"><i data-svg="close"></i></button></div><div id="explain"></div></dialog>
 <dialog id="join" aria-labelledby="joinTitle"><div class="between"><span class="label" id="step">Step 1 of 2</span><span id="wait" class="status"></span></div>
@@ -95,8 +95,8 @@
 <aside id="panel" hidden><div class="between"><h2 id="panelTitle">Session chat</h2><button id="closePanel" class="icon" aria-label="Close panel"><i data-svg="close"></i></button></div>
 <div id="exchange" hidden>
 <h3>File transfer</h3>
-<label id="drop">Drop a file or choose one<input type="file" id="pickFile" accept=".txt,.log,.png,.jpeg,.jpg,.pdf"></label>
-<p>TXT, LOG, PNG, JPEG or PDF · Up to 5 GB<br>Each file requires acceptance.</p>
+<label id="drop">Drop a file or choose one<input type="file" id="pickFile"></label>
+<p>All file types · One file up to 5 GB<br><span id="receipt"></span></p>
 <strong id="fileName"></strong><progress max="1" id="fileProgress" hidden></progress><p id="fileState" role="status"></p>
 <div class="row"><button id="acceptFile" class="primary" hidden>Accept</button><button id="saveFile" class="primary" hidden>Save file</button><button id="cancelFile" class="secondary" hidden>Decline</button></div>
 <hr><h3>Clipboard</h3><p>Send plain text up to 20 MB. Keep passwords and access codes private.</p>
@@ -140,13 +140,10 @@ async function api(path,method='GET',data,keepalive=false){
 }
 function render(reset=false){
  const query=$('query').value.trim().toLowerCase();
- const found=(desk?.devices||[]).filter(d=>(filter==='all'||d.online===(filter==='online'))&&
- (!query||d.alias.toLowerCase().includes(query)||(/^[\d -]+$/.test(query)&&d.support_id.includes(query.replace(/[ -]/g,'')))));
- const per=small.matches?4:7,pages=Math.max(1,Math.ceil(found.length/per));
- page=reset?0:Math.min(page,pages-1);
- const start=page*per,rows=found.slice(start,start+per);
+ const rows=desk?.devices||[],per=small.matches?4:7,total=desk?.stats.matches||0,pages=Math.max(1,Math.ceil(total/per));
+ page=desk?.stats.page||0;const start=page*per;
  const manual=query.replace(/[- ]/g,'');
- const direct=/^\d{16}$/.test(manual)&&desk&&!desk.devices.some(d=>d.support_id===manual);
+ const direct=/^\d{16}$/.test(manual)&&desk&&filter==='all'&&!desk.devices.some(d=>d.support_id===manual);
  choice=direct?{support_id:manual,by_id:true,web:true,online:true,alias:'Request by ID'}:rows.find(d=>d.support_id===choice?.support_id)||rows[0];
  const dual=!!(choice?.one_time&&choice?.personal);
  $('switchMode').hidden=!dual;
@@ -158,7 +155,7 @@ function render(reset=false){
   prompt.append(svg('lock'),el('strong','Connect with a one-time code'),el('span','Ask the owner to confirm the ID and approve your request. Check the fingerprint together before entering their code.'));
   list.append(prompt);
  }
- else if(!rows.length)list.append(el('p',desk?(desk.devices.length?'No matches. Try another name or availability.':'No computers are enrolled for this team.'):'Directory unavailable. Select Refresh to retry.','empty'));
+ else if(!rows.length)list.append(el('p',desk?(desk.stats.total?'No matches. Try another name or availability.':'No computers are enrolled for this team.'):'Directory unavailable. Select Refresh to retry.','empty'));
  for(const d of rows){
   const b=el('button',null,'computer'),name=el('span',null,'pcname');
   name.append(svg('pc'),el('b',d.alias));if(d.access_id){const k=svg('lock');k.classList.add('prekey');name.append(k)}
@@ -167,7 +164,7 @@ function render(reset=false){
   b.onclick=()=>{choice=d;render();const row=$('list').querySelector('[aria-pressed=true]');row.focus({preventScroll:true});if(small.matches)$('details').scrollIntoView({block:'nearest'})};
   list.append(b);
  }
- $('count').textContent=direct?'Outside your directory':found.length?(start+1)+'–'+(start+rows.length)+' of '+found.length:'0 computers';
+ $('count').textContent=direct?'Outside your directory':total?(start+1)+'–'+(start+rows.length)+' of '+total:'0 computers';
  $('page').textContent=page+1+' / '+pages;$('prev').disabled=page===0;$('next').disabled=page+1>=pages;
  for(const b of $('filters').children)b.setAttribute('aria-pressed',b.id===filter);
  if(dual&&$('useCode').checked)choice={...choice,personal:false,by_id:true};
@@ -197,30 +194,48 @@ function historyList(){
   const row=el('div',null,'event'),result=el('div',null,'row'),label={pending:'Pending',revoked:'Closed',denied:'Declined',expired:'Expired',host_approved_transport_only:'Approved'}[r.phase];
   result.append(el('b',label||'Ended'));
   if(['pending','host_approved_transport_only'].includes(r.phase)){
+   if(r.closeable===false)result.append(el('small','Another sign-in'));
+   else{
    const b=el('button','Close','secondary');b.onclick=async()=>{b.disabled=true;try{await api('sessions/'+r.id,'DELETE');await refresh()}catch{notice('Could not confirm closure. Refresh Activity.');b.disabled=false}};
    result.append(b);
+   }
   }
-  const pc=el('div');pc.append(el('b',desk.devices.find(d=>d.support_id===r.support_id)?.alias||'Computer'),el('code',grouped(r.support_id)));
+  const pc=el('div');pc.append(el('b',r.alias||'Computer'),el('code',grouped(r.support_id)));
   row.append(pc,el('span',new Date(r.created_at).toLocaleString()),el('span',(r.unattended?'Unattended · ':'')+(r.pointer?'Control':'View only')),result);list.append(row);
  }
  if(!list.children.length)list.append(el('p','No Web requests to show.','empty'));
 }
-async function refresh(clear=true){
- if(current||loading)return;
+let pendingSearch;
+function updateQuery(delay=0){
+ if(current)return;
+ clearTimeout(pendingSearch);page=0;refreshSeq++;loading=true;scope();
+ $('prev').disabled=$('next').disabled=true;
+ pendingSearch=setTimeout(()=>refresh(true,true),delay);
+}
+async function refresh(clear=true,reset=false){
+ if(current)return;clearTimeout(pendingSearch);
  const seq=++refreshSeq;loading=true;$('refresh').disabled=true;scope();if(clear)notice();
  try{
-  const next=await api('desk');
+  const next=await api('desk','POST',{query:$('query').value,filter,page,limit:small.matches?4:7,cursor:reset?'':desk?.stats.cursor||''});
+  if(seq!==refreshSeq)return;
+  if(next.stats.reset)notice('Availability changed. Showing the first page.');
+  if(teamDesk){
+   if(!next.login||(deskLogin&&deskLogin!==next.login)){leaveDesk();return}
+   deskLogin=next.login;
+  }
   if(!CryptoSession){const mod=await import('./codec.js');await mod.default();StreamDigest=mod.StreamDigest;CryptoSession=mod.BrowserCrypto}
   if(seq!==refreshSeq)return;
-  desk=next;desk.devices.sort((a,b)=>Number(b.web)-Number(a.web)||Number(b.online)-Number(a.online)||a.alias.localeCompare(b.alias));
+  desk=next;
   $('alias').textContent=desk.alias;$('tenant').textContent=desk.tenant+' · Technician';
   $('avatar').textContent=desk.alias.split(/[ ._-]+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
   $('updated').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- }catch{
+ }catch(err){
+  if(seq!==refreshSeq)return;
+  if(teamDesk&&[401,403].includes(err.cause)){leaveDesk();return}
   desk=null;$('updated').textContent='Offline';$('avatar').textContent='—';$('alias').textContent='Disconnected';$('tenant').textContent='Check identity';
   notice('Unable to load the secure workspace. Check your sign-in, network connection and Web assets, then refresh.');
  }finally{
-  loading=false;$('refresh').disabled=false;render();historyList();
+  if(seq===refreshSeq){loading=false;$('refresh').disabled=false;render();historyList()}
  }
 }
 function openTab(isHistory){
@@ -232,9 +247,9 @@ function openTab(isHistory){
 }
 $('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');$('theme').setAttribute('aria-pressed',dark)};
 $('computers').onclick=()=>openTab(false);$('activity').onclick=()=>openTab(true);
-$('refresh').onclick=()=>refresh();$('query').oninput=()=>render(true);
-$('filters').onclick=e=>{if(e.target.tagName==='BUTTON'){filter=e.target.id;render(true)}};
-$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};small.onchange=()=>render(true);
+$('refresh').onclick=()=>refresh();$('query').oninput=()=>updateQuery(145);
+$('filters').onclick=e=>{if(e.target.tagName==='BUTTON'){filter=e.target.id;updateQuery()}};
+$('prev').onclick=()=>{if(!loading){page--;refresh()}};$('next').onclick=()=>{if(!loading){page++;refresh()}};small.onchange=()=>updateQuery();
 $('mode').onchange=scope;
 $('useCode').onchange=()=>{$('mode').dataset.target='';render()};
 function info(guide){
@@ -444,7 +459,7 @@ async function fileHash(c,file,token){
   for(let start=0;start<file.size;start+=1048576){
    if(c!==current||c.reading!==token||c.hidden||!c.exchange)return '';
    const part=new Uint8Array(await file.slice(start,start+1048576).arrayBuffer());
-   if(!state.push(part))return '';
+   if(c!==current||c.reading!==token||c.hidden||!c.exchange||!state.push(part))return '';
    if(start%16777216===0&&c.reading===token)statusFile(c,'Checking file · '+Math.floor(start*100/file.size)+'%');
   }
   const hash=state.finish();state=null;return hash;
@@ -463,20 +478,13 @@ function showClip(c,text){
 const hashBytes=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
 const clipValid=s=>s&&new TextEncoder().encode(s).length<=maxText&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(s);
 function nameValid(n){
- return n.length<=96&&/^[a-z0-9_() -]+\.(txt|log|pdf|png|jpe?g)$/i.test(n)&&!/^(con|prn|aux|nul|com\d|lpt\d)\./i.test(n)&&n===n.trim()&&!n.includes(' .');
+ return typeof n==='string'&&!!n&&new TextEncoder().encode(n).length<=180&&n===n.trim()&&!n.endsWith('.')&&
+  !/[<>:"\/\\|?*\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/u.test(n)&&
+  !/^(?:con|aux|prn|nul|clock\$|conin\$|conout\$|(?:com|lpt)[0-9¹²³])$/i.test(n.split('.')[0].trimEnd());
 }
-function contentValid(n,b){
- if(!b.length||b.length>maxFile)return false;
- if(/\.pdf$/i.test(n))return new TextDecoder().decode(b.subarray(0,5))==='%PDF-'&&new TextDecoder().decode(b.slice(-1024)).includes('%%EOF');
- if(/\.jpe?g$/i.test(n))return b[0]===255&&b[1]===216&&b[2]===255&&b.at(-2)===255&&b.at(-1)===217;
- if(/\.png$/i.test(n)){
-  if(b.length<57||![137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82].every((v,i)=>b[i]===v)||![0,0,0,0,73,69,78,68,174,66,96,130].every((v,i)=>b[b.length-12+i]===v))return false;
-  const v=new DataView(b.buffer,b.byteOffset),w=v.getUint32(16),h=v.getUint32(20);
-  return w&&h&&w<=8192&&h<=8192&&w*h<=16777216;
- }
- try{return !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(new TextDecoder('utf-8',{fatal:true}).decode(b))}catch{return false}
-}
+function contentValid(n,b){return nameValid(n)&&b.length>0&&b.length<=maxFile}
 function showExchange(){
+ $('receipt').textContent=current?.personal?'Personal session · Automatic delivery to Downloads / AEGIS Inbox on the PC.':'One-time session · The recipient approves each file.';
  $('panel').hidden=$('exchange').hidden=false;$('metrics').hidden=$('chat').hidden=true;
  $('panelTitle').textContent='Files & clipboard';$('toolsButton').classList.remove('attention');
 }
@@ -498,15 +506,17 @@ function statusFile(c,msg){
  $('fileProgress').hidden=!f;
  $('fileProgress').value=f?f.done/f.length:0;
  $('saveFile').hidden=f?.phase!=='ready';$('acceptFile').hidden=f?.phase!=='offered';
- $('cancelFile').hidden=!f;$('pickFile').disabled=!!f;$('drop').hidden=!!f;
+ const active=!!f||!!c.reading?.file;
+ $('cancelFile').hidden=!active;$('pickFile').disabled=active;$('drop').hidden=active;
  $('cancelFile').textContent=f?.phase==='ready'?'Discard':f?.phase==='offered'?'Decline':'Cancel';
 }
 function clearFile(c,msg){
  const f=c.file;f?.bytes?.fill(0);f?.check?.free();
- if(f?.writer)f.writer.abort().catch(()=>{});
+ if(f?.writer)f.writer.abort().catch(()=>{}).finally(()=>f.cleanup?.());else f?.cleanup?.();
  c.file=null;c.reading=null;statusFile(c,msg);
 }
 function clearExchange(c){
+ clipVersion++;
  clearFile(c,'');c.control=null;c.outClip=null;c.receivedText=null;c.largePaste=null;
  for(const id of ['clipIn','clipOut','pickFile'])$(id).value='';
  $('clipState').textContent='';$('clipResult').hidden=true;$('toolsButton').classList.remove('attention');
@@ -519,17 +529,17 @@ async function offer(c,file){
  if(!c?.exchange||c.hidden||!file)return;
  showExchange();
  if(c.file||c.reading||c.control){toast(c,'Finish the existing transfer first.');return}
- if(!nameValid(file.name)||!file.size||file.size>maxFile)return statusFile(c,'Choose a nonempty supported file with a simple name, up to 5 GB.');
- const token=c.reading={};statusFile(c,'Checking file…');
+ if(!nameValid(file.name)||!file.size||file.size>maxFile)return statusFile(c,'Choose one nonempty file up to 5 GB with a portable name (180 UTF-8 bytes maximum).');
+ const token=c.reading={file:true};statusFile(c,'Checking file…');
  try{
   if(file.size>smallFile){
-   if(!c.large)return statusFile(c,'Upgrade the host to M67 for files above 16 MiB.');
+   if(!c.large)return statusFile(c,'Update the host for files above 16 MiB.');
    const sha256=await fileHash(c,file,token);
    if(c!==current||c.reading!==token||c.file||c.hidden||!c.exchange)return;
    if(!sha256)return statusFile(c,'The contents do not match this file type.');
    const meta={id:crypto.getRandomValues(new Uint32Array(1))[0]||1,name:file.name,length:file.size,sha256,clipboard:false};
    c.file={...meta,long:true,phase:'offering',done:0,source:file};c.control={kind:'stream_offer',...meta};
-   statusFile(c,'Waiting for the other person to choose a destination…');c.wake?.();return;
+   statusFile(c,c.personal?'Preparing automatic delivery…':'Waiting for the other person to choose a destination…');c.wake?.();return;
   }
   const bytes=new Uint8Array(await file.arrayBuffer()),sha256=await hashBytes(bytes);
   if(c!==current||c.reading!==token||c.file||c.hidden||!c.exchange){bytes.fill(0);return}
@@ -537,30 +547,62 @@ async function offer(c,file){
   const id=crypto.getRandomValues(new Uint32Array(1))[0]||1;
   const meta={id,name:file.name,length:bytes.length,sha256};
   c.file={...meta,phase:'offering',done:0,bytes};c.control={kind:'offer',...meta};c.wake?.();
-  statusFile(c,'Waiting for the other person to accept…');
+  statusFile(c,c.personal?'Preparing automatic delivery…':'Waiting for the other person to accept…');
  }catch{if(c.reading===token)statusFile(c,'Could not read the file. Try again.')}
- finally{if(c.reading===token)c.reading=null}
+ finally{if(c.reading===token){c.reading=null;if(!c.file)statusFile(c,$('fileState').textContent)}}
 }
 $('pickFile').onchange=e=>{const f=e.target.files[0];e.target.value='';offer(current,f)};
-for(const kind of ['dragover','drop'])document.addEventListener(kind,e=>{
- if(!e.dataTransfer?.types.includes('Files'))return;
- e.preventDefault();const c=current;
- if(!c?.live||!c.exchange||c.hidden)return;
- const target=$('stage').contains(e.target)||$('exchange').contains(e.target);
- $('stage').classList.toggle('dropping',kind==='dragover'&&target);
- if(!target)return;
- e.dataTransfer.dropEffect='copy';
- if(kind==='drop'){
-  if(e.dataTransfer.files.length!==1)return toast(c,'Drop one file at a time.');
-  offer(c,e.dataTransfer.files[0]);
+for(const kind of ['dragenter','dragover','drop'])document.addEventListener(kind,e=>{
+ const d=e.dataTransfer;
+ if(!d)return;
+ const items=Array.from(d.items||[]).filter(i=>i.kind==='file');
+ if(!items.length&&!Array.from(d.types||[]).includes('Files')&&!d.files?.length)return;
+ e.preventDefault();
+ const c=current,ready=c?.live&&c.exchange&&!c.hidden;
+ $('stage').classList.toggle('dropping',kind!=='drop'&&!!ready);
+ if(!ready){
+  d.dropEffect='none';
+  if(kind==='drop'&&c?.live)toast(c,'File exchange is unavailable. Check session permissions and host version.');
+  return;
  }
-});
-document.addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('stage').contains(e.relatedTarget))$('stage').classList.remove('dropping')});
+ d.dropEffect='copy';
+ if(kind!=='drop')return;
+ if(items.length>1||d.files?.length>1||items[0]?.webkitGetAsEntry?.()?.isDirectory)return toast(c,'Drop a single file. Zip folders before sending.');
+ const file=d.files?.[0]||items[0]?.getAsFile();
+ if(!file)return toast(c,'Cannot read this drop. Choose the file from Files & clipboard.');
+ offer(c,file);
+},true);
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('dropping')},true);
+window.addEventListener('blur',()=>$('stage').classList.remove('dropping'));
 $('cancelFile').onclick=()=>{
- const c=current,f=c?.file;if(!f)return;
+ const c=current,f=c?.file;
+ if(!f&&c?.reading?.file){c.reading=null;statusFile(c,'File check canceled. Nothing was sent.');return}
+ if(!f)return;
  if(f.phase!=='ready')c.control={kind:'cancel',id:f.id};
  clearFile(c,'File discarded.');c.wake?.();
 };
+const fileExtension=n=>n.includes('.')?n.split('.').at(-1).toLowerCase():'';
+async function autoDownload(c,f){
+ try{
+  const root=await navigator.storage.getDirectory();
+  if(f!==c.file||c!==current)return;
+  const key='aegis-'+crypto.randomUUID()+'.part';
+  const handle=await root.getFileHandle(key,{create:true});
+  const cleanup=()=>root.removeEntry(key).catch(()=>{});
+  if(f!==c.file||c!==current){cleanup();return}
+  f.cleanup=cleanup;
+  const writer=await handle.createWritable();
+  if(f!==c.file||c!==current){await writer.abort();cleanup();return}
+  f.writer=writer;f.handle=handle;f.check=new StreamDigest(f.name);
+  f.phase='receiving';c.control={kind:'accept',id:f.id};statusFile(c,'Receiving…');c.wake?.();
+ }catch{
+  if(f!==c.file||c!==current)return;
+  if(f.writer)await f.writer.abort().catch(()=>{});
+  f.cleanup?.();f.cleanup=null;f.writer=null;
+  if(f!==c.file||c!==current)return;
+  f.phase='offered';statusFile(c,'Browser storage unavailable. Choose where to save.');notifyExchange(c,'Choose a download location.');
+ }
+}
 $('acceptFile').onclick=async()=>{
  const c=current,f=c?.file;if(f?.phase!=='offered')return;
  if(f.long){
@@ -569,7 +611,7 @@ $('acceptFile').onclick=async()=>{
   try{
    const dest=await window.showSaveFilePicker({suggestedName:f.name});
    if(f!==c.file||c!==current)return;
-   if(!nameValid(dest.name)||dest.name.split('.').at(-1).toLowerCase()!==f.name.split('.').at(-1).toLowerCase())throw Error();
+   if(!nameValid(dest.name)||fileExtension(dest.name)!==fileExtension(f.name))throw Error();
    const writer=await dest.createWritable();
    if(f!==c.file||c!==current){await writer.abort();return}
    f.writer=writer;f.check=new StreamDigest(f.name);
@@ -578,11 +620,15 @@ $('acceptFile').onclick=async()=>{
  f.phase='receiving';c.control={kind:'accept',id:f.id};
  statusFile(c,'Receiving…');c.wake?.();
 };
+function download(f,blob){
+ const link=document.createElement('a');link.download=f.name;
+ const url=URL.createObjectURL(blob);link.href=url;link.click();
+ const cleanup=f.cleanup;f.cleanup=null;
+ setTimeout(()=>{URL.revokeObjectURL(url);cleanup?.()},60000);
+}
 $('saveFile').onclick=()=>{
  const f=current?.file;if(f?.phase!=='ready')return;
- const link=document.createElement('a');link.download=f.name;
- const url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'}));
- link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ download(f,new Blob([f.bytes],{type:'application/octet-stream'}));
  clearFile(current,'Download requested. Check your browser downloads.');
 };
 async function exchangeRequest(c){
@@ -616,22 +662,25 @@ async function receiveExchange(c,t){
  const p=t.parcel,f=c.file;if(!p)return;
  assert(Number.isSafeInteger(p.id)&&p.id>0);
  if(p.kind==='stream_offer'){
-  if(!c.large||f||c.control||!Number.isSafeInteger(p.length)||!nameValid(p.name)||!(/^[a-f0-9]{64}$/.test(p.sha256))||
+  if(!c.large||f||c.reading||c.control||typeof p.sha256!=='string'||typeof p.clipboard!=='boolean'||!Number.isSafeInteger(p.length)||!nameValid(p.name)||!(/^[a-f0-9]{64}$/.test(p.sha256))||
     (p.clipboard?(p.name!=='clipboard.txt'||p.length<=4096||p.length>maxText):(p.length<=smallFile||p.length>maxFile))){
     if(f?.phase==='offering')clearFile(c,'Simultaneous offers. Please retry.');
     if(!c.control)c.control={kind:'cancel',id:p.id};return;
   }
-  c.file={...p,long:true,done:0,phase:p.clipboard?'receiving':'offered'};
+  c.file={id:p.id,name:p.name,length:p.length,sha256:p.sha256,clipboard:p.clipboard,long:true,done:0,phase:p.clipboard?'receiving':'offered'};
   if(p.clipboard){c.file.bytes=new Uint8Array(p.length);c.control={kind:'accept',id:p.id};statusFile(c,'Receiving text…')}
+  else if(c.personal){c.file.phase='preparing';statusFile(c,'Preparing download…');void autoDownload(c,c.file)}
   else{statusFile(c,'Choose a destination to accept this file.');notifyExchange(c,'Incoming file. Open Files & clipboard.')}
   return;
  }
  if(p.kind==='offer'){
-  if(f||c.control||!nameValid(p.name)||p.length<1||p.length>smallFile){
+  if(f||c.reading||c.control||typeof p.sha256!=='string'||!nameValid(p.name)||!Number.isSafeInteger(p.length)||!(/^[a-f0-9]{64}$/.test(p.sha256))||p.length<1||p.length>smallFile){
    if(f?.phase==='offering')clearFile(c,'Simultaneous offers. Please retry.');
    if(!c.control)c.control={kind:'cancel',id:p.id};return;
   }
-  c.file={...p,done:0,phase:'offered'};statusFile(c,'Incoming file. Accept only if you expect this file.');
+  c.file={id:p.id,name:p.name,length:p.length,sha256:p.sha256,done:0,phase:'offered'};
+  if(c.personal){c.file.bytes=new Uint8Array(p.length);c.file.phase='receiving';c.control={kind:'accept',id:p.id};statusFile(c,'Receiving…');return}
+  statusFile(c,'Incoming file. Accept only if you expect this file.');
   notifyExchange(c,'Incoming file. Open Files & clipboard to review.');return;
  }
  if(!f||p.id!==f.id)return;
@@ -656,9 +705,14 @@ async function receiveExchange(c,t){
     const digest=f.check.finish();f.check=null;
     if(digest!==f.sha256)throw Error();
     await f.writer.close();f.writer=null;
+    if(f.handle){
+     const blob=await f.handle.getFile();
+     if(c!==current||f!==c.file)return;
+     download(f,blob);
+    }
    }
    if(c!==current||f!==c.file)return;
-   c.control={kind:'received',id:f.id};clearFile(c,f.clipboard?'Text verified.':'File verified and saved.');return;
+   c.control={kind:'received',id:f.id};clearFile(c,f.clipboard?'Text verified.':f.handle?'Verified. Check your browser downloads.':'File verified and saved.');return;
   }catch{return failFile(c,f,'Write or verification failed. Check free space and try again.')}
  }
  if(p.kind==='chunk'&&!f.long&&f.phase==='receiving'&&f.done===p.offset){
@@ -668,23 +722,26 @@ async function receiveExchange(c,t){
    if(f.done<f.length)return;
    const digest=await hashBytes(f.bytes);if(c!==current||f!==c.file)return;
    if(digest===f.sha256&&contentValid(f.name,f.bytes)){
-    f.phase='ready';c.control={kind:'received',id:f.id};statusFile(c,'Checksum verified. Save a local copy.');return;
+    f.phase='ready';c.control={kind:'received',id:f.id};statusFile(c,'Checksum verified. Save a local copy.');if(c.personal)$('saveFile').click();return;
    }
   }
  }
  c.control={kind:'cancel',id:f.id};clearFile(c,'File failed validation. No copy was saved.');
 }
 function reviewPaste(c,text){
+ clipVersion++;
  if(!clipValid(text)){c.largePaste=null;$('clipOut').value='';$('clipState').textContent='Use plain text up to 20 MB.';return}
  c.largePaste=text.length>8192?text:null;
  $('clipOut').value=c.largePaste?text.slice(0,1024)+'…':text;
  $('clipState').textContent=c.largePaste?'Preview · Send includes all '+sizeLabel(new TextEncoder().encode(text).length)+'. Editing replaces this text.':'Review the text before sending.';
 }
-$('clipOut').oninput=()=>{if(current?.largePaste){current.largePaste=null;$('clipState').textContent='Sending only the edited text.'}};
+let clipVersion=0;
+$('clipOut').oninput=()=>{clipVersion++;if(current?.largePaste){current.largePaste=null;$('clipState').textContent='Sending only the edited text.'}};
 $('clipOut').onpaste=e=>{const text=e.clipboardData?.getData('text/plain');if(current&&text?.length>8192){e.preventDefault();reviewPaste(current,text)}};
 $('clipRead').onclick=async()=>{
- const c=current,epoch=c?.epoch;
- try{const text=await navigator.clipboard.readText();if(c===current&&epoch===c.epoch&&!c.hidden){
+ const c=current,epoch=c?.epoch,version=++clipVersion;
+ if(!c?.exchange||c.hidden)return;
+ try{const text=await navigator.clipboard.readText();if(c===current&&epoch===c.epoch&&!c.hidden&&c.exchange&&version===clipVersion){
   reviewPaste(c,text);
  }}catch{if(c===current)$('clipState').textContent='Paste manually into the text box.'}
 };
@@ -694,7 +751,7 @@ $('clipSend').onclick=async()=>{
  if(!clipValid(t)){$('clipState').textContent='Use nonempty plain text up to 20 MB.';return}
  const bytes=new TextEncoder().encode(t);
  if(bytes.length>4096){
-  if(!c.large){$('clipState').textContent='Upgrade the host to M67 for text above 4 KiB.';return}
+  if(!c.large){$('clipState').textContent='Update the host for text above 4 KiB.';return}
   if(c.file||c.control||c.reading){$('clipState').textContent='Finish the current transfer first.';return}
   const token=c.reading={};let sha256;
   try{sha256=await hashBytes(bytes)}catch{c.reading=null;return}
@@ -703,13 +760,13 @@ $('clipSend').onclick=async()=>{
   const meta={id:crypto.getRandomValues(new Uint32Array(1))[0]||1,name:'clipboard.txt',length:bytes.length,sha256,clipboard:true};
   c.file={...meta,long:true,bytes,phase:'offering',done:0};c.control={kind:'stream_offer',...meta};statusFile(c,'Sending text…');
  }else c.outClip=t;
- c.largePaste=null;$('clipOut').value='';$('clipState').textContent='Text queued.';c.wake?.();
+ clipVersion++;c.largePaste=null;$('clipOut').value='';$('clipState').textContent='Text queued.';c.wake?.();
 };
 $('clipCopy').onclick=async()=>{
  const c=current,text=c?.receivedText??$('clipIn').value;
  if(!text||!c?.exchange)return;
  try{await navigator.clipboard.writeText(text);if(c===current)$('clipState').textContent='Copied to your clipboard.'}
- catch{if(c===current){$('clipIn').value=text;$('clipIn').select();$('clipState').textContent='Use Ctrl+C or Copy to copy the selected text.'}}
+ catch{if(c===current&&!c.hidden&&c.exchange&&c.receivedText===text){$('clipIn').value=text;$('clipIn').select();$('clipState').textContent='Use Ctrl+C or Copy to copy the selected text.'}}
 };
 $('clipClear').onclick=()=>{if(current)current.receivedText=null;$('clipIn').value='';$('clipResult').hidden=true};
 
@@ -863,7 +920,7 @@ async function stream(c){
   }
   if(c.actions.length)await apply(c);
   requireActive(c);if(c.hidden)continue;
-  const floor=(c.lastPull||0)+32-clock();
+  const floor=(c.lastPull||0)+28-clock();
   if(floor>0)await wait(floor);
   requireActive(c);if(c.hidden)continue;
   const gen=c.gen,before=clock(),out=c.pending.shift()??null;c.lastPull=before;
@@ -878,16 +935,53 @@ async function stream(c){
   if(elapsedTooLong(before)){blank(c,'Checking connection','Waiting for a current picture.');continue}
   await draw(c,r.screen,gen);requireActive(c);
   const elapsed=clock()-before;timing(c,elapsed);
-  const target=(c.control||c.outClip||['sending','receiving','confirming'].includes(c.file?.phase))?34:c.paused?750:c.save?460:c.idle>=30?350:c.idle>=10?180:c.pointer?68:100;
+  const target=(c.control||c.outClip||['sending','receiving','confirming'].includes(c.file?.phase))?28:c.paused?750:c.save?460:c.idle>=30?350:c.idle>=10?180:c.pointer?68:100;
   await sleepUntilInput(c,c.actions.length?Math.max(1,(c.sendAfter||0)-clock()):Math.max(12,target-elapsed));
  }
 }
-document.onvisibilitychange=()=>{if(document.hidden)hidePicture()};
+const teamDesk=!!document.querySelector('.backTeam');
+let deskLogin='',checkEpoch=0,checking=false,departing=false;
+function coverDesk(){
+ document.documentElement.classList.add('deskLocked');
+ document.body.inert=true;
+ if(current)hidePicture();
+}
+function leaveDesk(){
+ if(departing)return;
+ departing=true;checkEpoch++;refreshSeq++;coverDesk();
+ if(current)end(current,'Session ended.',true);
+ desk=null;choice=null;document.body.replaceChildren();
+ location.replace('/');
+}
+async function verifyDesk(){
+ if(departing||checking||document.hidden)return;
+ const epoch=++checkEpoch;
+ checking=true;
+ try{
+  const response=await fetch('/team/identity',{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Aegis-Team':'1'},signal:AbortSignal.timeout(4500)});
+  const live=response.ok?await response.json():null;
+  if(epoch!==checkEpoch||document.hidden)return;
+  if(!live?.login||(deskLogin&&deskLogin!==live.login)){leaveDesk();return}
+  deskLogin=live.login;
+  document.body.inert=false;document.documentElement.classList.remove('deskLocked');
+ }catch{if(epoch===checkEpoch)leaveDesk()}
+ finally{if(epoch===checkEpoch)checking=false}
+}
+const sessionChannel=teamDesk&&typeof BroadcastChannel==='function'?new BroadcastChannel('aegis-team-session'):null;
+if(sessionChannel)sessionChannel.onmessage=leaveDesk;
+if(teamDesk){
+ setInterval(verifyDesk,6500);
+ if(document.hidden)coverDesk();
+}
+document.onvisibilitychange=()=>{
+ if(!teamDesk){if(document.hidden)hidePicture();return}
+ if(document.hidden){checkEpoch++;checking=false;coverDesk()}else verifyDesk()
+};
 document.onkeydown=e=>{
  if(e.key==='Escape'&&current?.live)hidePicture();
  if(e.key==='/'&&!current&&!activity&&!$('info').open&&document.activeElement!==$('query')){e.preventDefault();$('query').focus()}
 };
-window.addEventListener('pagehide',()=>{if(current)end(current,'Session ended.',true)});
+window.addEventListener('pagehide',()=>{if(teamDesk){checkEpoch++;coverDesk()}if(current)end(current,'Session ended.',true)});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 refresh();
 </script>

@@ -1,5 +1,5 @@
 //! Local-only file chooser. No incoming path ever reaches File::open.
-//! Only negotiated Web exchanges allow offers outside a native pause.
+//! Live handoffs require negotiated web or personal exchange.
 use super::{visual, Palette};
 use aegis_attended::{
     transfer::{valid_filename, Phase, FILE_LIMIT},
@@ -8,7 +8,7 @@ use aegis_attended::{
 use eframe::egui;
 use std::{
     fs,
-    io::{Read, Write},
+    io::Read,
     path::{Path, PathBuf},
     sync::mpsc,
 };
@@ -69,7 +69,7 @@ fn checked_name(path: &Path) -> Result<&str, &'static str> {
         .file_name()
         .and_then(|x| x.to_str())
         .filter(|x| valid_filename(x))
-        .ok_or("Use a simple name ending in .txt, .log, .pdf, .jpg, .jpeg or .png.")?;
+        .ok_or("Use a portable filename up to 180 UTF-8 bytes.")?;
     if restricted(path) {
         return Err("Use an ordinary local folder without links.");
     }
@@ -93,34 +93,6 @@ fn read_selected(path: &Path) -> Result<(String, Zeroizing<Vec<u8>>), &'static s
     }
     Ok((name.to_string(), data))
 }
-fn save_selected(path: &Path, name: &str, data: &[u8]) -> Task {
-    let chosen = checked_name(path)?;
-    if !valid_filename(name)
-        || !chosen
-            .to_ascii_lowercase()
-            .ends_with(&name[name.len() - 4..].to_ascii_lowercase())
-    {
-        return Err("Keep the original file type.");
-    }
-    let mut output = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(path)
-        .map_err(|_| {
-            "Choose a new name in a writable folder. Existing files are never replaced."
-        })?;
-    if output
-        .write_all(data)
-        .and_then(|_| output.sync_all())
-        .is_err()
-    {
-        drop(output);
-        let _ = fs::remove_file(path);
-        return Err("Writing failed. Check free space and retry.");
-    }
-    Ok(())
-}
-
 #[cfg(windows)]
 fn pick(save: Option<&str>) -> Result<Option<PathBuf>, &'static str> {
     file_dialog(save, false)
@@ -148,7 +120,7 @@ fn file_dialog(save: Option<&str>, invitation: bool) -> Result<Option<PathBuf>, 
     let filter: Vec<_> = if invitation {
         "AEGIS Hub invitation (*.aegis)\0*.aegis\0\0"
     } else {
-        "Supported files (*.txt, *.log, *.png, *.jpg, *.jpeg, *.pdf)\0*.txt;*.log;*.png;*.pdf;*.jpg;*.jpeg\0\0"
+        "All files (*.*)\0*.*\0\0"
     }
     .encode_utf16()
     .collect();
@@ -217,6 +189,14 @@ fn pick(_: Option<&str>) -> Result<Option<PathBuf>, &'static str> {
 }
 impl Files {
     fn begin(&mut self, wire: &Conversation, save: Option<(u64, String)>) {
+        self.start_file(wire, save, None);
+    }
+    fn start_file(
+        &mut self,
+        wire: &Conversation,
+        save: Option<(u64, String)>,
+        dropped: Option<PathBuf>,
+    ) {
         let Some(generation) = wire.files().generation() else {
             return;
         };
@@ -231,13 +211,17 @@ impl Files {
             .name("aegis-file-dialog".into())
             .spawn(move || {
                 let action = || -> Task {
-                    let Some(path) = pick(save.as_ref().map(|p| p.1.as_str()))? else {
+                    let Some(path) = (if dropped.is_some() {
+                        dropped.clone()
+                    } else {
+                        pick(save.as_ref().map(|p| p.1.as_str()))?
+                    }) else {
                         return Ok(());
                     };
                     if !wire.supports_tools() || wire.files().generation() != Some(generation) {
                         return Err("That pause ended. No action taken.");
                     }
-                    if let Some((id, name)) = save {
+                    if let Some((id, _)) = save {
                         if wire.exchange()
                             && wire.files().status().progress.is_some_and(|p| {
                                 p.id == id && p.phase == Phase::Offered && p.length > FILE_LIMIT
@@ -246,11 +230,8 @@ impl Files {
                             checked_name(&path)?;
                             return wire.files().accept_to(id, &path);
                         }
-                        let data = wire
-                            .files()
-                            .verified(id)
-                            .ok_or("This file is no longer available.")?;
-                        save_selected(&path, &name, &data)?;
+                        checked_name(&path)?;
+                        wire.files().save_verified(id, &path)?;
                         wire.files().saved(id);
                     } else {
                         let chosen = checked_name(&path)?;
@@ -310,6 +291,22 @@ impl Files {
             self.selected = true;
         }
         let status = wire.files().status();
+        if status.open && ui.input(|i| !i.raw.dropped_files.is_empty()) {
+            self.selected = true;
+            let dropped = ui.input(|i| i.raw.dropped_files.clone());
+            if status.progress.is_some() || self.worker.is_some() {
+                self.problem = Some("Finish the current transfer first.");
+            } else if let [file] = dropped.as_slice() {
+                let path = file.path().to_owned();
+                if path.is_absolute() {
+                    self.start_file(wire, None, Some(path))
+                } else {
+                    self.problem = Some("Drop a local file from disk.")
+                }
+            } else {
+                self.problem = Some("Drop one local file at a time.")
+            }
+        }
         if let Some(file) = status.progress {
             if self.seen != Some(file.id) {
                 self.seen = Some(file.id);
@@ -372,7 +369,7 @@ impl Files {
                             if visual::action(ui,p,"Accept and choose destination…",enabled).clicked(){self.begin(wire,Some((id,f.name.clone())))}
                         } else if visual::action(ui,p,"Accept into memory",enabled).clicked(){wire.files().accept(id);}
                     }
-                    Phase::Offering=>{ui.label("Waiting for the other person to accept…");}
+                    Phase::Offering=>{ui.label("Waiting for the receiver…");}
                     Phase::Receiving|Phase::Sending=>{
                         ui.label(if f.phase==Phase::Sending{"Sending…"}else{"Receiving…"});
                         ui.add(egui::ProgressBar::new(f.done as f32/f.length as f32).show_percentage());
@@ -387,10 +384,10 @@ impl Files {
                 if ui.add_enabled(enabled,egui::Button::new(match f.phase{Phase::Offered=>"Decline",Phase::Ready=>"Discard",_=>"Cancel transfer"})).clicked(){wire.files().discard(id);self.problem=None}
             }else{
                 if let Some(notice)=state.notice{ui.strong(notice);ui.add_space(6.);}
-                ui.label(if wire.exchange(){"TXT, LOG, PDF, JPEG or PNG up to 5 GB. Choose a destination for large files."}else{"UTF-8 text, logs, PDF, JPEG or PNG up to 16 MiB. Remove private data first."});
+                ui.label(if wire.exchange(){"All file types up to 5 GB. Only open files from people you trust."}else{"All file types up to 16 MiB. Remove private data first."});
                 ui.add_space(6.);
-                if visual::action(ui,p,"Choose a file to offer…",enabled).clicked(){self.begin(wire,None)}
-                ui.small("Only the name, size and checksum are offered. The other person must accept before any contents are sent.");
+                if visual::action(ui,p,"Choose a file or drop one here…",enabled).clicked(){self.begin(wire,None)}
+                ui.small("One-time sessions ask before each transfer. Personal sessions deliver files automatically. Files never open automatically.");
             }
             if wire.exchange(){
                 use zeroize::Zeroize;
@@ -436,17 +433,16 @@ impl Files {
 mod tests {
     use super::*;
     #[test]
-    fn no_replace_or_extension_change_and_bounded_read() {
+    fn portable_names_and_bounded_read() {
         let dir = std::env::temp_dir().join(format!("aegis-file-{}", aegis_hub::model::fresh_id()));
         fs::create_dir(&dir).unwrap();
         let a = dir.join("note.txt");
-        assert!(save_selected(&a, "report.png", b"test").is_err());
-        save_selected(&a, "original.txt", b"abc").unwrap();
-        assert!(save_selected(&a, "other.txt", b"changed").is_err());
+        fs::write(&a, b"abc").unwrap();
         assert_eq!(read_selected(&a).unwrap().1.as_slice(), b"abc");
         fs::write(&a, vec![0; FILE_LIMIT + 1]).unwrap();
         assert!(read_selected(&a).is_err());
-        assert!(checked_name(&dir.join("setup.exe")).is_err());
+        assert!(checked_name(&dir.join("setup.exe")).is_ok());
+        assert!(checked_name(&dir.join("CON.exe")).is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 }

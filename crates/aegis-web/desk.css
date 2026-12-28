@@ -208,3 +208,6 @@ body.dark #details .art{background:linear-gradient(115deg,#18284a,#193859)}
 #exchange .row{gap:8px;flex-wrap:wrap}#exchange #drop{overflow-wrap:normal}
 #exchange .secondary{color:#e8f2ff;background:#253e5b;border-color:#547094}#exchange .secondary:hover{background:#395672}#exchange .row button:focus-visible{outline-color:#85e6d7}
 #exchange #fileName{font-size:14px}
+
+.deskLocked body,.deskLocked dialog,.deskLocked ::backdrop{visibility:hidden!important}
+.deskLocked:before{content:'Checking your sign-in…';display:grid;place-items:center;position:fixed;inset:0;background:#101f37;color:#fff;font:500 15px system-ui}

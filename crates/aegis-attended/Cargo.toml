@@ -27,3 +27,8 @@ sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 # Windows capture/input live only in the separately enabled, user-attended executable.
+
+windows-sys = {version="0.61", features=["Win32_Storage_FileSystem"]}
+
+[target.'cfg(target_os="linux")'.dependencies]
+rustix = {version="1",features=["fs"]}

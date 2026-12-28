@@ -113,6 +113,43 @@ impl Drop for Worker {
     }
 }
 
+// WTS readiness supplements the per-frame desktop guard. The Hub worker
+// keeps checking while the UI is hidden or Windows stops sending repaints.
+fn console_ready() -> bool {
+    use aegis_host_engine::{windows::ConsoleGuard, DesktopGuard};
+    use windows_sys::Win32::System::RemoteDesktop::*;
+    if !ConsoleGuard.normal_interactive_desktop() {
+        return false;
+    }
+    let mut buffer = std::ptr::null_mut();
+    let mut len = 0;
+    // SAFETY: use the local current session, verify the returned size and
+    // discriminator, then release the WTS-owned buffer on every success.
+    unsafe {
+        if WTSQuerySessionInformationW(
+            WTS_CURRENT_SERVER_HANDLE,
+            WTS_CURRENT_SESSION,
+            WTSSessionInfoEx,
+            &mut buffer,
+            &mut len,
+        ) == 0
+            || buffer.is_null()
+        {
+            return false;
+        }
+        let ok = if (len as usize) >= std::mem::size_of::<WTSINFOEXW>() {
+            let info = buffer.cast::<WTSINFOEXW>().read_unaligned();
+            info.Level == 1
+                && info.Data.WTSInfoExLevel1.SessionState == WTSActive
+                && info.Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_UNLOCK as i32
+        } else {
+            false
+        };
+        WTSFreeMemory(buffer.cast());
+        ok
+    }
+}
+
 async fn run_worker(
     path: PathBuf,
     commands: Receiver<Command>,
@@ -158,6 +195,7 @@ async fn run_worker(
     let mut password_input = false;
     let mut rule: Option<AccessRule> = None;
     let mut announced = false;
+    let mut withdrawn = false;
     let mut poll_at = tokio::time::Instant::now();
     let mut pulse = tokio::time::Instant::now();
     loop {
@@ -282,6 +320,15 @@ async fn run_worker(
                         continue;
                     }
                     let id = request.id.clone();
+                    if approved && !console_ready() {
+                        let _ = client.decide(&id, false, false, "").await;
+                        let _ = client.offline().await;
+                        let _ = output.send(Event::Finished(
+                            "PC locked or desktop unavailable. Unlock Windows before reconnecting."
+                                .into(),
+                        ));
+                        continue;
+                    }
                     let result = client.decide(&id, approved, control, &key).await;
                     if let Ok(ref reply) = result {
                         if !request.accepts_refresh(reply)
@@ -440,6 +487,19 @@ async fn run_worker(
             }
             if role == "host" {
                 if sharing {
+                    if !console_ready() {
+                        if let Some((_, task)) = active.take() {
+                            task.abort();
+                        }
+                        current = None;
+                        announced = false;
+                        if !withdrawn {
+                            withdrawn = client.offline().await.is_ok();
+                            let _=output.send(Event::Finished("Waiting for an unlocked Windows console. New connections are paused.".into()));
+                        }
+                        continue;
+                    }
+                    withdrawn = false;
                     let heartbeat = match rule.as_ref() {
                         Some(policy) => client.managed_heartbeat(policy).await,
                         None if interactive || password_input => {
@@ -918,7 +978,7 @@ impl Console {
             }
             d.query.clear();
             d.selected.clear();
-            d.ready_only = false;
+            d.availability = 0;
         }
         d.user.clone_from(&identity.alias);
         d.tenant.clone_from(&identity.tenant);
@@ -1099,7 +1159,8 @@ impl Console {
         else {
             return;
         };
-        let allowed = same_scope(share.consent, request.requested_control);
+        let allowed = same_scope(share.consent, request.requested_control)
+            && PinnedScreen(share.display).check().is_ok();
         if allowed {
             if !share.stop.bind_personal_session(
                 &request.id,

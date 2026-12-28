@@ -59,7 +59,7 @@ def check(tmp):
     print("PASS penalty committed before the response, forced stop left an intact ledger")
     time.sleep(2.1)
     with h.serving(root, h.url):
-        assert h.req("/team/directory", cookie=cookie)[0] == 401
+        assert h.req("/team/directory", cookie=cookie)[0] == 429
         code, left = login(peer)
         assert code == 429 and 0 < left < 600 and abs(left - (end - time.time())) <= 2
         for path in ("/team/bind", "/team/manage", "/web/api/sessions", "/v1/sessions"):
@@ -67,7 +67,7 @@ def check(tmp):
             assert status == 429 and 0 < delay <= left
         assert login(other)[0] == 204
         assert bans() == saved
-        print("PASS restart revoked prior session, retained IP deadline and admitted separate loopback peer", left)
+        print("PASS restart blocked prior session, retained IP deadline and admitted separate loopback peer", left)
     time.sleep(1.1)
     with h.serving(root, h.url):
         status, remaining = login(peer)

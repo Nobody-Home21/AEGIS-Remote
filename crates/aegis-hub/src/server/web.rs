@@ -134,48 +134,135 @@ async fn desk(Extension(web): Extension<Arc<Web>>) -> Response {
         .insert(header::CONTENT_SECURITY_POLICY, value);
     res
 }
+#[derive(Default, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct DeskPage {
+    query: String,
+    filter: String,
+    page: usize,
+    limit: usize,
+    cursor: String,
+}
 async fn directory(
+    method: Method,
+    headers: HeaderMap,
+    login: Option<Extension<team_api::DeskLogin>>,
+    Extension(web): Extension<Arc<Web>>,
     State(h): State<Arc<Hub>>,
     Extension(p): Extension<Enrollment>,
+    body: Bytes,
 ) -> ApiResult<Json<Value>> {
+    use sha2::{Digest, Sha256};
+    let req: DeskPage = if method == Method::POST {
+        strict_request_body(&headers, &body)?
+    } else {
+        Default::default()
+    };
+    if req.query.len() > 320
+        || req.filter.len() > 10
+        || !matches!(req.filter.as_str(), "" | "all" | "online" | "offline")
+        || req.page > 10000
+        || req.limit > 50
+        || req.cursor.len() > 64
+    {
+        return Err(ApiError(StatusCode::BAD_REQUEST, "invalid directory page"));
+    }
+    let limit = if req.limit == 0 { 50 } else { req.limit };
+    let search = req.query.trim().to_ascii_lowercase();
+    let digits = search.replace([' ', '-'], "");
+    let number = !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+    if web.team && login.is_none() {
+        return Err(ApiError::unavailable());
+    }
     let state = h.ledger.snapshot().map_err(|_| ApiError::unavailable())?;
-    let presence = h.presence.lock().await;
+    let presence = h.presence.lock().await.clone();
     let now = Utc::now();
     let busy = state.busy_hosts(now);
-    let mut devices = Vec::new();
-    for e in state
-        .registry
-        .values()
-        .filter(|e| e.role == "host" && e.tenant == p.tenant && !e.disabled)
-    {
+    let grants = state
+        .team
+        .federation
+        .as_ref()
+        .map(|f| f.grants(&p.fingerprint));
+    let visible = |id: &str| grants.as_ref().is_none_or(|g| g.contains(id));
+    let mut aliases = HashMap::new();
+    let mut rows = vec![];
+    for e in state.registry.values().filter(|e| {
+        e.role == "host" && e.tenant == p.tenant && !e.disabled && visible(&e.support_id)
+    }) {
+        aliases.insert(e.support_id.as_str(), e.alias.as_str());
+        if !search.is_empty()
+            && !(number && e.support_id.contains(&digits))
+            && ((number && digits.len() == 16) || !e.alias.to_ascii_lowercase().contains(&search))
+        {
+            continue;
+        }
         let live = presence.get(&e.fingerprint).filter(|v| {
             v.until > now
                 && v.rule
                     .as_ref()
                     .is_none_or(|r| r.technician_key == p.fingerprint)
         });
-        let grant = live.and_then(|v| v.rule.as_ref());
+        if (req.filter == "online" && live.is_none()) || (req.filter == "offline" && live.is_some())
+        {
+            continue;
+        }
         let occupied = !state.team.is_empty() && busy.contains(e.fingerprint.as_str());
+        let rank = if !occupied && live.is_some_and(|v| v.web) {
+            0u8
+        } else if live.is_some() {
+            1
+        } else {
+            2
+        };
+        rows.push((rank, e, live, occupied));
+    }
+    rows.sort_unstable_by(|x, y| {
+        (x.0, &x.1.alias, &x.1.support_id).cmp(&(y.0, &y.1.alias, &y.1.support_id))
+    });
+    let mut stamp = Sha256::new();
+    stamp.update(p.fingerprint.as_bytes());
+    stamp.update(
+        serde_json::to_vec(&(&search, &req.filter, limit)).map_err(|_| ApiError::unavailable())?,
+    );
+    for (rank, e, _, _) in &rows {
+        stamp.update([*rank]);
+        stamp.update(e.support_id.as_bytes());
+    }
+    let cursor = hex::encode(stamp.finalize());
+    let reset = !req.cursor.is_empty() && cursor != req.cursor;
+    let matches = rows.len();
+    let page = if reset {
+        0
+    } else {
+        req.page.min(matches.saturating_sub(1) / limit)
+    };
+    let mut devices = vec![];
+    for (_, e, live, occupied) in rows.into_iter().skip(page * limit).take(limit) {
+        let grant = live.and_then(|v| v.rule.as_ref());
         devices.push(json!({"access_id":grant.map(|r|r.access_id.as_str()).unwrap_or(""),"unattended_pointer":grant.is_some_and(|r|r.pointer),"alias":e.alias,"support_id":e.support_id,"online":live.is_some(),"busy":occupied,"personal":live.is_some_and(|p|p.personal),"personal_control":live.is_some_and(|p|p.password_control),"one_time":live.is_some_and(|p|p.personal&&p.by_id),"web":!occupied && live.is_some_and(|v|v.web)}));
     }
-    drop(presence);
+
     let mut history: Vec<_> = state
         .sessions
         .values()
-        .filter(|s| s.web_client && can_see(s, &p))
+        .filter(|s| s.web_client && can_see(s, &p) && visible(&s.support_id))
         .collect();
     history.sort_unstable_by_key(|s| std::cmp::Reverse(s.created_at));
-    let recent:Vec<_>=history.into_iter().take(40).map(|s|json!({"unattended":!s.access_id.is_empty(),"support_id":s.support_id,"created_at":s.created_at,"pointer":s.requested_control,"phase":if s.phase.active()&&!s.open_at(now){SessionPhase::Expired}else{s.phase.clone()},"id":s.id})).collect();
+    let recent:Vec<_>=history.into_iter().take(40).map(|s|json!({"alias":aliases.get(s.support_id.as_str()),"closeable":login.as_ref().is_none_or(|l|l.owned.contains(&s.id)),"unattended":!s.access_id.is_empty(),"support_id":s.support_id,"created_at":s.created_at,"pointer":s.requested_control,"phase":if s.phase.active()&&!s.open_at(now){SessionPhase::Expired}else{s.phase.clone()},"id":s.id})).collect();
     Ok(Json(
-        json!({"devices":devices,"recent":recent,"alias":p.alias,"tenant":p.tenant,"fingerprint":p.fingerprint}),
+        json!({"stats":{"cursor":cursor,"page":page,"matches":matches,"total":aliases.len(),"reset":reset},"login":login.map(|l|l.0.context),"devices":devices,"recent":recent,"alias":p.alias,"tenant":p.tenant,"fingerprint":p.fingerprint}),
     ))
 }
 async fn request(
+    team: Option<Extension<Arc<team_api::Team>>>,
     State(h): State<Arc<Hub>>,
     Extension(peer): Extension<ClientFingerprint>,
     headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<(StatusCode, Json<Session>)> {
+    if let Some(Extension(team)) = team {
+        return team_api::create(team, peer, headers, body).await;
+    }
     create_scoped_session(h, peer, headers, body, true).await
 }
 fn scoped(h: &Hub, p: &Enrollment, id: &str) -> ApiResult<Session> {
@@ -345,7 +432,7 @@ pub(super) fn router(h: Arc<Hub>, web: Arc<Web>) -> Router {
                 ([(header::CONTENT_TYPE, "application/wasm")], w.wasm.clone())
             }),
         )
-        .route("/web/api/desk", get(directory))
+        .route("/web/api/desk", get(directory).post(directory))
         .route("/web/api/sessions", post(request))
         .route("/web/api/sessions/{id}", get(status).delete(end))
         .route("/web/api/sessions/{id}/ticket", post(ticket))

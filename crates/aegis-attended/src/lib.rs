@@ -1031,8 +1031,8 @@ fn serve_one_with_private_scope<C: CaptureBackend, I: InputBackend, G: DesktopGu
             matches!(command, Command::Refresh { .. } | Command::ViewFrame),
         )?;
         result.requests = result.requests.saturating_add(1);
-        let can_exchange = web
-            .is_some_and(|scope| scope.starts_with("web:") || scope.starts_with("personal:web:"))
+        let can_exchange = (stop.is_personal()
+            || web.is_some_and(|scope| scope.starts_with("web:")))
             && pings >= 3
             && grant_policy.is_none();
         if web.is_some() && matches!(&command, Command::Text { .. } | Command::ViewFrame) {
@@ -1084,6 +1084,17 @@ fn serve_one_with_private_scope<C: CaptureBackend, I: InputBackend, G: DesktopGu
                 stop.live
                     .chat
                     .receive_tools(tools, at_start % 2 == 1, Some(at_start))?;
+                // Only the locally bound, proof-verified session controls auto-receipt.
+                // Never infer permission from a remote parcel, a cached password or an account login.
+                if can_exchange
+                    && stop.is_personal()
+                    && stop.is_authenticated()
+                    && stop.live.chat.exchange()
+                    && at_start == stop.revision()
+                    && at_start.is_multiple_of(2)
+                {
+                    stop.live.chat.files().accept_personal_offer();
+                }
                 if at_start != revision {
                     host.clear_baseline();
                     revision = at_start;
@@ -1367,6 +1378,7 @@ pub struct AttendedClient {
     last_frame: u64,
     next_input: u64,
     live: Conversation,
+    personal: bool,
     need_full: bool,
 }
 impl AttendedClient {
@@ -1432,6 +1444,11 @@ impl AttendedClient {
         let transcript = handshake_binding(&hello, &server).map_err(wrap)?;
         send_pairing_proof(&mut stream, &mut keys, &options.pairing_secret, &transcript)?;
         options.pairing_secret.zeroize();
+        // Derived from our validated, pinned options. A peer cannot request
+        // automatic delivery by setting a capability bit in a reply.
+        let personal = signed.is_none()
+            && (options.context.technician == PERSONAL_HELPER
+                || options.context.technician.starts_with("personal:full:"));
         if let Some(grant) = signed {
             let signed_grant_json = serde_json::to_string(&grant).map_err(wrap)?;
             send_command(
@@ -1455,6 +1472,7 @@ impl AttendedClient {
             last_frame: 0,
             next_input: 1,
             live: Conversation::default(),
+            personal,
             need_full: true,
         })
     }
@@ -1840,6 +1858,88 @@ mod tests {
         }
         let uses = count.load(Ordering::SeqCst);
         (served, client_result, uses)
+    }
+    #[test]
+    #[ignore = "run in a temporary profile with AEGIS_TEST_PROFILE and HOME set to that directory"]
+    fn native_personal_exchange() {
+        let root = std::path::PathBuf::from(std::env::var_os("AEGIS_TEST_PROFILE").unwrap());
+        assert!(root.is_absolute() && root.is_dir() && !root.join("Downloads").exists());
+        assert_eq!(
+            std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap(),
+            root.as_os_str()
+        );
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let identity = SigningKey::random(&mut OsRng);
+        let pin = identity
+            .verifying_key()
+            .to_encoded_point(false)
+            .as_bytes()
+            .to_vec();
+        let secret = new_pairing_secret();
+        let stop = StopSignal::default();
+        assert!(stop.bind_personal());
+        let desktop = stop.conversation();
+        let permit = LocalHostPermit {
+            tenant: PERSONAL_TENANT.into(),
+            device: PERSONAL_DEVICE.into(),
+            technician: PERSONAL_HELPER.into(),
+            pairing_secret: secret.clone(),
+            consent: Consent::ViewAndControl,
+            expires: Instant::now() + Duration::from_secs(120),
+        };
+        let host = thread::spawn(move || {
+            serve_one_with_stop(
+                &listener,
+                &identity,
+                permit,
+                SyntheticCapture,
+                NoInput,
+                SyntheticDesktop,
+                stop,
+            )
+        });
+        let context = Context {
+            tenant: PERSONAL_TENANT.into(),
+            endpoint: PERSONAL_DEVICE.into(),
+            technician: PERSONAL_HELPER.into(),
+            grant_id: personal_route(&pin),
+        };
+        let mut client = AttendedClient::connect(ClientOptions {
+            address,
+            context,
+            host_identity_sec1: pin,
+            pairing_secret: secret,
+        })
+        .unwrap();
+        assert!(client.negotiate_updates().unwrap());
+        let helper = client.conversation();
+        for _ in 0..3 {
+            client.refresh().unwrap();
+        }
+        let inbox = root.join("Downloads").join("AEGIS Inbox");
+        for (peer, name) in [(&desktop, "native.zip"), (&helper, "README")] {
+            assert!(peer.exchange());
+            let files = peer.files();
+            let bytes = vec![0xfe; 128_333];
+            files
+                .offer(
+                    files.generation().unwrap(),
+                    name.into(),
+                    zeroize::Zeroizing::new(bytes.clone()),
+                )
+                .unwrap();
+            for _ in 0..10 {
+                client.refresh().unwrap();
+                if files.status().progress.is_none() && !files.in_flight() {
+                    break;
+                }
+            }
+            assert_eq!(std::fs::read(inbox.join(name)).unwrap(), bytes);
+            assert!(!files.in_flight());
+        }
+        client.disconnect().unwrap();
+        host.join().unwrap().unwrap();
     }
     #[test]
     fn long_personal_authorizations_always_fit_the_wire_countdown() {
@@ -2397,5 +2497,19 @@ mod m57_managed_inner_tag_tests {
             "m57:view:1234567890123456:bad",
             "view"
         ));
+    }
+}
+
+// Reuse the loopback-only exchange fixture with the test build's existing
+// loopback personal scope. No additional bind permissions enter an application.
+#[cfg(test)]
+mod personal_browser_fixture {
+    use crate as aegis_attended;
+    include!("../examples/exchange_fixture.rs");
+    #[test]
+    #[ignore = "started by tools/tests/m67_exchange.py in an isolated temporary profile"]
+    fn paired_transfer() {
+        assert!(std::env::var_os("AEGIS_TEST_PERSONAL").is_some());
+        main();
     }
 }

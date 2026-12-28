@@ -132,6 +132,46 @@ pub(super) fn rotate(path: &Path, s: &mut State) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn window(
+    path: &Path,
+    state: &State,
+    after: &str,
+    mut visit: impl FnMut(&AuditEvent) -> bool,
+) -> Result<bool> {
+    let mut started = after.is_empty();
+    let mut page = |events: &[AuditEvent]| {
+        for e in events.iter().rev() {
+            if !started {
+                started = e.hash == after;
+                continue;
+            }
+            if !visit(e) {
+                return true;
+            }
+        }
+        false
+    };
+    if page(&state.audit) {
+        return Ok(true);
+    }
+    let mut next = state.history.clone();
+    let mut seen = std::collections::HashSet::new();
+    while let Some(key) = next {
+        ensure!(seen.insert(key.clone()), "audit cycle");
+        let bytes = private_read(&name(path, &key)?, MAX_STATE_BYTES)?;
+        ensure!(
+            hex::encode(Sha256::digest(&bytes)) == key,
+            "archive digest mismatch"
+        );
+        let seg: Segment = strict_json(&bytes)?;
+        State::validate_events(&seg.audit, seg.previous.as_deref())?;
+        if page(&seg.audit) {
+            return Ok(true);
+        }
+        next = seg.previous;
+    }
+    Ok(started)
+}
 #[cfg(test)]
 mod tests {
     use super::*;

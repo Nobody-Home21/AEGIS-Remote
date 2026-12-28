@@ -140,28 +140,28 @@ fn palette(dark: bool) -> Palette {
     if dark {
         Palette {
             background: C::from_rgb(11, 20, 40),
-            surface: C::from_rgb(20, 34, 59),
+            surface: C::from_rgb(16, 32, 57),
             elevated: C::from_rgb(27, 40, 61),
             border: C::from_rgb(52, 70, 91),
             ink: C::from_rgb(242, 247, 255),
             muted: C::from_rgb(175, 192, 211),
             accent: C::from_rgb(99, 225, 205),
             brand: C::from_rgb(37, 84, 185),
-            accent_surface: C::from_rgb(25, 68, 88),
+            accent_surface: C::from_rgb(34, 73, 121),
             positive: C::from_rgb(97, 222, 174),
             caution: C::from_rgb(255, 203, 125),
         }
     } else {
         Palette {
-            background: C::from_rgb(243, 246, 252),
+            background: C::from_rgb(245, 248, 253),
             surface: C::WHITE,
             elevated: C::from_rgb(248, 251, 254),
             border: C::from_rgb(215, 224, 236),
             ink: C::from_rgb(20, 35, 64),
             muted: C::from_rgb(80, 98, 126),
             accent: C::from_rgb(32, 79, 182),
-            brand: C::from_rgb(34, 82, 186),
-            accent_surface: C::from_rgb(229, 238, 255),
+            brand: C::from_rgb(20, 86, 209),
+            accent_surface: C::from_rgb(235, 243, 255),
             positive: C::from_rgb(12, 111, 86),
             caution: C::from_rgb(145, 87, 16),
         }
@@ -841,7 +841,7 @@ impl AegisApp {
             ui.label(visual::heading(ui, self.shell_title(), 20.).color(p.ink));
             if wide {
                 ui.label(
-                    egui::RichText::new("M67   ·   Preview")
+                    egui::RichText::new("M71   ·   Preview")
                         .size(12.0)
                         .color(p.muted),
                 );
@@ -943,7 +943,7 @@ impl AegisApp {
             if wide {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new("AEGIS   /   3.6.0   ·   M67")
+                        egui::RichText::new("AEGIS   /   3.6.0   ·   M71")
                             .size(12.)
                             .color(p.muted),
                     );
@@ -952,17 +952,48 @@ impl AegisApp {
         });
     }
     fn sidebar(&mut self, ui: &mut egui::Ui) {
-        let p = palette(self.settings.dark_theme);
+        let p = palette(true);
+        ui.visuals_mut().override_text_color = Some(p.ink);
+        ui.visuals_mut().hyperlink_color = p.accent;
         egui::Frame::new()
             .fill(p.surface)
             .inner_margin(egui::Margin::symmetric(12, 18))
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                eyebrow(ui, p, "WORKSPACE");
+                if !self.directory.tenant.is_empty() {
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgb(29, 49, 77))
+                        .corner_radius(9)
+                        .inner_margin(11)
+                        .show(ui, |ui| {
+                            ui.set_min_width(ui.available_width());
+                            eyebrow(ui, p, "WORKSPACE");
+                            ui.add(
+                                egui::Label::new(
+                                    visual::heading(ui, &self.directory.tenant, 15.).color(p.ink),
+                                )
+                                .truncate(),
+                            )
+                            .on_hover_text(&self.directory.tenant);
+                            if !self.directory.user.is_empty() {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&self.directory.user)
+                                            .size(12.)
+                                            .color(p.muted),
+                                    )
+                                    .truncate(),
+                                );
+                            }
+                        });
+                    ui.add_space(8.);
+                } else {
+                    eyebrow(ui, p, "WORKSPACE");
+                }
                 ui.add_space(5.0);
                 for (view, name, icon) in [
                     (View::Remote, "Remote control", Symbol::Connect),
-                    (View::Devices, "Computers & contacts", Symbol::Screen),
+                    (View::Devices, "Computers", Symbol::Screen),
                     (View::Favorites, "Favorites", Symbol::Favorite),
                     (View::Activity, "Recent checks", Symbol::Clock),
                     (View::Status, "Diagnostics", Symbol::Pulse),
@@ -981,7 +1012,7 @@ impl AegisApp {
                 ui.add_space(12.0);
                 ui.separator();
                 ui.add_space(9.0);
-                eyebrow(ui, p, "DEVICE COLLECTIONS");
+                eyebrow(ui, p, "SAVED GROUPS");
                 let mut counts = std::collections::BTreeMap::<&str, usize>::new();
                 for d in &self.devices.0 {
                     *counts.entry(&d.group).or_default() += 1;
@@ -1458,6 +1489,26 @@ impl AegisApp {
         });
     }
 
+    #[cfg(windows)]
+    fn windows_sign_in(&mut self) {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+        let mut path = [0u16; 1024];
+        // SAFETY: the buffer is writable for exactly the given number of UTF-16 units.
+        let n = unsafe { GetSystemDirectoryW(path.as_mut_ptr(), path.len() as u32) } as usize;
+        let opened = n > 0 && n < path.len() && {
+            let dir = std::path::PathBuf::from(std::ffi::OsString::from_wide(&path[..n]));
+            // Launch the native prompt only. Never supply a destination, a
+            // support ID, stored secrets, policy changes or connection files.
+            dir.is_absolute()
+                && std::process::Command::new(dir.join("mstsc.exe"))
+                    .current_dir(dir)
+                    .arg("/prompt")
+                    .spawn()
+                    .is_ok()
+        };
+        self.message=if opened{"Windows Remote Desktop opened separately. Enter the approved PC name and use your Windows account."}else{"Windows Remote Desktop is unavailable. Contact your administrator."}.into();
+    }
     fn remote_home(&mut self, ui: &mut egui::Ui) {
         #[cfg(windows)]
         if self.edition == Edition::Desktop {
@@ -1494,6 +1545,11 @@ impl AegisApp {
                 self.show_settings = true;
                 self.settings_section = SettingsSection::Advanced;
                 self.settings_draft = None;
+            }
+            #[cfg(windows)]
+            if self.edition==Edition::Desktop && ui.link("Windows sign-in via RDP")
+                .on_hover_text("Opens Microsoft Remote Desktop separately. Requires an authorized Windows account and existing RDP access.").clicked(){
+                self.windows_sign_in();
             }
             if ui.link("Account").clicked() {
                 self.show_settings = true;
@@ -2281,7 +2337,7 @@ impl AegisApp {
                         ui.label(self.session_summary());
                         ui.end_row();
                         ui.label("Secure desktop");
-                        ui.label("Not implemented");
+                        ui.label("Windows sign-in required locally");
                         ui.end_row();
                     });
             });
@@ -2792,7 +2848,11 @@ impl AegisApp {
                                     ui.checkbox(&mut draft.tray_on_logon, "Start status tray at Windows sign-in");
                                     ui.checkbox(&mut draft.show_tray_icon, "Show tray icon even when Full is closed");
                                     if show_desktop_logon {
-                                        ui.checkbox(&mut draft.desktop_on_logon, "Open Full client at Windows sign-in");
+                                        if draft.desktop_on_logon {
+                                            ui.checkbox(&mut draft.desktop_on_logon, "Open Full at sign-in (existing user startup entry)");
+                                        } else {
+                                            ui.add_enabled(draft.tray_on_logon && draft.show_tray_icon,egui::Checkbox::new(&mut draft.open_with_tray,"Open Full with the tray at sign-in"));
+                                        }
                                     }
                                     ui.add_space(12.0);
                                     ui.label(egui::RichText::new("Startup is not unattended remote access.")
@@ -2996,7 +3056,9 @@ impl AegisApp {
     /// QuickSupport session. A live service-health response must never be
     /// mistaken for authenticated unattended access.
     fn host_navigation(&mut self, ui: &mut egui::Ui) {
-        let p = palette(self.settings.dark_theme);
+        let p = palette(true);
+        ui.visuals_mut().override_text_color = Some(p.ink);
+        ui.visuals_mut().hyperlink_color = p.accent;
         egui::Frame::new()
             .fill(p.surface)
             .inner_margin(egui::Margin::symmetric(12, 18))
@@ -3072,7 +3134,7 @@ impl AegisApp {
         // No tokens, passwords, session secrets, saved-device addresses or
         // screen content may be copied by a Host diagnostic operation.
         format!(
-            "AEGIS Host Engineering M67\nComputer: {}\nLocal display label: {}\nSite label: {}\nService: {}\nService version: {}\nLoopback health: 127.0.0.1:{}\nHub identity: {}\nUnattended access: {}\nAttended access enabled: {}\n",
+            "AEGIS Host Engineering M71\nComputer: {}\nLocal display label: {}\nSite label: {}\nService: {}\nService version: {}\nLoopback health: 127.0.0.1:{}\nHub identity: {}\nUnattended access: {}\nAttended access enabled: {}\n",
             Self::host_computer_name(), self.host_name(), self.host_profile.site_label,
             status, version, aegis_common::HEALTH_PORT, self.hub_status(), if self.unattended_enabled(){"ENABLED FOR CURRENT DESKTOP"}else{"DISABLED"}, self.settings.allow_attended_lan
         )
@@ -3121,7 +3183,7 @@ impl AegisApp {
         );
         ui.label(
             egui::RichText::new(
-                "Manage incoming access on this PC. Close to the tray or use Stop sharing to end access.",
+                "Closing this window keeps sharing active in the tray. Choose Stop sharing to end access.",
             )
             .color(p.muted),
         );
@@ -3454,7 +3516,8 @@ impl AegisApp {
                                     ui.checkbox(&mut settings_draft.dark_theme, "Use dark appearance");
                                     ui.checkbox(&mut settings_draft.tray_on_logon, "Run status tray at Windows sign-in");
                                     ui.checkbox(&mut settings_draft.show_tray_icon, "Show tray icon even when Host is closed");
-                                    ui.colored_label(p.caution, "Automatic service startup is owned by the Windows installer, not this checkbox.");
+                                    ui.add_enabled(settings_draft.tray_on_logon && settings_draft.show_tray_icon,egui::Checkbox::new(&mut settings_draft.open_with_tray,"Open Host with the tray at sign-in"));
+                                    ui.colored_label(p.caution,"The diagnostics service starts separately when Windows boots.");
                                     if ui.add_enabled(settings_ok,
                                         egui::Button::new("Save local preferences").fill(p.accent_surface)).clicked() {
                                         save_preferences = true;
@@ -3839,7 +3902,7 @@ impl AegisApp {
                 .exact_size(62.)
                 .frame(
                     egui::Frame::new()
-                        .fill(egui::Color32::from_rgb(16, 37, 73))
+                        .fill(egui::Color32::from_rgb(16, 32, 57))
                         .inner_margin(egui::Margin::symmetric(16, 10)),
                 )
                 .resizable(false)
@@ -3971,7 +4034,7 @@ impl AegisApp {
             if show_sidebar {
                 egui::Panel::left("aegis_workspace_navigation")
                     .exact_size(214.0)
-                    .frame(egui::Frame::new().fill(p.surface))
+                    .frame(egui::Frame::new().fill(palette(true).surface))
                     .show(ui, |ui| {
                         egui::ScrollArea::vertical()
                             .id_salt("aegis_navigation_scroll")
@@ -4071,7 +4134,7 @@ impl AegisApp {
             if host_navigation_sidebar {
                 egui::Panel::left("aegis_host_navigation")
                     .exact_size(225.0)
-                    .frame(egui::Frame::new().fill(p.surface))
+                    .frame(egui::Frame::new().fill(palette(true).surface))
                     .show(ui, |ui| self.host_navigation(ui));
             }
             egui::CentralPanel::default()

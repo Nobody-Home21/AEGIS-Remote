@@ -22,6 +22,9 @@ experimental-managed-relay = []
 attended-assist = []
 
 [dependencies]
+ipnet = "2"
+subtle = "2"
+jsonwebtoken = "9"
 aws-lc-rs = {version="1.20.0",default-features=false,features=["aws-lc-sys"]}
 aegis-lan = { path = "../aegis-lan" }
 anyhow = "1"

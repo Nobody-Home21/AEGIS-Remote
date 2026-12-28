@@ -1,6 +1,6 @@
 # AEGIS M67 • One-shot Hub and team accounts
 
-**December 22, 2026 · Engineering evaluation only**
+**December 26, 2026 · Engineering evaluation only**
 
 Use the Linux **native** kit for the server and the Windows **native** kit for the PCs. This is a separate installation from the Assist server, the old certificate Hub and the presence-only managed service. Keep existing deployments and their data intact. Use a new service address or a separate port. No TeamViewer account or other vendor service is involved.
 
@@ -15,7 +15,7 @@ sha256sum --strict --quiet -c SHA256SUMS.txt
 sudo ./setup.sh
 ```
 
-**Existing M62 through M66 account server** — Read section 5 before installing and run `sudo ./setup.sh --upgrade` from the new kit. Rerunning setup with no options keeps the installed version.
+**Existing M62 through M67 account server** — Read section 5 before installing and run `sudo ./setup.sh --upgrade` from the new kit. Rerunning setup with no options keeps the installed version.
 
 The installer asks for the DNS name, one server TLS option, the tenant ID, initial administrator username and a hidden password. Default HTTPS is TCP 443. Use `sudo ./setup.sh --port 8443` if 443 is in use, and include the port in the client address. Permit only the required test networks. The installer leaves firewall, DNS and trust settings alone.
 
@@ -76,18 +76,19 @@ If the old server cannot be reached or the saved profile is damaged, stop sharin
 
 In Full or the web desk, enter a permanent 16-digit partner ID on the same Hub. Matching devices in your directory retain their ordinary permissions. For another company's PC the Hub can forward a one-time request when that PC accepts invitations. Verify the requester’s company and name before approving. A free-form name, partial ID, personal password or managed key cannot be used to look up an external computer. The Hub limits external requests to three per destination and six per technician in five minutes. Additional request budgets and single-host reservations still apply.
 
-Upgrade both the Hub and clients to M67 for the current web desk, input and file controls. The WebAssembly assets and Hub must come from the same distribution. Keep the original service folder, ledger, history files, HTTPS material and configuration together in a protected backup. An older Hub cannot read a ledger that contains the new external-session field. Restore matching software and data for a rollback.
+Upgrade both the Hub and clients to M67 R1 for the current web desk, input and file controls. The WebAssembly assets and Hub must come from the same distribution. Keep the original service folder, ledger, history files, HTTPS material and configuration together in a protected backup. An older Hub cannot read a ledger that contains the new external-session field. Restore matching software and data for a rollback.
 
 ### Security panel and request protection
 
-On the account server, open **Security** to check the active policy for your connection. The request filter is built into `serve-team`. It rejects unexpected methods and method overrides, ambiguous critical headers, absolute request URLs, queries, encoded or ambiguous paths, oversized declared bodies and unsupported encodings. It limits paths to 256 bytes and headers to 64 entries. Route-specific body and authorization checks remain in effect. This is an application-specific WAF. There is no perimeter traffic scrubbing or managed rule feed.
+On the account server, the designated operator can open **Computers → Manage countries** to manage the Hub-wide country rule. Open **Security** to check the active policy for your connection. The request filter is built into `serve-team`. It rejects unexpected methods and method overrides, ambiguous critical headers, absolute request URLs, queries, encoded or ambiguous paths, oversized declared bodies and unsupported encodings. It limits paths to 256 bytes and headers to 64 entries. Route-specific body and authorization checks remain in effect. This is an application-specific WAF. There is no perimeter traffic scrubbing or managed rule feed.
 
 | Scope | Consequence |
 | --- | --- |
 | Same technician and computer | Three new session records within 30 seconds. Additional starts are throttled. Retrying the same committed request does not create another record. |
 | Account sign-in | Eight attempts per account key per minute, with a separate address limit. |
 | Protected requests from one IP within a rolling 60 seconds | Five failed or malformed requests, a sixteenth session request or three repeated throttles trigger a fixed ten-minute block. |
-| During the block | Sign-in, computer linking, management changes and new web and native connections return HTTP 429 with `Retry-After` in seconds. The console displays the remaining time rounded up to minutes. Further attempts do not restart the clock. Logout, heartbeats and session teardown remain available. |
+| Portal requests | More than 160 requests in a fixed ten-second window triggers a ten-minute IP block. Routine desktop heartbeats are outside this burst counter. Repeated invalid routes and unsupported methods also count toward the failure limit. |
+| During the block | The sign-in page, static assets, directory, device requests and new sessions return HTTP 429 with `Retry-After`. Refresh the block page to see remaining minutes and seconds. Retrying never extends the deadline. Logout, device unlink, session termination and local health probes remain available. Existing upgraded streams stay connected. |
 
 The server identifies the TLS socket peer. It ignores forwarding headers. Use direct TLS in the pilot. A proxy or shared NAT can put many users behind a single limit. The IP table holds up to 16,384 peers in one running process. A full table with no expired entries temporarily refuses new peers. The Hub commits active blocks to the private account ledger before it returns the penalty. Restarting resets only the short attempt counters. Expiry uses the original UTC deadline, including offline time. Retries never extend it. Keep system time synchronized and protect backups containing IP addresses. The Hub prunes expired blocks. An invalid ledger or implausible future deadline stops startup. Correct the clock or recover a consistent ledger before retrying. Separate invitation, account and local personal-password rules still apply. This protection does not extend to separate Assist or certificate listeners.
 

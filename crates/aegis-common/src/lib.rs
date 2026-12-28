@@ -30,6 +30,9 @@ pub struct UserSettings {
     pub tray_on_logon: bool,
     pub show_tray_icon: bool,
     pub desktop_on_logon: bool,
+    // Existing profiles without this field retain their previous startup choice.
+    #[serde(default)]
+    pub open_with_tray: bool,
     pub dark_theme: bool,
     pub deployment_mode: DeploymentMode,
     /// Foreground invitation only. Capture still requires a verified viewer.
@@ -49,6 +52,7 @@ impl Default for UserSettings {
             tray_on_logon: true,
             show_tray_icon: true,
             desktop_on_logon: false,
+            open_with_tray: true,
             dark_theme: false,
             deployment_mode: DeploymentMode::SelfHosted,
             allow_attended_lan: true,
@@ -61,6 +65,40 @@ impl Default for UserSettings {
             lan_ip_fallback: true,
         }
     }
+}
+
+impl UserSettings {
+    pub fn launch_at_sign_in(&self, logon: bool, running: bool) -> bool {
+        logon
+            && !running
+            && self.tray_on_logon
+            && self.show_tray_icon
+            && self.open_with_tray
+            && !self.desktop_on_logon
+    }
+}
+
+#[test]
+fn startup_is_once_per_logon_and_respects_previous_choices() {
+    let s = UserSettings::default();
+    assert!(s.launch_at_sign_in(true, false));
+    assert!(!s.launch_at_sign_in(true, true));
+    assert!(!s.launch_at_sign_in(false, false));
+    for field in [
+        "open_with_tray",
+        "tray_on_logon",
+        "show_tray_icon",
+        "desktop_on_logon",
+    ] {
+        let mut v = serde_json::to_value(&s).unwrap();
+        v[field] = serde_json::json!(field == "desktop_on_logon");
+        assert!(!serde_json::from_value::<UserSettings>(v)
+            .unwrap()
+            .launch_at_sign_in(true, false));
+    }
+    let old: UserSettings =
+        serde_json::from_str(r#"{"tray_on_logon":true,"desktop_on_logon":false}"#).unwrap();
+    assert!(!old.launch_at_sign_in(true, false));
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

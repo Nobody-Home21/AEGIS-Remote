@@ -54,7 +54,7 @@ def test_style_is_derived_from_selected_theme_not_os_default():
 def test_light_and_dark_theme_are_both_explicit_palettes():
     assert 'fn palette(dark: bool)' in UI
     assert 'C::from_rgb(11, 20, 40)' in UI
-    assert 'C::from_rgb(243, 246, 252)' in UI
+    assert 'C::from_rgb(245, 248, 253)' in UI
 
 
 def test_all_three_editions_share_the_fixed_theme_renderer():

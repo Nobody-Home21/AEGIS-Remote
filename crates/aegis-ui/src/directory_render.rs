@@ -134,6 +134,7 @@ fn desktop_directory_layout() {
                     }
                 }
                 if let Some(dir) = std::env::var_os("AEGIS_UI_PREVIEW") {
+                    std::fs::create_dir_all(&dir).expect("create layout capture directory");
                     let mut image = image::RgbImage::new(w, h);
                     for p in prim {
                         let egui::epaint::Primitive::Mesh(m) = p.primitive else {
@@ -275,12 +276,36 @@ fn toolbar_opens_directory_and_switches_between_contacts_and_hub() {
     click(&mut app, 350., 378.);
     assert_eq!(app.directory.selected, "7320185042061371");
     click(&mut app, 355., 202.);
+    for (key, id) in [
+        (egui::Key::ArrowUp, "7320185042061370"),
+        (egui::Key::ArrowDown, "7320185042061371"),
+    ] {
+        for pressed in [true, false] {
+            paint(
+                &mut app,
+                vec![Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed,
+                    repeat: false,
+                    modifiers: Modifiers::default(),
+                }],
+            );
+        }
+        assert_eq!(app.directory.selected, id);
+        assert!(!app.has_live_session());
+    }
     paint(&mut app, vec![Event::Text("OFFLINE".to_owned())]);
     assert_eq!(app.directory.selected, "7320185042061372");
-    click(&mut app, 415., 247.);
-    assert!(app.directory.ready_only && app.directory.selected.is_empty());
+    click(&mut app, 400., 247.);
+    assert_eq!(app.directory.availability, 2);
+    click(&mut app, 472., 247.);
+    assert_eq!(app.directory.availability, 3);
+    assert_eq!(app.directory.selected, "7320185042061372");
+    click(&mut app, 335., 247.);
+    assert!(app.directory.availability == 1 && app.directory.selected.is_empty());
     click(&mut app, 440., 98.);
-    assert!(!app.directory.ready_only && app.directory.query.is_empty());
+    assert!(app.directory.availability == 0 && app.directory.query.is_empty());
     click(&mut app, 578., 98.);
     assert!(app.directory.saved);
     click(&mut app, 443., 98.);

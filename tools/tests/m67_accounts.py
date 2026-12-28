@@ -21,7 +21,7 @@ def fresh(root):
  env=dict(os.environ,SSL_CERT_FILE=str(ca))
  host=root/"Hub/aegis-hub";link=root/"Hub/aegis-link";conf=root/"server.json"
  cmd(kit/"setup.sh","--lab",root,"--port",str(port),"--check-only","--tenant","North","--admin","owner","--password-stdin",secret=adminpwd)
-def req(path,payload=None,cookie=None,profile=None,side="host",method=None):
+def req(path,payload=None,cookie=None,profile=None,side="host",method=None,timing=None):
  h={"Content-Type":"application/json"}
  if cookie:h['Cookie']=cookie
  if profile:
@@ -33,6 +33,7 @@ def req(path,payload=None,cookie=None,profile=None,side="host",method=None):
  c=http.client.HTTPSConnection("127.0.0.1",port,context=ssl.create_default_context(cafile=str(ca)),timeout=12)
  c.request(method or ('POST' if payload is not None else 'GET'),path,body=json.dumps(payload) if payload is not None else None,headers=h)
  r=c.getresponse();raw=r.read();c.close()
+ if timing is not None:timing.append(float(r.getheader("server-timing").split("dur=")[1].split(",")[0]))
  token=r.getheader("Set-Cookie","").split(";")[0]
  return r.status,(json.loads(raw) if raw and r.status<300 and raw[:1] in (b'{',b'[') else {}),token
 def login(tenant=""):

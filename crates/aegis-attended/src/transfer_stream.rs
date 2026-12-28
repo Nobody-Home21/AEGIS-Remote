@@ -22,6 +22,44 @@ impl Drop for Output {
         let _ = fs::remove_file(&self.part);
     }
 }
+#[cfg(target_os = "linux")]
+fn available(folder: &Path) -> Option<u64> {
+    let stat = rustix::fs::statvfs(folder).ok()?;
+    stat.f_bavail.checked_mul(stat.f_frsize)
+}
+#[cfg(windows)]
+fn available(folder: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    let wide: Vec<_> = folder
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut free = 0;
+    // SAFETY: the wide buffer is terminated and free is a valid out-parameter.
+    let ok = unsafe {
+        windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(free)
+}
+fn enough(path: &Path, n: usize) -> bool {
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        path.parent()
+            .and_then(available)
+            .is_some_and(|bytes| bytes >= (n as u64).saturating_add(256 * 1024 * 1024))
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = (path, n);
+        true
+    }
+}
 impl Output {
     fn begin(destination: &Path) -> Result<Self, &'static str> {
         if destination.try_exists().unwrap_or(true) {
@@ -55,7 +93,9 @@ impl Output {
         })
     }
     fn write(&mut self, info: &Progress, b: &[u8]) -> bool {
-        if !self.format.push(&info.name, b)
+        if (info.done / (32 * 1024 * 1024) != (info.done + b.len()) / (32 * 1024 * 1024)
+            && !enough(&self.destination, info.length.saturating_sub(info.done)))
+            || !self.format.push(&info.name, b)
             || !self.file.as_mut().is_some_and(|f| f.write_all(b).is_ok())
         {
             return false;
@@ -71,6 +111,15 @@ impl Output {
         if !self.file.take().is_some_and(|f| f.sync_all().is_ok()) {
             return false;
         }
+        // Preserve Windows attachment provenance on NTFS before publishing.
+        #[cfg(windows)]
+        {
+            let mut zone = self.part.as_os_str().to_owned();
+            zone.push(":Zone.Identifier");
+            if fs::write(zone, b"[ZoneTransfer]\r\nZoneId=3\r\n").is_err() {
+                return false;
+            }
+        }
         // Atomic no-clobber publish. The final path never contains partial data.
         fs::hard_link(&self.part, &self.destination).is_ok()
     }
@@ -83,7 +132,140 @@ pub(super) enum Flow {
     Destination(Box<Output>),
 }
 
+fn checked_dir(dir: &Path) -> bool {
+    let Ok(m) = fs::symlink_metadata(dir) else {
+        return false;
+    };
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if m.file_attributes() & 0x400 != 0 {
+            return false;
+        }
+    }
+    m.is_dir() && !m.is_symlink()
+}
+
+fn inbox_file(home: &Path, name: &str) -> Option<Output> {
+    if !valid_filename(name) || !home.is_absolute() || !home.ancestors().all(checked_dir) {
+        return None;
+    }
+    #[cfg(windows)]
+    if !matches!(home.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)))
+    {
+        return None;
+    }
+    let mut path = home.to_owned();
+    for segment in ["Downloads", "AEGIS Inbox"] {
+        path.push(segment);
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        #[cfg(not(unix))]
+        let _ = &mut builder;
+        if let Err(e) = builder.create(&path) {
+            if e.kind() != std::io::ErrorKind::AlreadyExists {
+                return None;
+            }
+        }
+        if !checked_dir(&path) {
+            return None;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let m = fs::symlink_metadata(&path).ok()?;
+            if m.uid() != fs::metadata(home).ok()?.uid() || m.mode() & 0o022 != 0 {
+                return None;
+            }
+        }
+    }
+    for index in 0..100 {
+        let candidate = if index == 0 {
+            path.join(name)
+        } else {
+            path.join(format!("{}-{name}", index + 1))
+        };
+        if fs::symlink_metadata(&candidate).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        {
+            return Output::begin(&candidate).ok();
+        }
+    }
+    None
+}
 impl Transfers {
+    pub fn save_verified(&self, id: u64, destination: &Path) -> Result<(), &'static str> {
+        let slot = self.0.lock().map_err(|_| "Transfer unavailable.")?;
+        let item = slot
+            .item
+            .as_ref()
+            .filter(|item| {
+                item.info.id == id
+                    && item.info.phase == Phase::Ready
+                    && item.bytes.len() == item.info.length
+                    && matches!(item.flow, Flow::Memory)
+            })
+            .ok_or("File is no longer ready.")?;
+        let name = destination
+            .file_name()
+            .and_then(|v| v.to_str())
+            .filter(|v| valid_filename(v))
+            .ok_or("Choose a portable file name.")?;
+        let suffix = |n: &str| {
+            Path::new(n)
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(str::to_ascii_lowercase)
+        };
+        if !destination.is_absolute() || suffix(name) != suffix(&item.info.name) {
+            return Err("Keep the original file type.");
+        }
+        if !enough(destination, item.info.length) {
+            return Err("Keep at least 256 MiB free after saving.");
+        }
+        let mut output = Output::begin(destination)?;
+        let mut progress = item.info.clone();
+        progress.done = 0;
+        if !output.write(&progress, &item.bytes) {
+            return Err("Save failed. Check disk space and use a local NTFS folder on Windows.");
+        }
+        Ok(())
+    }
+    pub(crate) fn accept_personal_offer(&self) {
+        self.receive_inbox(|| {
+            std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
+        });
+    }
+    fn receive_inbox(&self, root: impl FnOnce() -> Option<PathBuf>) {
+        let Ok(mut s) = self.0.lock() else { return };
+        if !s.open || s.sealed || s.control.is_some() {
+            return;
+        }
+        let Some(item) = s.item.as_mut().filter(|f| {
+            f.info.phase == Phase::Offered && matches!(f.flow, Flow::Memory | Flow::AwaitPath)
+        }) else {
+            return;
+        };
+        let Some(file) = root()
+            .and_then(|home| inbox_file(&home, &item.info.name))
+            .filter(|out| enough(&out.destination, item.info.length))
+        else {
+            s.clear(
+                "Personal delivery stopped. Check the local Downloads / AEGIS Inbox folder.",
+                true,
+            );
+            return;
+        };
+        let id = item.info.id;
+        item.flow = Flow::Destination(Box::new(file));
+        item.info.phase = Phase::Receiving;
+        s.personal_receipt = true;
+        s.control = Some(Parcel::Accept { id });
+    }
+
     pub fn offer_file(
         &self,
         generation: u64,
@@ -199,15 +381,20 @@ impl Transfers {
             .file_name()
             .and_then(|n| n.to_str())
             .ok_or("Invalid destination.")?;
+        let suffix = |name: &str| {
+            Path::new(name)
+                .extension()
+                .and_then(|x| x.to_str())
+                .map(str::to_ascii_lowercase)
+        };
         if !path.is_absolute()
             || !valid_filename(chosen)
-            || !chosen
-                .rsplit('.')
-                .next()
-                .unwrap_or_default()
-                .eq_ignore_ascii_case(item.info.name.rsplit('.').next().unwrap_or_default())
+            || suffix(chosen) != suffix(&item.info.name)
         {
             return Err("Choose a local file of the same type.");
+        }
+        if !enough(path, item.info.length) {
+            return Err("Keep at least 256 MiB free after saving.");
         }
         item.flow = Flow::Destination(Box::new(Output::begin(path)?));
         item.info.phase = Phase::Receiving;
@@ -238,6 +425,9 @@ impl Slot {
             if self.control.is_none() {
                 self.control = Some(Parcel::Cancel { id });
             }
+            return;
+        }
+        if !clipboard && !self.reserve(id, length) {
             return;
         }
         let (phase, flow) = if clipboard {
@@ -304,11 +494,15 @@ impl Slot {
         if info.phase != Phase::Receiving
             || info.done as u64 != offset
             || bytes.len()
-                != (info.length - info.done).min(if self.fast {
-                    aegis_wire::stream::FAST_BLOCK_BYTES
-                } else {
-                    BLOCK_BYTES
-                })
+                != (info.length - info.done).min(
+                    if self.personal_receipt && info.length <= FILE_LIMIT {
+                        CHUNK
+                    } else if self.fast {
+                        aegis_wire::stream::FAST_BLOCK_BYTES
+                    } else {
+                        BLOCK_BYTES
+                    },
+                )
         {
             self.clear("Invalid block sequence. Transfer discarded.", true);
             return;
@@ -340,7 +534,12 @@ impl Slot {
                 self.text = Some(Zeroizing::new(text.to_owned()));
                 self.clear("Text received. Review before copying.", false);
             } else {
-                self.clear("Verified and saved to your chosen folder.", false);
+                let message = if self.personal_receipt {
+                    "Received in Downloads / AEGIS Inbox. Scan before opening."
+                } else {
+                    "Verified and saved to your chosen folder."
+                };
+                self.clear(message, false);
             }
             self.control = Some(Parcel::Received { id });
         }
@@ -470,6 +669,69 @@ mod tests {
         assert!(!session.fast());
     }
 
+    #[test]
+    fn personal_delivery_is_private_verified_and_never_replaces() {
+        let home = directory();
+        let bytes = &[0, 255, 3, 4];
+        let name = "a.b.zip";
+        let dst = home.join("Downloads").join("AEGIS Inbox");
+        let t = Transfers::default();
+        t.set_open(true);
+        for i in 1..=3 {
+            t.ingest(Parcel::Offer {
+                id: i,
+                name: name.into(),
+                length: 4,
+                sha256: digest(bytes),
+            });
+            assert_eq!(t.status().progress.unwrap().phase, Phase::Offered);
+            assert!(t.0.lock().unwrap().next().is_none());
+            t.receive_inbox(|| Some(home.clone()));
+            assert!(matches!(t.0.lock().unwrap().next(),Some(Parcel::Accept{id}) if id==i));
+            let data = if i == 3 {
+                B64.encode([0, 0, 0, 0])
+            } else {
+                B64.encode(bytes)
+            };
+            t.ingest(Parcel::Chunk {
+                id: i,
+                offset: 0,
+                data,
+            });
+            let answer = t.0.lock().unwrap().next();
+            if i == 3 {
+                assert!(matches!(answer, Some(Parcel::Cancel { .. })))
+            } else {
+                assert!(matches!(answer, Some(Parcel::Received { .. })))
+            }
+        }
+        assert_eq!(fs::read(dst.join(name)).unwrap(), bytes);
+        assert_eq!(fs::read(dst.join("2-a.b.zip")).unwrap(), bytes);
+        assert_eq!(fs::read_dir(&dst).unwrap().count(), 2);
+        let large = inbound();
+        large.receive_inbox(|| Some(home.clone()));
+        assert!(matches!(
+            large.0.lock().unwrap().next(),
+            Some(Parcel::Accept { id: 45 })
+        ));
+        large.close();
+        assert_eq!(fs::read_dir(&dst).unwrap().count(), 2);
+        fs::remove_dir_all(home).unwrap();
+    }
+    #[cfg(unix)]
+    #[test]
+    fn linked_inbox_is_refused() {
+        let dir = directory();
+        std::os::unix::fs::symlink(&dir, dir.join("Downloads")).unwrap();
+        let t = inbound();
+        t.receive_inbox(|| Some(dir.clone()));
+        assert!(matches!(
+            t.0.lock().unwrap().next(),
+            Some(Parcel::Cancel { id: 45 })
+        ));
+        assert!(!dir.join("AEGIS Inbox").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
     /// Same synthetic PDF framing as tools/tests/m67_capacity.py. This standalone
     /// disk test needs a disposable local directory and at least 5 GB free.
     #[test]
@@ -516,5 +778,23 @@ mod tests {
         assert_eq!(fs::metadata(&dst).unwrap().len(), FILE_BYTES);
         fs::remove_file(dst).unwrap();
         fs::remove_dir(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+    #[test]
+    fn reserve_and_never_wrap() {
+        let mut slot = Slot::default();
+        assert!(slot.reserve(1, 5_000_000_000));
+        assert!(slot.reserve(2, 5_000_000_000));
+        assert!(!slot.reserve(3, 1));
+        assert!(!slot.reserve(4, u64::MAX));
+        let mut slot = Slot::default();
+        for id in 1..=256 {
+            assert!(slot.reserve(id, 1));
+        }
+        assert!(!slot.reserve(257, 1));
     }
 }

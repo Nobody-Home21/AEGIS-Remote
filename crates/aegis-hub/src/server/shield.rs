@@ -1,5 +1,5 @@
 //! Account Hub request firewall. Peer comes from the accepted socket, never a header.
-//! Protect new admissions only. Stop, logout, consent and existing streams stay usable.
+//! Check portal pages, assets, APIs and handshakes. Preserve shutdown paths and existing streams.
 use super::*;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -7,9 +7,12 @@ const MIN: Duration = Duration::from_secs(60);
 const BAN: Duration = Duration::from_secs(600);
 const FAILURES: usize = 5;
 const STARTS: usize = 15;
+const BURST: u16 = 160;
+const INTERVAL: Duration = Duration::from_secs(10);
 const CAP: usize = crate::model::MAX_PEERS;
 #[derive(Default)]
 struct Peer {
+    burst: Option<(Instant, u16)>,
     failures: VecDeque<Instant>,
     starts: VecDeque<Instant>,
     violations: VecDeque<Instant>,
@@ -39,6 +42,19 @@ impl Peer {
             return Some(secs);
         }
         self.last = Some(now);
+        // A request is counted once at admission, never again for its result.
+        if !failure && !violation {
+            let (since, count) = self.burst.get_or_insert((now, 0));
+            if now.saturating_duration_since(*since) >= INTERVAL {
+                *since = now;
+                *count = 0;
+            }
+            *count += 1;
+            if *count > BURST {
+                self.blocked = Some(now + BAN);
+                return Some(BAN.as_secs());
+            }
+        }
         for (q, b) in [
             (&mut self.starts, start),
             (&mut self.failures, failure),
@@ -61,6 +77,7 @@ impl Peer {
 }
 pub(super) struct Shield {
     pub(super) database: crate::geo::Database,
+    pub(super) edge_enabled: bool,
     // In-memory counters only. No IP or path is emitted in public diagnostics.
     blocked: AtomicU64,
     observed: AtomicU64,
@@ -102,6 +119,7 @@ impl Shield {
         }
         Ok(Self {
             database: Default::default(),
+            edge_enabled: false,
             blocked: Default::default(),
             observed: Default::default(),
             invalid: Default::default(),
@@ -120,7 +138,7 @@ impl Shield {
             .get_mut(&ip.to_canonical())
             .and_then(|p| p.retry(Instant::now()))
             .unwrap_or(0);
-        json!({"request_filter":true,"persistent_bans":true,"retry_after":retry,"ban_seconds":BAN.as_secs(),"window_seconds":MIN.as_secs(),"failure_limit":FAILURES,"start_limit":STARTS})
+        json!({"request_filter":true,"persistent_bans":true,"retry_after":retry,"ban_seconds":BAN.as_secs(),"window_seconds":MIN.as_secs(),"failure_limit":FAILURES,"start_limit":STARTS,"burst_limit":BURST,"burst_seconds":INTERVAL.as_secs()})
     }
     async fn check(
         &self,
@@ -188,6 +206,40 @@ fn limited(seconds: u64) -> Response {
     );
     r
 }
+fn denied(seconds: u64, page: bool) -> Response {
+    let mut r = limited(seconds);
+    if page {
+        let m = seconds.div_ceil(60);
+        let unit = if m == 1 { "minute" } else { "minutes" };
+        let body = format!(
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AEGIS · Access paused</title>
+<style>body{{font:16px/1.55 system-ui;background:#eef3f8;color:#132f48;margin:0;padding:12vh 5vw}}main{{margin:auto;background:white;border:1px solid #d2dfea;max-width:30rem;border-radius:18px;padding:clamp(22px,5vw,48px)}}strong{{color:#087166;letter-spacing:.08em;font-size:.8rem}}h1{{font-size:1.65rem;margin:.7rem 0}}p{{margin:.3rem 0 1rem}}small{{color:#47647b}}</style>
+<main><strong>AEGIS &nbsp; / &nbsp; NETWORK PROTECTION</strong><h1>Access temporarily blocked</h1><p>Too many requests from this address. Try again in {m} {unit}.</p><small>{seconds} seconds remaining. Refresh to check the time left.</small></main></html>"#
+        );
+        *r.body_mut() = Body::from(body);
+        let h = r.headers_mut();
+        h.remove(header::CONTENT_LENGTH);
+        h.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        );
+        h.insert("content-security-policy",HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"));
+    }
+    r.headers_mut()
+        .insert(header::CONNECTION, HeaderValue::from_static("close"));
+    r
+}
+pub(super) fn has_proxy_headers(h: &HeaderMap) -> bool {
+    [
+        "forwarded",
+        "x-real-ip",
+        "x-forwarded-for",
+        "cf-connecting-ip",
+        "true-client-ip",
+    ]
+    .iter()
+    .any(|name| h.contains_key(*name))
+}
 fn malformed(req: &Request<Body>) -> bool {
     let h = req.headers();
     let path = req.uri().path();
@@ -241,23 +293,36 @@ pub(super) async fn inspect(
     let path = req.uri().path();
     // This middleware covers the console, desktop APIs, static assets, and
     // websocket handshakes. Only shutdown operations and local probes are exempt.
-    let safety = (req.method() == "POST" && matches!(path, "/team/logout" | "/v1/team/unlink"))
-        || (req.method() == "DELETE"
-            && (path.starts_with("/web/api/sessions/") || path.starts_with("/v1/sessions/")))
-        || (ip.is_loopback()
-            && req.method() == "GET"
-            && matches!(path, "/healthz" | "/livez" | "/readyz"));
+    let matched = req
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .is_some();
+    let safety = matched
+        && ((req.method() == "POST" && matches!(path, "/team/logout" | "/v1/team/unlink"))
+            || (req.method() == "DELETE"
+                && (path.starts_with("/web/api/sessions/") || path.starts_with("/v1/sessions/")))
+            || (ip.is_loopback()
+                && req.method() == "GET"
+                && matches!(path, "/healthz" | "/livez" | "/readyz")));
     if !safety {
         let snapshot = state
             .ledger
             .snapshot()
             .map_err(|_| ApiError::unavailable())?;
         if let Some(p) = &snapshot.geo {
-            if !p.permitted(state.database.lookup(ip)) {
+            // An internal reverse proxy must not turn every external visitor into a LAN client.
+            // No value supplied by a client is trusted as the origin address.
+            let ambiguous = edge::ambiguous(state.edge_enabled, ip, req.headers());
+            if p.enforce && ambiguous {
+                state.blocked.fetch_add(1, Ordering::Relaxed);
+                return Ok(traffic::deny("ambiguous_proxy","Forwarded connection rejected by network policy. Connect directly or enforce geographic rules at the edge."));
+            }
+            if ambiguous || !p.permits_ip(ip, state.database.lookup(ip)) {
                 if p.enforce {
                     state.blocked.fetch_add(1, Ordering::Relaxed);
                     return Ok((
                         StatusCode::FORBIDDEN,
+                        Extension(traffic::Reason("geo_block")),
                         [
                             ("cache-control", "no-store"),
                             ("x-content-type-options", "nosniff"),
@@ -278,26 +343,48 @@ pub(super) async fn inspect(
     }
     let auth = matches!(
         path,
-        "/team/login" | "/team/bind" | "/team/manage" | "/team/geo"
+        "/team/login" | "/team/sso" | "/team/bind" | "/team/manage" | "/team/geo"
     );
     let start = matches!(path, "/web/api/sessions" | "/v1/sessions");
     let protected = auth || start;
-    if protected {
-        if let Some(s) = state.check(ip, start, false, false).await? {
-            return Ok(limited(s));
+    let page = req.method() == "GET" && matches!(path, "/" | "/web" | "/web/");
+    let probe = !safety
+        && (!matched || (!path.starts_with("/v1/") && !path.starts_with("/web/api/")))
+        && !matches!(path, "/favicon.ico" | "/robots.txt");
+    if !safety {
+        // A NAT may carry many agent heartbeats. Apply the burst budget to
+        // the portal and admissions, and enforce current bans on device APIs.
+        let wait = if matched && path.starts_with("/v1/") && !protected {
+            state
+                .peers
+                .lock()
+                .await
+                .get_mut(&ip)
+                .and_then(|p| p.retry(Instant::now()))
+        } else {
+            state.check(ip, start, false, false).await?
+        };
+        if let Some(s) = wait {
+            return Ok(denied(s, page));
         }
     }
     if malformed(&req) {
         state.invalid.fetch_add(1, Ordering::Relaxed);
-        let blocked = if protected {
+        let blocked = if !safety {
             state.check(ip, false, true, false).await?
         } else {
             None
         };
         if let Some(s) = blocked {
-            return Ok(limited(s));
+            return Ok(denied(s, page));
         }
         return Ok(StatusCode::BAD_REQUEST.into_response());
+    }
+    if !safety && traffic::crawler(&req) {
+        return Ok(traffic::deny(
+            "crawler",
+            "Automated crawling is restricted.",
+        ));
     }
     // Read a declared body within a bounded interval. A peer that completes
     // TLS and headers must not retain an admission slot by stalling a POST.
@@ -307,9 +394,9 @@ pub(super) async fn inspect(
         match tokio::time::timeout(Duration::from_secs(10), read).await {
             Ok(Ok(bytes)) => Request::from_parts(parts, Body::from(bytes)),
             failed => {
-                if protected {
+                if !safety {
                     if let Some(s) = state.check(ip, false, true, false).await? {
-                        return Ok(limited(s));
+                        return Ok(denied(s, page));
                     }
                 }
                 let code = if failed.is_err() {
@@ -324,6 +411,16 @@ pub(super) async fn inspect(
         req
     };
     let r = next.run(req).await;
+    if probe
+        && matches!(
+            r.status(),
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+        )
+    {
+        if let Some(s) = state.check(ip, false, true, false).await? {
+            return Ok(denied(s, page));
+        }
+    }
     if protected {
         let status = r.status();
         let limit = status == StatusCode::TOO_MANY_REQUESTS;
@@ -350,6 +447,20 @@ pub(super) async fn inspect(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn burst_tracks_admissions_once_and_expires() {
+        let mut p = Peer::default();
+        let t = Instant::now();
+        for _ in 0..BURST {
+            assert_eq!(p.check(t, false, false, false), None)
+        }
+        assert_eq!(p.check(t + INTERVAL, false, false, false), None);
+        for _ in 1..BURST {
+            assert_eq!(p.check(t + INTERVAL, false, false, false), None)
+        }
+        assert_eq!(p.check(t + INTERVAL, false, false, false), Some(600));
+        assert_eq!(p.retry(t + INTERVAL + BAN), None);
+    }
     #[test]
     fn fixed_penalty_and_boundary() {
         let mut p = Peer::default();

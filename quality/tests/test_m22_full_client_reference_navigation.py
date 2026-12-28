@@ -30,11 +30,11 @@ def test_remote_home_is_default_only_full_screen():
 
 def test_reference_based_workflows_have_distinct_navigation():
     nav = area('fn sidebar(', 'fn compact_navigation(')
-    for label in ('Remote control','Computers & contacts','Favorites','Recent checks','Diagnostics'):
+    for label in ('Remote control','Computers','Favorites','Recent checks','Diagnostics'):
         assert f'"{label}"' in nav
-    assert 'DEVICE COLLECTIONS' in nav
+    assert 'SAVED GROUPS' in nav and 'self.directory.saved = false' in nav
     assert 'BTreeMap::<&str, usize>::new()' in nav and 'counts.entry(&d.group).or_default()' in nav
-    assert nav.index('Remote control') < nav.index('Computers & contacts')
+    assert nav.index('Remote control') < nav.index('Computers')
 
 
 def test_home_has_two_separate_support_tasks_and_responsive_stacking():
@@ -120,13 +120,13 @@ def test_unimplemented_features_are_readonly_not_fake_toggles():
     assert 'enable unattended' not in UI.lower()
 
 def test_egui_037_verified_controls_and_rendered_m22_marker():
-    assert 'M67   ·   Preview' in UI
+    assert 'M71   ·   Preview' in UI
     for api in ('ui.columns(2, |columns|', 'ui.horizontal_top(|ui|',
                 'egui::Frame::new()', 'egui::ScrollArea::vertical()',
                 'ctx.set_style_of(theme, style)', 'ui.set_style(active_style)'):
         assert api in UI
     assert 'ctx.set_style(' not in UI and 'ctx.style()' not in UI
-    assert 'brand: C::from_rgb(34, 82, 186)' in UI
+    assert 'brand: C::from_rgb(20, 86, 209)' in UI
 
 def test_no_proprietary_assets_appear_in_implementation():
     source = read_contract_text((R/'crates/aegis-ui/src/lib.rs'))
